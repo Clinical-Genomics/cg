@@ -18,7 +18,9 @@ def store_analysis_output(
     analysis: Analysis = status_db.get_analysis_by_entry_id_strict(analysis_id)
     case_id: str = analysis.case_internal_id
 
-    case_deliverables: list[dict] = read_yaml(analysis.case.get_deliverables_file(root_directory))
+    case_deliverables: list[dict] = read_yaml(
+        analysis.case.get_nextflow_deliverables_file(root_directory)
+    )
 
     existing_files: list[dict] = []
     for deliverable in case_deliverables:

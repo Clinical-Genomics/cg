@@ -36,7 +36,7 @@ def test_perform_qc(fs: FakeFilesystem):
     # GIVEN a StatusDB with an analysis linked to a case
     status_db: Store = create_autospec(Store)
     case: Case = create_autospec(Case)
-    case.get_deliverables_file = Mock(
+    case.get_nextflow_deliverables_file = Mock(
         return_value=Path("/root_directory/case_one/case_one_deliverables.yaml")
     )
     status_db.get_analysis_by_entry_id_strict = Mock(
@@ -78,7 +78,7 @@ def test_perform_qc_mandatory_file_missing(fs: FakeFilesystem):
     # GIVEN a StatusDB with an analysis linked to a case
     status_db: Store = create_autospec(Store)
     case: Case = create_autospec(Case)
-    case.get_deliverables_file = Mock(
+    case.get_nextflow_deliverables_file = Mock(
         return_value=Path("/root_directory/case_one/case_one_deliverables.yaml")
     )
     status_db.get_analysis_by_entry_id_strict = Mock(

@@ -15,7 +15,9 @@ def perform_qc(
     analysis_id: int, root_directory: Path, status_db: Store, trailblazer_api: TrailblazerAPI
 ) -> None:
     analysis: Analysis = status_db.get_analysis_by_entry_id_strict(analysis_id)
-    case_deliverables: list[dict] = read_yaml(analysis.case.get_deliverables_file(root_directory))
+    case_deliverables: list[dict] = read_yaml(
+        analysis.case.get_nextflow_deliverables_file(root_directory)
+    )
 
     missing_files = []
     for deliverable in case_deliverables:

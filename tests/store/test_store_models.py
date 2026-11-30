@@ -117,7 +117,7 @@ def test_get_deliverables_file():
     case = Case(internal_id="case_1")
 
     # WHEN getting the deliverables file name for the case
-    deliverables_file: Path = case.get_deliverables_file(root_directory="/path/to/root")
+    deliverables_file: Path = case.get_nextflow_deliverables_file(root_directory="/path/to/root")
 
     # THEN the Path should be as expected
     assert deliverables_file.as_posix() == "/path/to/root/case_1/case_1_deliverables.yaml"

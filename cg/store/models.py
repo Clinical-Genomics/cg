@@ -594,7 +594,7 @@ class Case(Base, PriorityMixin):
         else:
             return self.analyses[0]
 
-    def get_deliverables_file(self, root_directory: Path) -> Path:
+    def get_nextflow_deliverables_file(self, root_directory: Path) -> Path:
         return Path(root_directory, self.internal_id, f"{self.internal_id}_deliverables.yaml")
 
     def are_all_samples_control(self) -> bool:

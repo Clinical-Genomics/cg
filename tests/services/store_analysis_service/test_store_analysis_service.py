@@ -54,7 +54,7 @@ def test_store_pipeline_output_success(fs: FakeFilesystem):
     # GIVEN a StatusDB with an analysis linked to a case
     status_db: TypedMock[Store] = create_typed_mock(Store)
     case: Case = create_autospec(Case)
-    case.get_deliverables_file = Mock(
+    case.get_nextflow_deliverables_file = Mock(
         return_value=Path("/root_directory/case_id/case_id_deliverables.yaml")
     )
     status_db.as_type.get_analysis_by_entry_id_strict = Mock(
