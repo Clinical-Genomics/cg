@@ -144,7 +144,6 @@ def store(cg_config: CGConfig, case_id: str) -> None:
     )
 
 
-# TODO: also for trana ITS?
 @trana_16s.command("upload")
 @ARGUMENT_CASE_ID
 @click.pass_obj
