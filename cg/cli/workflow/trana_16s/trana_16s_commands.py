@@ -113,8 +113,10 @@ def perform_qc_check(cg_config: CGConfig, case_id: str) -> None:
     """
     case: Case = cg_config.status_db.get_case_by_internal_id_strict(case_id)
     latest_analysis: Analysis = case.get_latest_analysis_strict()
+    trana_16s_config = cast(TranaConfig, cg_config.trana_16s)
+
     analysis_qc_service.perform_qc(
-        root_directory=cg_config.trana_16s.root,
+        root_directory=trana_16s_config.root,
         status_db=cg_config.status_db,
         trailblazer_api=cg_config.trailblazer_api,
         analysis_id=latest_analysis.id,
