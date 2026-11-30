@@ -123,8 +123,16 @@ def perform_qc_check(cg_config: CGConfig, case_id: str) -> None:
 
 @trana_its.command("store")
 @ARGUMENT_CASE_ID
+@click.option(
+    "--force",
+    "-f",
+    "force",
+    is_flag=True,
+    default=False,
+    help="Store without performing any QC checks",
+)
 @click.pass_obj
-def store(cg_config: CGConfig, case_id: str) -> None:
+def store(cg_config: CGConfig, case_id: str, force: bool) -> None:
     """
     Store deliverable files of the latest analysis of a case in Housekeeper.
 
@@ -136,6 +144,15 @@ def store(cg_config: CGConfig, case_id: str) -> None:
     case: Case = cg_config.status_db.get_case_by_internal_id_strict(case_id)
     latest_analysis: Analysis = case.get_latest_analysis_strict()
     trana_its_config = cast(TranaConfig, cg_config.trana_its)
+
+    if not force:
+        analysis_qc_service.perform_qc(
+            root_directory=trana_its_config.root,
+            status_db=cg_config.status_db,
+            trailblazer_api=cg_config.trailblazer_api,
+            analysis_id=latest_analysis.id,
+        )
+
     store_analysis_service.store_analysis_output(
         analysis_id=latest_analysis.id,
         root_directory=trana_its_config.root,

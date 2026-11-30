@@ -14,6 +14,7 @@ from cg.cli.workflow.trana_16s.trana_16s_commands import (
     upload,
     upload_results_service,
 )
+from cg.exc import MandatoryFileMissingError
 from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.store.models import Analysis, Case
@@ -125,6 +126,9 @@ def test_store_force(mocker: MockerFixture):
         trailblazer_api=create_autospec(TrailblazerAPI),
     )
 
+    # GIVEN an analysis QC spy
+    qc_spy = mocker.spy(analysis_qc_service, "perform_qc")
+
     # GIVEN a StoreAnalysisService
     store_mock = mocker.patch.object(store_analysis_service, "store_analysis_output")
 
@@ -139,6 +143,45 @@ def test_store_force(mocker: MockerFixture):
         housekeeper_api=cg_config.housekeeper_api,
         status_db=status_db.as_type,
     )
+
+    # THEN the qc service was not called
+    qc_spy.assert_not_called()
+
+
+def test_store_fails_qc(mocker: MockerFixture):
+
+    # GIVEN a case with an analysis
+    case: Case = create_autospec(Case)
+    case.get_latest_analysis_strict = Mock(return_value=create_autospec(Analysis, id=2))
+
+    # GIVEN a StatusDB
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_case_by_internal_id_strict = Mock(return_value=case)
+
+    # GIVEN a CGConfig
+    cg_config: CGConfig = create_autospec(
+        CGConfig,
+        housekeeper_api=create_autospec(HousekeeperAPI),
+        trana_16s=create_autospec(TranaConfig, root="root_dir"),
+        status_db=status_db.as_type,
+        trailblazer_api=create_autospec(TrailblazerAPI),
+    )
+
+    # GIVEN an analysis_qc_service
+    mocker.patch.object(analysis_qc_service, "perform_qc", side_effect=MandatoryFileMissingError)
+
+    # GIVEN a StoreAnalysisService
+    store_spy = mocker.spy(store_analysis_service, "store_analysis_output")
+
+    # WHEN trying to store without force flag
+    cli_runner = CliRunner()
+    result = cli_runner.invoke(store, ["case_id"], obj=cg_config)
+
+    # THEN the command failed
+    assert result.exit_code == 1
+
+    # THEN store service should not have been called
+    store_spy.assert_not_called()
 
 
 def test_upload(mocker: MockerFixture):
