@@ -10,6 +10,7 @@ from sqlalchemy import (
     VARCHAR,
     BigInteger,
     Column,
+    Computed,
     ForeignKey,
     Numeric,
     SQLColumnExpression,
@@ -1467,3 +1468,11 @@ class UploadKeys(Base):
     loqusdb_key: Mapped[str | None]
     upload_to_customer_inbox: Mapped[bool]
     chanjo_key: Mapped[str | None]
+    active_workflow_file_type: Mapped[str | None] = mapped_column(
+        String(255),
+        Computed("CASE WHEN flag_col = 0 THEN CONCAT(col1, '|', col2) END", persisted=True),
+    )
+
+    __table_args__ = (
+        UniqueConstraint("active_workflow_file_type", name="active_workflow_file_type"),
+    )
