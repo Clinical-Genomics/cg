@@ -1470,7 +1470,9 @@ class UploadKeys(Base):
     chanjo_key: Mapped[str | None]
     active_workflow_file_type: Mapped[str | None] = mapped_column(
         String(255),
-        Computed("CASE WHEN flag_col = 0 THEN CONCAT(col1, '|', col2) END", persisted=True),
+        Computed(
+            "CASE WHEN is_archived = 0 THEN CONCAT(workflow, '|', file_type) END", persisted=True
+        ),
     )
 
     __table_args__ = (

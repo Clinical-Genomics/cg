@@ -1431,7 +1431,7 @@ def test_get_upload_keys_customer_inbox_files(store: Store):
         file_type="multiqc",
         upload_to_customer_inbox=False,
         workflow=Workflow.TRANA_16S,
-        is_archived=False,
+        is_archived=True,
     )
     upload_keys_archived = UploadKeys(
         file_type="multiqc",
