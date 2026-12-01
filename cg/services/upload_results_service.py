@@ -45,6 +45,7 @@ def _upload_to_customer_inbox(
     status_db: Store,
     trailblazer_api: TrailblazerAPI,
 ) -> None:
+    LOG.debug(f"Uploading files to delivery server for case {analysis.case_internal_id}")
     folders_to_deliver = set()
     if analysis.case.needs_analysis_uploaded_to_customer_inbox:
         case_delivery_directory: Path = _link_analysis_files(
