@@ -12,7 +12,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "e49717ca08d4"
-down_revision = "203421044513"
+down_revision = "11c84d89f2c1"
 branch_labels = None
 depends_on = None
 
@@ -55,16 +55,7 @@ def upgrade():
         sa.Column("loqusdb_key", sa.String(128), nullable=True),
         sa.Column("chanjo_key", sa.String(128), nullable=True),
         sa.Column("upload_to_customer_inbox", sa.Boolean, nullable=False),
-        sa.Column(
-            "active_workflow_file_type",
-            sa.String(255),
-            sa.Computed(
-                "CASE WHEN is_archived = 0 THEN CONCAT(workflow, '|', file_type) END",
-                persisted=True,
-            ),
-            nullable=True,
-        ),
-        sa.UniqueConstraint("active_workflow_file_type"),
+        sa.UniqueConstraint("file_type", "workflow", name="uq_upload_keys_file_type_workflow"),
     )
 
 
