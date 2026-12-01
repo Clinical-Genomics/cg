@@ -2,7 +2,6 @@ import logging
 from datetime import datetime
 
 import pytest
-from sqlalchemy import Sequence
 from sqlalchemy.exc import MultipleResultsFound
 from sqlalchemy.orm import Query
 
@@ -1428,13 +1427,13 @@ def test_get_upload_keys_customer_inbox_files(store: Store):
         is_archived=False,
     )
     upload_keys_no_customer_inbox = UploadKeys(
-        file_type="multiqc",
+        file_type="multiqc_xml",
         upload_to_customer_inbox=False,
         workflow=Workflow.TRANA_16S,
         is_archived=True,
     )
     upload_keys_archived = UploadKeys(
-        file_type="multiqc",
+        file_type="multiqc_html",
         upload_to_customer_inbox=True,
         workflow=Workflow.TRANA_16S,
         is_archived=True,
@@ -1451,7 +1450,7 @@ def test_get_upload_keys_customer_inbox_files(store: Store):
     )
 
     # WHEN getting the upload keys for customer inbox files
-    upload_keys: Sequence[UploadKeys] = store.get_upload_keys(
+    upload_keys: list[UploadKeys] = store.get_upload_keys(
         workflow=Workflow.TRANA_16S, upload_to_customer_inbox=True
     )
 

@@ -10,7 +10,6 @@ from sqlalchemy import (
     VARCHAR,
     BigInteger,
     Column,
-    Computed,
     ForeignKey,
     Numeric,
     SQLColumnExpression,
@@ -1468,13 +1467,7 @@ class UploadKeys(Base):
     loqusdb_key: Mapped[str | None]
     upload_to_customer_inbox: Mapped[bool]
     chanjo_key: Mapped[str | None]
-    active_workflow_file_type: Mapped[str | None] = mapped_column(
-        String(255),
-        Computed(
-            "CASE WHEN is_archived = 0 THEN CONCAT(workflow, '|', file_type) END", persisted=True
-        ),
-    )
 
     __table_args__ = (
-        UniqueConstraint("active_workflow_file_type", name="active_workflow_file_type"),
+        UniqueConstraint("file_type", "workflow", name="uq_upload_keys_file_type_workflow"),
     )
