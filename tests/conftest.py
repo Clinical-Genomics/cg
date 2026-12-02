@@ -2102,12 +2102,6 @@ def context_config(
             "repository": "https://some_url",
             "revision": "2.2.0",
             "root": Path(cg_dir, "oncoflow").as_posix(),
-            "seqera": {
-                "base_url": "url",
-                "bearer_token": "bearer",
-                "compute_environments": {"normal": "express"},
-                "workspace_id": 123,
-            },
             "slurm": {
                 "account": "development",
                 "mail_user": email_address,

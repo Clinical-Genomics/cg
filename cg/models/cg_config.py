@@ -480,7 +480,6 @@ class OncoflowConfig(CommonAppConfig):
     resources: str
     revision: str
     root: str
-    seqera: SeqeraPlatformConfig
     slurm: SlurmConfig
     tower_workflow: str
     workflow_bin_path: str

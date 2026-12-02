@@ -206,15 +206,6 @@ oncoflow:
   repository: oncoflow_repository
   revision: oncoflow_revision
   root: {test_root_dir}/oncoflow_root_path
-  seqera:
-    base_url: "http://localhost:8888/tower"
-    bearer_token: "sequera_bearer_token"
-    compute_environments:
-      express: "3xpr355"
-      high: "h1gh"
-      low: "l0w"
-      normal: "n0rm41"
-    workspace_id: 1234567890
   slurm:
     account: "oncoflow_slurm_account"
     mail_user: "oncoflow_mail_user@scilifelab.se"
