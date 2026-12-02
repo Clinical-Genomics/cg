@@ -14,7 +14,8 @@ from cg.store.store import Store
 
 @pytest.fixture
 def pipeline_deliverables_content() -> str:
-    return dedent("""
+    return dedent(
+        """
     - file_type: non-mandatory-sample-type
       id: SAMPLEID
       mandatory: false
@@ -26,12 +27,14 @@ def pipeline_deliverables_content() -> str:
       paths:
         - PATHTOCASE/output1/CASEID.json
         - PATHTOCASE/output2/CASEID.json
-    """)
+    """
+    )
 
 
 @pytest.fixture
 def expected_case_deliverables_content() -> str:
-    return dedent("""    ---
+    return dedent(
+        """    ---
     - file_type: non-mandatory-sample-type
       id: sample_id_1
       mandatory: false
@@ -48,7 +51,8 @@ def expected_case_deliverables_content() -> str:
       paths:
       - path/to/case/output1/case_id.json
       - path/to/case/output2/case_id.json
-    """)
+    """
+    )
 
 
 def test_create(
