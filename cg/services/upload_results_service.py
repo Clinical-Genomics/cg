@@ -46,15 +46,17 @@ def _upload_to_customer_inbox(
     trailblazer_api: TrailblazerAPI,
 ) -> None:
     LOG.debug(f"Uploading files to delivery server for case {analysis.case_internal_id}")
+    if not analysis.case.needs_analysis_uploaded_to_customer_inbox:
+        LOG.info(f"Nothing to upload to clinical delivery for case {analysis.case_internal_id}")
+        return
     folders_to_deliver = set()
-    if analysis.case.needs_analysis_uploaded_to_customer_inbox:
-        case_delivery_directory: Path = _link_analysis_files(
-            analysis=analysis,
-            base_delivery_path=base_delivery_path,
-            housekeeper_api=housekeeper_api,
-            status_db=status_db,
-        )
-        folders_to_deliver.add(case_delivery_directory)
+    case_delivery_directory: Path = _link_analysis_files(
+        analysis=analysis,
+        base_delivery_path=base_delivery_path,
+        housekeeper_api=housekeeper_api,
+        status_db=status_db,
+    )
+    folders_to_deliver.add(case_delivery_directory)
 
     slurm_job_id: int = rsync_service.run_rsync_for_analysis(
         analysis=analysis, folders_to_deliver=folders_to_deliver
