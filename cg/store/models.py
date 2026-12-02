@@ -409,6 +409,90 @@ class BedVersion(Base):
         return data
 
 
+class LabPrepMethod(Base):
+    """Model for lab preparation methods"""
+
+    __tablename__ = "lab_prep_method"
+    id: Mapped[PrimaryKeyInt]
+    name: Mapped[UniqueStr]
+
+    versions: Mapped[list["LabPrepMethodVersion"]] = orm.relationship(
+        order_by="LabPrepMethodVersion.major, LabPrepMethodVersion.minor",
+        back_populates="lab_prep_method",
+    )
+
+    def __str__(self) -> str:
+        return self.name
+
+    def to_dict(self):
+        return to_dict(model_instance=self)
+
+
+class LabPrepMethodVersion(Base):
+    """Model for lab preparation method versions"""
+
+    __tablename__ = "lab_prep_method_version"
+    __table_args__ = (
+        UniqueConstraint(
+            "lab_prep_method_id", "major", "minor", name="_lab_prep_method_version_uc"
+        ),
+    )
+
+    id: Mapped[PrimaryKeyInt]
+    major: Mapped[int]
+    minor: Mapped[int]
+    validation_link: Mapped[Text | None]
+    created_at: Mapped[datetime | None] = mapped_column(default=datetime.now)
+
+    lab_prep_method_id: Mapped[int] = mapped_column(ForeignKey(LabPrepMethod.id))
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+
+    lab_prep_method: Mapped[LabPrepMethod] = orm.relationship(back_populates="versions")
+    created_by: Mapped["User | None"] = orm.relationship(foreign_keys=[created_by_id])
+
+    sample_links: Mapped[list["SampleLabPrepMethodVersion"]] = orm.relationship(
+        back_populates="lab_prep_method_version"
+    )
+
+    def __str__(self) -> str:
+        return f"{self.lab_prep_method.name} ({self.major}.{self.minor})"
+
+    def to_dict(self, lab_prep_method: bool = True):
+        """Represent as dictionary"""
+        data = to_dict(model_instance=self)
+        if lab_prep_method:
+            data["lab_prep_method"] = self.lab_prep_method.to_dict()
+        return data
+
+
+class SampleLabPrepMethodVersion(Base):
+    """Model linking a sample to a lab preparation method version it was prepared with"""
+
+    __tablename__ = "sample_lab_prep_method_version"
+    __table_args__ = (
+        UniqueConstraint(
+            "sample_id", "lab_prep_method_version_id", name="_sample_lab_prep_method_version_uc"
+        ),
+    )
+
+    id: Mapped[PrimaryKeyInt]
+    sample_id: Mapped[int] = mapped_column(
+        ForeignKey("sample.id", ondelete="CASCADE"), nullable=False
+    )
+    lab_prep_method_version_id: Mapped[int] = mapped_column(
+        ForeignKey("lab_prep_method_version.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime | None] = mapped_column(default=datetime.now)
+
+    sample: Mapped["Sample"] = orm.relationship(back_populates="lab_prep_method_links")
+    lab_prep_method_version: Mapped[LabPrepMethodVersion] = orm.relationship(
+        back_populates="sample_links"
+    )
+
+    def __str__(self) -> str:
+        return f"{self.sample_id} <-> {self.lab_prep_method_version_id}"
+
+
 class Customer(Base):
     __tablename__ = "customer"
     agreement_date: Mapped[datetime | None]
@@ -850,6 +934,9 @@ class Sample(Base, PriorityMixin):
     )
     invoice: Mapped["Invoice | None"] = orm.relationship(back_populates="samples")
     pool: Mapped[Pool] = orm.relationship(foreign_keys=[pool_id], back_populates="samples")
+    lab_prep_method_links: Mapped[list["SampleLabPrepMethodVersion"]] = orm.relationship(
+        back_populates="sample"
+    )
 
     _sample_run_metrics: Mapped[list["SampleRunMetrics"]] = orm.relationship(
         back_populates="sample", cascade="all, delete"
