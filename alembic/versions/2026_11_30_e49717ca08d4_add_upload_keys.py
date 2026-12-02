@@ -37,8 +37,8 @@ workflows = (
     "spring",
     "taxprofiler",
     "tomte",
-    "trana_16s",
-    "trana_its",
+    "trana-16s",
+    "trana-its",
 )
 
 
