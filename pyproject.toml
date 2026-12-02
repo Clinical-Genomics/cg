@@ -27,7 +27,7 @@ dependencies = [
 "click",
 "blinker",
 "CacheControl",
-"Flask-Admin",
+"Flask-Admin>=2.0,!=2.2.1",
 "Flask-CORS",
 "Flask-Dance",
 "Flask",
