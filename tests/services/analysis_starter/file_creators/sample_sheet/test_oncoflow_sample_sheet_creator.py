@@ -1,14 +1,16 @@
 from pathlib import Path
-from unittest.mock import create_autospec, Mock
+from unittest.mock import Mock, create_autospec
 
 import pytest
+from housekeeper.store.models import File
+from pyfakefs.fake_filesystem import FakeFilesystem
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.exc import SampleSheetContentError
 from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_sheet.oncoflow_sample_sheet_creator import (
     OncoflowSampleSheetCreator,
 )
-from cg.store.models import Case, Sample, CaseSample
+from cg.store.models import Case, CaseSample, Sample
 from cg.store.store import Store
 
 
@@ -22,8 +24,18 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
         "tumor",
         "dna",
         "fastq",
-        f"library_id:2XXXXXX;lane:1",
-        "read1.fastq.gz;read2.fastq.gz",
+        "library_id:2XXXXXX;lane:1",
+        "sample-name-1_read1.fastq.gz;sample-name-1_read2.fastq.gz",
+    ]
+    entry_2: list[str] = [
+        "hotdog",
+        "hotdog",
+        "norm-macdonald",
+        "normal",
+        "dna",
+        "fastq",
+        "library_id:2XXXXXX;lane:1",
+        "norm-macdonald_read1.fastq.gz;norm-macdonald_read2.fastq.gz",
     ]
     return [
         [
@@ -37,10 +49,11 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
             "filepath",
         ],
         entry_1,
+        entry_2,
     ]
 
 
-def test_create_success():
+def test_create_success(fs: FakeFilesystem):
     # GIVEN a status db
     status_db: Store = create_autospec(Store)
 
@@ -49,10 +62,26 @@ def test_create_success():
     tumour_sample.name = "sample-name-1"
     normal_sample: Sample = create_autospec(Sample, is_tumour=False)
     normal_sample.name = "norm-macdonald"
-    case_sample: CaseSample = create_autospec(CaseSample, sample=tumour_sample)
-    case: Case = create_autospec(Case, internal_id="hotdog", links=[case_sample])
+    case_sample_tumour: CaseSample = create_autospec(CaseSample, sample=tumour_sample)
+    case_sample_normal: CaseSample = create_autospec(CaseSample, sample=normal_sample)
+    case: Case = create_autospec(
+        Case, internal_id="hotdog", links=[case_sample_tumour, case_sample_normal]
+    )
 
     status_db.get_case_by_internal_id_strict = Mock(return_value=case)
+
+    # GIVEN a HousekeeperAPI
+    housekeeper_api: HousekeeperAPI = create_autospec(HousekeeperAPI)
+    housekeeper_api.files = Mock(side_effect=[[create_autospec(File)], [create_autospec(File)]])
+
+    # WHEN creating the oncoflow sample sheet
+    oncoflow_sample_sheet_creator = OncoflowSampleSheetCreator(
+        store=status_db, housekeeper_api=housekeeper_api
+    )
+    oncoflow_sample_sheet_creator.create(case_id="hotdog", file_path=Path("path/to/Isaks/heart"))
+
+    # THEN
+    oncoflow_sample_sheet_creator.write_csv.assert_called_once_with("?")
 
 
 def test_create_no_rows_raises():
@@ -63,7 +92,7 @@ def test_create_no_rows_raises():
     case: Case = create_autospec(Case, links=[])
     status_db.get_case_by_internal_id_strict = Mock(return_value=case)
 
-    # WHEN creating an Oncoflow sample sheet
+    # WHEN creating an oncoflow sample sheet
     # THEN a SampleSheetContentError is raised
     oncoflow_sample_sheet_creator = OncoflowSampleSheetCreator(
         store=status_db, housekeeper_api=create_autospec(HousekeeperAPI)
