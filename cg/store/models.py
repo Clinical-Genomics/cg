@@ -36,6 +36,7 @@ from cg.constants.lims import LimsStatus
 from cg.constants.priority import PriorityTerms, SlurmQos, TrailblazerPriority
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.symbols import EMPTY_STRING
+from cg.exc import AnalysisDoesNotExistError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.models.orders.constants import OrderType
 
@@ -300,7 +301,7 @@ class Analysis(Base):
     __tablename__ = "analysis"
 
     id: Mapped[PrimaryKeyInt]
-    workflow: Mapped[str | None] = mapped_column(
+    workflow: Mapped[Workflow] = mapped_column(
         types.Enum(*(workflow.value for workflow in Workflow))
     )
     workflow_version: Mapped[Str64 | None]
@@ -503,7 +504,7 @@ class Case(Base, PriorityMixin):
     data_analysis: Mapped[Workflow] = mapped_column(
         types.Enum(*(workflow.value for workflow in Workflow))
     )
-    data_delivery: Mapped[str | None] = mapped_column(
+    data_delivery: Mapped[DataDelivery] = mapped_column(
         types.Enum(*(delivery.value for delivery in DataDelivery))
     )
     id: Mapped[PrimaryKeyInt]
@@ -580,6 +581,12 @@ class Case(Base, PriorityMixin):
             valid_analyses, key=lambda analysis: analysis.completed_at, reverse=True
         )
         return sorted_analyses[0]
+
+    def get_latest_analysis_strict(self) -> Analysis:
+        if not self.analyses:
+            raise AnalysisDoesNotExistError(f"No analyses for case {self.internal_id}")
+        else:
+            return self.analyses[0]
 
     def are_all_samples_control(self) -> bool:
         """Return True if all case samples are controls."""
