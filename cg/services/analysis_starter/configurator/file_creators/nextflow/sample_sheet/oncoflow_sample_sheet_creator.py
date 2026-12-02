@@ -46,7 +46,7 @@ class OncoflowSampleSheetCreator(NextflowFastqSampleSheetCreator):
                     "fastq",
                     # TODO: Implement checks that lane and FC are the same in forward and reverse?
                     f"library_id:{forward_metadata.flow_cell_id};lane:{forward_metadata.lane}",
-                    f"{forward_metadata.path.as_posix()};{reverse_metadata.path.as_posix()}",
+                    f"{forward_metadata.path};{reverse_metadata.path}",
                 ]
             )
         return content

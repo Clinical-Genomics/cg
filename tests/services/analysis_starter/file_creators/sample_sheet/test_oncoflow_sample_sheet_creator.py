@@ -55,7 +55,11 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
     ]
 
 
-def test_create_success(fs: FakeFilesystem, mocker: MockerFixture):
+def test_create_success(
+    oncoflow_sample_sheet_expected_content: list[list[str]],
+    fs: FakeFilesystem,
+    mocker: MockerFixture,
+):
     # GIVEN a status db
     status_db: Store = create_autospec(Store)
 
@@ -74,7 +78,18 @@ def test_create_success(fs: FakeFilesystem, mocker: MockerFixture):
 
     # GIVEN a HousekeeperAPI
     housekeeper_api: HousekeeperAPI = create_autospec(HousekeeperAPI)
-    housekeeper_api.files = Mock(side_effect=[[create_autospec(File)], [create_autospec(File)]])
+    housekeeper_api.files = Mock(
+        side_effect=[
+            [
+                create_autospec(File, full_path="normal_forward_read.fastq.gz"),
+                create_autospec(File, full_path="normal_reverse_read.fastq.gz"),
+            ],
+            [
+                create_autospec(File, full_path="tumour_forward_read.fastq.gz"),
+                create_autospec(File, full_path="tumour_reverse_read.fastq.gz"),
+            ],
+        ]
+    )
 
     # GIVEN
     mocker.patch.object(
@@ -83,9 +98,12 @@ def test_create_success(fs: FakeFilesystem, mocker: MockerFixture):
         side_effect=[
             "@ST-E00201:173:HCLCGALXX:1:2106:22516:34834/1",
             "@ST-E00201:173:HCLCGALXX:1:2106:22516:34834/2",
+            "@ST-E00201:173:HCLCGALXX:1:2106:22516:34834/1",
+            "@ST-E00201:173:HCLCGALXX:1:2106:22516:34834/2",
         ],
     )
     write_csv_spy = mocker.spy(creator, "write_csv")
+    fs.create_dir(Path("path/to/Isaks"))
 
     # WHEN creating the oncoflow sample sheet
     oncoflow_sample_sheet_creator = OncoflowSampleSheetCreator(
@@ -94,7 +112,9 @@ def test_create_success(fs: FakeFilesystem, mocker: MockerFixture):
     oncoflow_sample_sheet_creator.create(case_id="hotdog", file_path=Path("path/to/Isaks/heart"))
 
     # THEN
-    write_csv_spy.assert_called_once_with("?")
+    write_csv_spy.assert_called_once_with(
+        content=oncoflow_sample_sheet_expected_content, file_path=Path("path/to/Isaks/heart")
+    )
 
 
 def test_create_no_rows_raises():
