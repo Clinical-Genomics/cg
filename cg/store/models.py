@@ -1461,7 +1461,9 @@ class UploadKeys(Base):
     __tablename__ = "upload_keys"
     id: Mapped[PrimaryKeyInt]
     file_type: Mapped[str]
-    workflow: Mapped[Workflow]
+    workflow: Mapped[Workflow] = mapped_column(
+        types.Enum(*(workflow.value for workflow in Workflow))
+    )
     is_archived: Mapped[bool]
     scout_key: Mapped[str | None]
     loqusdb_key: Mapped[str | None]
