@@ -128,10 +128,11 @@ def test_upload_results_trana(fs: FakeFilesystem):
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_any_call(analysis_id=53, slurm_id=93)
 
 
-def test_uplad_results_no_upload_keys(mocker: MockerFixture):
+@pytest.mark.freeze_time
+def test_upload_results_no_upload_keys(mocker: MockerFixture):
     # GIVEN a store without upload keys for the analysis
-    status_db: Store = create_autospec(Store)
-    status_db.get_upload_keys = Mock(return_value=[])
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys = Mock(return_value=[])
 
     # GIVEN a HousekeeperAPI
     housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
@@ -149,13 +150,18 @@ def test_uplad_results_no_upload_keys(mocker: MockerFixture):
     # THEN a MissingUploadKeysError should be raised
     with pytest.raises(MissingUploadKeysError):
         upload_results_service.upload_results(
-            analysis=create_autospec(Analysis, case_internal_id="case_1"),
+            analysis=create_autospec(Analysis, id=1, case_internal_id="case_1"),
             base_delivery_path=Path("base/delivery/path"),
             housekeeper_api=housekeeper_api.as_type,
             rsync_service=rsync_service.as_type,
-            status_db=status_db,
+            status_db=status_db.as_type,
             trailblazer_api=trailblazer_api.as_type,
         )
+
+    # THEN the analysis uploaded_started_at should be set
+    status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
+        analysis_id=1, upload_started_at=datetime.now()
+    )
 
     # THEN Housekeeper is not called
     housekeeper_api.as_mock.files.assert_not_called()
