@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import Mock, create_autospec
 
@@ -22,6 +23,7 @@ from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
 
+@pytest.mark.freeze_time
 def test_upload_results_trana(fs: FakeFilesystem):
     # GIVEN an analysis ready to be uploaded
     customer: Customer = create_autospec(Customer, internal_id="cust000")
@@ -32,6 +34,7 @@ def test_upload_results_trana(fs: FakeFilesystem):
     case.name = "test-case"
     analysis: Analysis = create_autospec(
         Analysis,
+        id=1,
         case=case,
         case_internal_id="case_1",
         housekeeper_version_id=123666,
@@ -54,8 +57,8 @@ def test_upload_results_trana(fs: FakeFilesystem):
     housekeeper_api.files = Mock(return_value=file_query)
 
     # GIVEN a StatusDB with the upload keys for the files
-    status_db: Store = create_autospec(Store)
-    status_db.get_upload_keys = Mock(
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys = Mock(
         return_value=[
             create_autospec(UploadKeys, file_type="file-type-1"),
             create_autospec(UploadKeys, file_type="file-type-2"),
@@ -80,8 +83,12 @@ def test_upload_results_trana(fs: FakeFilesystem):
         base_delivery_path=Path("base/delivery/path"),
         housekeeper_api=housekeeper_api,
         rsync_service=rsync_service.as_type,
-        status_db=status_db,
+        status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
+    )
+    # THEN the analysis uploaded_started_at should be set
+    status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
+        analysis_id=1, upload_started_at=datetime.now()
     )
 
     # THEN the case_delivery_directory should have been created

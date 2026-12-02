@@ -1,5 +1,6 @@
 import logging
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import cast
 
@@ -27,6 +28,9 @@ def upload_results(
     status_db: Store,
     trailblazer_api: TrailblazerAPI,
 ):
+    status_db.update_analysis_upload_started_at(
+        analysis_id=analysis.id, upload_started_at=datetime.now()
+    )
     _upload_to_customer_inbox(
         analysis=analysis,
         base_delivery_path=base_delivery_path,
