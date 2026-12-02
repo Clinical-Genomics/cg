@@ -4,9 +4,11 @@ from unittest.mock import Mock, create_autospec
 import pytest
 from housekeeper.store.models import File
 from pyfakefs.fake_filesystem import FakeFilesystem
+from pytest_mock import MockerFixture
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.exc import SampleSheetContentError
+from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_sheet import creator
 from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_sheet.oncoflow_sample_sheet_creator import (
     OncoflowSampleSheetCreator,
 )
@@ -53,7 +55,7 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
     ]
 
 
-def test_create_success(fs: FakeFilesystem):
+def test_create_success(fs: FakeFilesystem, mocker: MockerFixture):
     # GIVEN a status db
     status_db: Store = create_autospec(Store)
 
@@ -74,6 +76,17 @@ def test_create_success(fs: FakeFilesystem):
     housekeeper_api: HousekeeperAPI = create_autospec(HousekeeperAPI)
     housekeeper_api.files = Mock(side_effect=[[create_autospec(File)], [create_autospec(File)]])
 
+    # GIVEN
+    mocker.patch.object(
+        creator,
+        "read_gzip_first_line",
+        side_effect=[
+            "@ST-E00201:173:HCLCGALXX:1:2106:22516:34834/1",
+            "@ST-E00201:173:HCLCGALXX:1:2106:22516:34834/2",
+        ],
+    )
+    write_csv_spy = mocker.spy(creator, "write_csv")
+
     # WHEN creating the oncoflow sample sheet
     oncoflow_sample_sheet_creator = OncoflowSampleSheetCreator(
         store=status_db, housekeeper_api=housekeeper_api
@@ -81,7 +94,7 @@ def test_create_success(fs: FakeFilesystem):
     oncoflow_sample_sheet_creator.create(case_id="hotdog", file_path=Path("path/to/Isaks/heart"))
 
     # THEN
-    oncoflow_sample_sheet_creator.write_csv.assert_called_once_with("?")
+    write_csv_spy.assert_called_once_with("?")
 
 
 def test_create_no_rows_raises():
