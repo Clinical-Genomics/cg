@@ -22,22 +22,22 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
     entry_1: list[str] = [
         "hotdog",
         "hotdog",
-        "sample-name-1",
-        "tumor",
+        "norman",
+        "normal",
         "dna",
         "fastq",
-        "library_id:2XXXXXX;lane:1",
-        "sample-name-1_read1.fastq.gz;sample-name-1_read2.fastq.gz",
+        "library_id:HCLCGALXX;lane:1",
+        "normal_forward_read.fastq.gz;normal_reverse_read.fastq.gz",
     ]
     entry_2: list[str] = [
         "hotdog",
         "hotdog",
-        "norm-macdonald",
-        "normal",
+        "truman",
+        "tumor",
         "dna",
         "fastq",
-        "library_id:2XXXXXX;lane:1",
-        "norm-macdonald_read1.fastq.gz;norm-macdonald_read2.fastq.gz",
+        "library_id:HCLCGALXX;lane:1",
+        "tumour_forward_read.fastq.gz;tumour_reverse_read.fastq.gz",
     ]
     return [
         [
@@ -60,23 +60,25 @@ def test_create_success(
     fs: FakeFilesystem,
     mocker: MockerFixture,
 ):
-    # GIVEN a status db
+    # GIVEN an instance of status db
     status_db: Store = create_autospec(Store)
 
-    # GIVEN a case linked to samples
+    # GIVEN a tumour-normal case
     tumour_sample: Sample = create_autospec(Sample, is_tumour=True)
-    tumour_sample.name = "sample-name-1"
+    tumour_sample.name = "truman"
     normal_sample: Sample = create_autospec(Sample, is_tumour=False)
-    normal_sample.name = "norm-macdonald"
+    normal_sample.name = "norman"
     case_sample_tumour: CaseSample = create_autospec(CaseSample, sample=tumour_sample)
     case_sample_normal: CaseSample = create_autospec(CaseSample, sample=normal_sample)
     case: Case = create_autospec(
-        Case, internal_id="hotdog", links=[case_sample_tumour, case_sample_normal]
+        Case, internal_id="hotdog", links=[case_sample_normal, case_sample_tumour]
     )
+    case_sample_normal.case = case
+    case_sample_tumour.case = case
 
     status_db.get_case_by_internal_id_strict = Mock(return_value=case)
 
-    # GIVEN a HousekeeperAPI
+    # GIVEN a HousekeeperAPI returning normal and tumour read pairs
     housekeeper_api: HousekeeperAPI = create_autospec(HousekeeperAPI)
     housekeeper_api.files = Mock(
         side_effect=[
@@ -91,7 +93,7 @@ def test_create_success(
         ]
     )
 
-    # GIVEN
+    # GIVEN FASTQ headers for all files
     mocker.patch.object(
         creator,
         "read_gzip_first_line",
@@ -102,7 +104,11 @@ def test_create_success(
             "@ST-E00201:173:HCLCGALXX:1:2106:22516:34834/2",
         ],
     )
+
+    # GIVEN a spy
     write_csv_spy = mocker.spy(creator, "write_csv")
+
+    # GIVEN a directory where the sample sheet should be placed
     fs.create_dir(Path("path/to/Isaks"))
 
     # WHEN creating the oncoflow sample sheet
@@ -111,7 +117,7 @@ def test_create_success(
     )
     oncoflow_sample_sheet_creator.create(case_id="hotdog", file_path=Path("path/to/Isaks/heart"))
 
-    # THEN
+    # THEN the file is as expected and placed in the given directory
     write_csv_spy.assert_called_once_with(
         content=oncoflow_sample_sheet_expected_content, file_path=Path("path/to/Isaks/heart")
     )

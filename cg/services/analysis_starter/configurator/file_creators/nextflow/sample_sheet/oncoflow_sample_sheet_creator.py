@@ -44,7 +44,6 @@ class OncoflowSampleSheetCreator(NextflowFastqSampleSheetCreator):
                     "tumor" if case_sample.sample.is_tumour else "normal",
                     "dna",
                     "fastq",
-                    # TODO: Implement checks that lane and FC are the same in forward and reverse?
                     f"library_id:{forward_metadata.flow_cell_id};lane:{forward_metadata.lane}",
                     f"{forward_metadata.path};{reverse_metadata.path}",
                 ]
