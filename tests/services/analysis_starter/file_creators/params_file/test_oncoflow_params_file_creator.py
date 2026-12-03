@@ -1,15 +1,73 @@
-from unittest.mock import create_autospec
+from pathlib import Path
+from unittest.mock import Mock, create_autospec
 
-from cg.store.models import Sample
+import pytest
+import yaml
+from pyfakefs.fake_filesystem import FakeFilesystem
+from pytest_mock import MockerFixture
+
+from cg.constants.constants import SexOptions
+from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file import (
+    oncoflow_params_file_creator,
+)
+from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file.oncoflow_params_file_creator import (
+    OncoflowParamsFileCreator,
+)
+from cg.store.models import Case, Sample
+from cg.store.store import Store
 
 
-def test_create_tumor_normal_success():
+@pytest.fixture
+def expected_tumor_normal_contents() -> dict:
+    return {
+        "case_id": "updog",
+        "oncoanalyser_config": Path("some/config/file/path"),
+        "oncoanalyser_samplesheet": Path("some/sample/sheet/path"),
+        "oncorefiner_config": Path("some/config/file/path"),
+        "outdir": Path("path/to/analysis/directory"),
+        "sample_id_normal": "norman",
+        "sample_id_tumor": "truman",
+        "sex": SexOptions.FEMALE,
+        "some": "content",
+    }
+
+
+def test_create_tumor_normal_success(
+    expected_tumor_normal_contents: dict, fs: FakeFilesystem, mocker: MockerFixture
+):
 
     # GIVEN a tumor normal case
-    normal_sample: Sample = create_autospec(Sample, is_tumour=False)
+    status_db: Store = create_autospec(Store)
+    normal_sample: Sample = create_autospec(Sample, internal_id="norman", is_tumour=False)
+    abnormal_sample: Sample = create_autospec(
+        Sample, internal_id="truman", is_tumour=True, sex=SexOptions.FEMALE
+    )
+    case: Case = create_autospec(Case, samples=[abnormal_sample, normal_sample])
+    case.get_nextflow_config_file_path = Mock(return_value=Path("some", "config", "file", "path"))
+    case.get_nextflow_analysis_directory = Mock(
+        return_value=Path("path", "to", "analysis", "directory")
+    )
+    status_db.get_case_by_internal_id_strict = Mock(return_value=case)
 
     # GIVEN some workflow parameters
+    params_path = Path("path", "to", "servers")
+    contents = {"some": "content"}
+    fs.create_file(contents=yaml.dump(contents), file_path=params_path)
+
+    write_yaml_spy = mocker.spy(oncoflow_params_file_creator, "write_yaml_nextflow_style")
+    fs.create_dir("some")
 
     # WHEN creating the Oncoflow params file
+    params_file_creator = OncoflowParamsFileCreator(
+        params=params_path, root="peppar", status_db=status_db
+    )
+    params_file_creator.create(
+        case_id="updog",
+        file_path=Path("some", "path"),
+        sample_sheet_path=Path("some", "sample", "sheet", "path"),
+    )
 
     # THEN the case params file was created with the expected values
+    write_yaml_spy.assert_called_once_with(
+        content=expected_tumor_normal_contents, file_path=Path("some", "path")
+    )
