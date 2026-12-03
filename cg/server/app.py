@@ -13,6 +13,7 @@ from cg.server.endpoints.applications import APPLICATIONS_BLUEPRINT
 from cg.server.endpoints.cases import CASES_BLUEPRINT
 from cg.server.endpoints.deliver import DELIVER_BLUEPRINT
 from cg.server.endpoints.index_sequences import INDEX_SEQUENCES_BLUEPRINT
+from cg.server.endpoints.lab_prep_methods import LAB_PREP_METHODS_BLUEPRINT
 from cg.server.endpoints.orders import ORDERS_BLUEPRINT
 from cg.server.endpoints.pools import POOLS_BLUEPRINT
 from cg.server.endpoints.samples import SAMPLES_BLUEPRINT
@@ -42,6 +43,8 @@ from cg.store.models import (
     IlluminaSampleSequencingMetrics,
     IlluminaSequencingRun,
     Invoice,
+    LabPrepMethod,
+    LabPrepMethodVersion,
     Order,
     Organism,
     PacbioSampleSequencingMetrics,
@@ -118,6 +121,7 @@ def _register_blueprints(app: Flask):
     app.register_blueprint(PACBIO_SEQUENCING_RUNS_BLUEPRINT)
     app.register_blueprint(PACBIO_SMRT_CELL_METRICS_BLUEPRINT)
     app.register_blueprint(INDEX_SEQUENCES_BLUEPRINT)
+    app.register_blueprint(LAB_PREP_METHODS_BLUEPRINT)
     _register_admin_views()
 
     ext.csrf.exempt(SAMPLES_BLUEPRINT)
@@ -130,6 +134,7 @@ def _register_blueprints(app: Flask):
     ext.csrf.exempt(USERS_BLUEPRINT)
     ext.csrf.exempt(PACBIO_SEQUENCING_RUNS_BLUEPRINT)
     ext.csrf.exempt(DELIVER_BLUEPRINT)
+    ext.csrf.exempt(LAB_PREP_METHODS_BLUEPRINT)
 
     @app.route("/")
     def index():
@@ -149,6 +154,8 @@ def _register_admin_views():
     ext.admin.add_view(admin.ApplicationLimitationsView(ApplicationLimitations, ext.db.session))
     ext.admin.add_view(admin.BedView(Bed, ext.db.session))
     ext.admin.add_view(admin.BedVersionView(BedVersion, ext.db.session))
+    ext.admin.add_view(admin.LabPrepMethodView(LabPrepMethod, ext.db.session))
+    ext.admin.add_view(admin.LabPrepMethodVersionView(LabPrepMethodVersion, ext.db.session))
     ext.admin.add_view(admin.CustomerView(Customer, ext.db.session))
     ext.admin.add_view(admin.CollaborationView(Collaboration, ext.db.session))
     ext.admin.add_view(admin.OrganismView(Organism, ext.db.session))
