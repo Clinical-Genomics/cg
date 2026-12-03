@@ -4,6 +4,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from cg.constants import SexOptions
+from cg.exc import CgDataError
 from cg.io.yaml import read_yaml, write_yaml_nextflow_style
 from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file.abstract import (
     ParamsFileCreator,
@@ -13,16 +14,14 @@ from cg.store.store import Store
 
 
 class OncoflowParameters(BaseModel):
-    case_id:str
+    case_id: str
     oncoanalyser_config: Path
     oncoanalyser_samplesheet: Path
     oncorefiner_config: Path
     outdir: Path
     sample_id_normal: str | None = None
-    sample_id_tumor:str
+    sample_id_tumor: str
     sex: SexOptions
-
-
 
 
 class OncoflowParamsFileCreator(ParamsFileCreator):
@@ -38,17 +37,19 @@ class OncoflowParamsFileCreator(ParamsFileCreator):
 
     def create(self, case_id: str, file_path: Path, sample_sheet_path: Path) -> Any:
         """Create a params file for a single case."""
-        content = self._get_content(case_id=case_id, case_path=)
+        content = self._get_content(case_id=case_id, sample_sheet_path=sample_sheet_path)
         write_yaml_nextflow_style(content=content, file_path=file_path)
-        pass
 
-    def _get_content(self, case_id: str, case_path: Path, sample_sheet_path: Path):
+    def _get_content(self, case_id: str, sample_sheet_path: Path) -> dict:
+        case_parameters: dict = self._get_case_parameters(
+            case_id=case_id, sample_sheet_path=sample_sheet_path
+        ).model_dump(exclude_none=True)
         workflow_parameters: dict = read_yaml(self.params)
-        self._get_case_parameters(case_id=case_id, case_path=case_path, sample_sheet_path=sample_sheet_path)
+        if duplicate_keys := set(case_parameters.keys()) & set(workflow_parameters.keys()):
+            raise CgDataError(f"Duplicate parameter keys found: {duplicate_keys}")
+        return case_parameters | workflow_parameters
 
-
-
-    def _get_case_parameters(self, case_id:str, case_path: Path, sample_sheet_path: Path) -> OncoflowParameters:
+    def _get_case_parameters(self, case_id: str, sample_sheet_path: Path) -> OncoflowParameters:
         case: Case = self.status_db.get_case_by_internal_id_strict(case_id)
         sample_id_normal = [sample.internal_id for sample in case.samples if not sample.is_tumour]
         sample_id_tumor = [sample.internal_id for sample in case.samples if sample.is_tumour]
@@ -57,13 +58,11 @@ class OncoflowParamsFileCreator(ParamsFileCreator):
             oncoanalyser_config=case.get_nextflow_config_file_path(self.root),
             oncoanalyser_samplesheet=sample_sheet_path,
             oncorefiner_config=case.get_nextflow_config_file_path(self.root),
-            outdir=case_path,
+            outdir=case.get_nextflow_analysis_directory(self.root),
             sample_id_normal=sample_id_normal[0] if sample_id_normal else None,
             sample_id_tumor=sample_id_tumor[0],
             sex=case.samples[0].sex,
         )
-
-
 
 
 """

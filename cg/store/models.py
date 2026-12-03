@@ -597,7 +597,10 @@ class Case(Base, PriorityMixin):
     def get_nextflow_deliverables_file(self, root_directory: Path) -> Path:
         return Path(root_directory, self.internal_id, f"{self.internal_id}_deliverables.yaml")
 
-    def get_nextflow_config_file_path(self, root_directory: str) -> Path:
+    def get_nextflow_analysis_directory(self, root_directory: str | Path) -> Path:
+        return Path(root_directory, self.internal_id)
+
+    def get_nextflow_config_file_path(self, root_directory: str | Path) -> Path:
         return Path(root_directory, self.internal_id, f"{self.internal_id}_nextflow_config.json")
 
     def are_all_samples_control(self) -> bool:
