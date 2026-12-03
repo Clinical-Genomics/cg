@@ -8,6 +8,7 @@ from cg.io.yaml import read_yaml, write_yaml_nextflow_style
 from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file.abstract import (
     ParamsFileCreator,
 )
+from cg.store.models import Case, Sample
 from cg.store.store import Store
 
 
@@ -28,34 +29,38 @@ class OncoflowParamsFileCreator(ParamsFileCreator):
     def __init__(
         self,
         params: Path,
+        root: str,
         status_db: Store,
     ):
         self.params = params
+        self.root = root
         self.status_db = status_db
 
     def create(self, case_id: str, file_path: Path, sample_sheet_path: Path) -> Any:
         """Create a params file for a single case."""
-        content = self._get_content()
+        content = self._get_content(case_id=case_id, case_path=)
         write_yaml_nextflow_style(content=content, file_path=file_path)
         pass
 
-    def _get_content(self, case_id=str, case_path: Path, sample_sheet_path: Path):
+    def _get_content(self, case_id: str, case_path: Path, sample_sheet_path: Path):
         workflow_parameters: dict = read_yaml(self.params)
         self._get_case_parameters(case_id=case_id, case_path=case_path, sample_sheet_path=sample_sheet_path)
 
 
 
     def _get_case_parameters(self, case_id:str, case_path: Path, sample_sheet_path: Path) -> OncoflowParameters:
-
+        case: Case = self.status_db.get_case_by_internal_id_strict(case_id)
+        sample_id_normal = [sample.internal_id for sample in case.samples if not sample.is_tumour]
+        sample_id_tumor = [sample.internal_id for sample in case.samples if sample.is_tumour]
         return OncoflowParameters(
             case_id=case_id,
-            oncoanalyser_config= ,
+            oncoanalyser_config=case.get_nextflow_config_file_path(self.root),
             oncoanalyser_samplesheet=sample_sheet_path,
-            oncorefiner_config=,
+            oncorefiner_config=case.get_nextflow_config_file_path(self.root),
             outdir=case_path,
-            sample_id_normal=,
-            sample_id_tumor=,
-            sex=,
+            sample_id_normal=sample_id_normal[0] if sample_id_normal else None,
+            sample_id_tumor=sample_id_tumor[0],
+            sex=case.samples[0].sex,
         )
 
 
