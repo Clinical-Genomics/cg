@@ -1,5 +1,5 @@
 from pathlib import Path
-from unittest.mock import create_autospec
+from unittest.mock import Mock, create_autospec
 
 from pytest_mock import MockerFixture
 
@@ -7,16 +7,23 @@ from cg.constants.scout import ScoutExportFileName
 from cg.services.analysis_starter.configurator.extensions import tomte_extension
 from cg.services.analysis_starter.configurator.extensions.tomte_extension import TomteExtension
 from cg.services.analysis_starter.configurator.file_creators.gene_panel import GenePanelFileCreator
+from cg.store.models import Case
 
 
 def test_tomte_extension_configure():
     # GIVEN a Tomte pipeline extension
     gene_panel_file_creator = create_autospec(GenePanelFileCreator)
-    extension = TomteExtension(gene_panel_file_creator=gene_panel_file_creator)
+    extension = TomteExtension(
+        gene_panel_file_creator=gene_panel_file_creator, tomte_root_dir="tomte/root"
+    )
+
+    # GIVEN a Tomte case
     case_run_directory = Path("best", "case")
+    case: Case = create_autospec(Case, internal_id="case_id")
+    case.get_nextflow_analysis_directory = Mock(return_value=case_run_directory)
 
     # WHEN configuring a case
-    extension.configure(case_id="case_id", case_run_directory=case_run_directory)
+    extension.configure(case)
 
     # THEN the gene panel file creator should have been called
     gene_panel_file_creator.create.assert_called_once_with(
@@ -29,7 +36,9 @@ def test_tomte_extension_configure():
 def test_tomte_extension_do_required_files_exist_exists(mocker: MockerFixture):
     # GIVEN a Tomte pipeline extension
     gene_panel_file_creator = create_autospec(GenePanelFileCreator)
-    extension = TomteExtension(gene_panel_file_creator=gene_panel_file_creator)
+    extension = TomteExtension(
+        gene_panel_file_creator=gene_panel_file_creator, tomte_root_dir="tomte/root"
+    )
     case_run_directory = Path("best", "case")
 
     # GIVEN that the required files do exist
@@ -47,7 +56,9 @@ def test_tomte_extension_do_required_files_exist_exists(mocker: MockerFixture):
 def test_tomte_extension_do_required_files_exist_missing_file(mocker: MockerFixture):
     # GIVEN a Tomte pipeline extension
     gene_panel_file_creator = create_autospec(GenePanelFileCreator)
-    extension = TomteExtension(gene_panel_file_creator=gene_panel_file_creator)
+    extension = TomteExtension(
+        gene_panel_file_creator=gene_panel_file_creator, tomte_root_dir="tomte/root"
+    )
     case_run_directory = Path("best", "case")
 
     # GIVEN that the required files do not exist

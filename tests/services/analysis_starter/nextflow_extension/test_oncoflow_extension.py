@@ -19,7 +19,7 @@ def test_configure():
     )
 
     status_db: Store = create_autospec(Store)
-    case: Case = create_autospec(Case)
+    case: Case = create_autospec(Case, internal_id="case_id")
     case.get_nextflow_deliverables_file = Mock(
         return_value=Path("path", "to", "your", "case_id_deliverables.yaml")
     )
@@ -29,12 +29,12 @@ def test_configure():
     oncoflow_extension = OncoflowExtension(
         case_deliverables_file_creator=case_deliverables_file_creator.as_type,
         oncoflow_pipeline_deliverables=Path("to", "the", "sky"),
-        oncoflow_root=Path("to", "the", "ground"),
+        oncoflow_root="to/the/ground",
         status_db=status_db,
     )
 
     # WHEN configure is called
-    oncoflow_extension.configure(case_id="case_id", case_run_directory=Path("path/to/case"))
+    oncoflow_extension.configure(case=case)
 
     # THEN the case deliverables file should have been created
     case_deliverables_file_creator.as_mock.create.assert_called_once_with(

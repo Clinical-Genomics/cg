@@ -11,6 +11,7 @@ from cg.models.cg_config import (
     CommonAppConfig,
     OncoflowConfig,
     RarediseaseConfig,
+    TomteConfig,
     TranaConfig,
 )
 from cg.services.analysis_starter.configurator.configurator import Configurator
@@ -272,13 +273,17 @@ class ConfiguratorFactory:
                 gene_panel_creator: GenePanelFileCreator = self._get_gene_panel_file_creator(
                     workflow
                 )
-                return TomteExtension(gene_panel_file_creator=gene_panel_creator)
+                pipeline_config = cast(TomteConfig, self.cg_config.get_pipeline_config(workflow))
+                return TomteExtension(
+                    gene_panel_file_creator=gene_panel_creator, tomte_root_dir=pipeline_config.root
+                )
             case Workflow.TRANA_16S | Workflow.TRANA_ITS:
                 case_deliverables_file_creator = CaseDeliverablesFileCreator(self.store)
                 pipeline_config = cast(TranaConfig, self.cg_config.get_pipeline_config(workflow))
                 return TranaExtension(
                     case_deliverables_file_creator=case_deliverables_file_creator,
                     trana_pipeline_deliverables=pipeline_config.pipeline_deliverables,
+                    trana_root_dir=pipeline_config.root,
                 )
             case _:
                 return PipelineExtension()
