@@ -471,15 +471,15 @@ class OncoflowConfig(CommonAppConfig):
     conda_env: str
     config: str
     launch_directory: str
-    params: str
-    pipeline_deliverables: str
+    params: Path
+    pipeline_deliverables: Path
     platform: str
     pre_run_script: str = ""
     profile: str
     repository: str
     resources: str
     revision: str
-    root: str
+    root: Path
     slurm: SlurmConfig
     tower_workflow: str
     workflow_bin_path: str
@@ -952,6 +952,8 @@ class CGConfig(BaseModel):
                 pipeline_config = self.mutant
             case Workflow.NALLO:
                 pipeline_config = self.nallo
+            case Workflow.ONCOFLOW:
+                pipeline_config = self.oncoflow
             case Workflow.RAREDISEASE:
                 pipeline_config = self.raredisease
             case Workflow.RNAFUSION:
