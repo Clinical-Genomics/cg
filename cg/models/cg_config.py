@@ -479,7 +479,7 @@ class OncoflowConfig(CommonAppConfig):
     repository: str
     resources: str
     revision: str
-    root: Path
+    root: str
     slurm: SlurmConfig
     tower_workflow: str
     workflow_bin_path: str
