@@ -18,13 +18,13 @@ from cg.store.store import Store
 
 
 @pytest.fixture
-def expected_tumor_normal_contents() -> dict:
+def expected_tumor_normal_contents(fs: FakeFilesystem) -> dict:
     return {
         "case_id": "updog",
-        "oncoanalyser_config": Path("some/config/file/path"),
-        "oncoanalyser_samplesheet": Path("some/sample/sheet/path"),
-        "oncorefiner_config": Path("some/config/file/path"),
-        "outdir": Path("path/to/analysis/directory"),
+        "oncoanalyser_config": Path("some", "config", "file", "path"),
+        "oncoanalyser_samplesheet": Path("some", "sample", "sheet", "path"),
+        "oncorefiner_config": Path("some", "config", "file", "path"),
+        "outdir": Path("path", "to", "analysis", "directory"),
         "sample_id_normal": "norman",
         "sample_id_tumor": "truman",
         "sex": SexOptions.FEMALE,
@@ -69,5 +69,5 @@ def test_create_tumor_normal_success(
 
     # THEN the case params file was created with the expected values
     write_yaml_spy.assert_called_once_with(
-        content=expected_tumor_normal_contents, file_path=Path("some", "path")
+        file_path=Path("some", "path"), content=expected_tumor_normal_contents
     )
