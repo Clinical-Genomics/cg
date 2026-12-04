@@ -1,23 +1,38 @@
 """Models for parsing upload keys from a YAML file."""
 
-from pydantic import BaseModel, ConfigDict, RootModel
+import logging
+from typing import Any
 
-from cg.constants import Workflow
+from pydantic import BaseModel, ConfigDict, RootModel, model_validator
+
+LOG = logging.getLogger(__name__)
 
 
 class UploadKeysEntry(BaseModel):
-    """A single section in an upload keys YAML file, mapping to a row in the UploadKeys table."""
+    """A single item in an upload keys YAML file, mapping to a row in the UploadKeys table."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     file_type: str
-    workflow: Workflow
     upload_to_customer_inbox: bool
     is_archived: bool = False
     scout_key: str | None = None
     loqusdb_key: str | None = None
     chanjo_key: str | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def warn_about_extra_fields(cls, data: Any) -> Any:
+        """Log a warning for fields that are not part of the model and will be ignored."""
+        if isinstance(data, dict):
+            extra_fields: list[str] = [key for key in data if key not in cls.model_fields]
+            if extra_fields:
+                LOG.warning(
+                    f"Ignoring unexpected fields {', '.join(extra_fields)} "
+                    f"for file_type {data.get('file_type')}"
+                )
+        return data
 
-class UploadKeysFile(RootModel[dict[str, UploadKeysEntry]]):
-    """An upload keys YAML file: one section per UploadKeys entry, keyed by a section name."""
+
+class UploadKeysFile(RootModel[list[UploadKeysEntry]]):
+    """An upload keys YAML file: a list with one item per UploadKeys entry."""

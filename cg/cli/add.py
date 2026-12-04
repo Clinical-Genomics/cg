@@ -390,23 +390,29 @@ def link_sample_to_case(
 
 @add.command("upload-keys")
 @click.argument("yaml_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "-w",
+    "--workflow",
+    type=EnumChoice(Workflow),
+    required=True,
+    help="Workflow that all entries in YAML_FILE belong to",
+)
 @DRY_RUN
 @click.pass_obj
-def add_upload_keys(context: CGConfig, yaml_file: Path, dry_run: bool):
-    """Add one UploadKeys entry per section in YAML_FILE.
+def add_upload_keys(context: CGConfig, yaml_file: Path, workflow: Workflow, dry_run: bool):
+    """Add one UploadKeys entry per list item in YAML_FILE for the given workflow.
 
     \b
-    Each top-level section is one entry, e.g.:
-    raredisease_snv_vcf:
-      file_type: vcf-snv-clinical
-      workflow: raredisease
+    YAML_FILE is a list with one item per entry, e.g.:
+    - file_type: vcf-snv-clinical
       upload_to_customer_inbox: true
       scout_key: vcf_snv          # optional
       loqusdb_key: null           # optional
       chanjo_key: null            # optional
       is_archived: false          # optional, default false
 
-    Sections whose (file_type, workflow) already exist in the database are skipped.
+    Unknown fields are ignored. Entries whose file_type already exists for the
+    workflow in the database are skipped.
     """
     status_db: Store = context.status_db
     try:
@@ -414,42 +420,38 @@ def add_upload_keys(context: CGConfig, yaml_file: Path, dry_run: bool):
     except ValidationError as error:
         LOG.error(f"Invalid upload keys file {yaml_file}:\n{error}")
         raise click.Abort
-    sections: dict[str, UploadKeysEntry] = upload_keys_file.root
-    if not sections:
-        LOG.warning(f"No sections found in {yaml_file}")
+    entries: list[UploadKeysEntry] = upload_keys_file.root
+    if not entries:
+        LOG.warning(f"No entries found in {yaml_file}")
         return
 
-    seen: set[tuple[str, Workflow]] = set()
-    added_sections: list[str] = []
-    for section_name, entry in sections.items():
-        key: tuple[str, Workflow] = (entry.file_type, entry.workflow)
-        if key in seen:
-            LOG.error(
-                f"Section {section_name}: duplicate file_type {entry.file_type} "
-                f"for workflow {entry.workflow} in {yaml_file}"
-            )
+    seen_file_types: set[str] = set()
+    for entry in entries:
+        if entry.file_type in seen_file_types:
+            LOG.error(f"Duplicate file_type {entry.file_type} in {yaml_file}")
             raise click.Abort
-        seen.add(key)
+        seen_file_types.add(entry.file_type)
+
+    nr_added: int = 0
+    for entry in entries:
         if status_db.get_upload_keys_by_file_type_and_workflow(
-            file_type=entry.file_type, workflow=entry.workflow
+            file_type=entry.file_type, workflow=workflow
         ):
             LOG.warning(
-                f"Section {section_name}: upload keys for file_type {entry.file_type} "
-                f"and workflow {entry.workflow} already exist, skipping"
+                f"Upload keys for file_type {entry.file_type} and workflow {workflow} "
+                "already exist, skipping"
             )
             continue
         if not dry_run:
-            status_db.add_upload_keys(**entry.model_dump())
-        added_sections.append(section_name)
-        LOG.info(
-            f"Section {section_name}: adding upload keys for {entry.file_type} ({entry.workflow})"
-        )
+            status_db.add_upload_keys(workflow=workflow, **entry.model_dump())
+        nr_added += 1
+        LOG.info(f"Adding upload keys for {entry.file_type} ({workflow})")
 
     if dry_run:
-        LOG.info(f"Dry run: would have added {len(added_sections)} upload keys entries")
+        LOG.info(f"Dry run: would have added {nr_added} upload keys entries")
         return
     status_db.commit_to_store()
-    LOG.info(f"Added {len(added_sections)} upload keys entries from {yaml_file}")
+    LOG.info(f"Added {nr_added} upload keys entries from {yaml_file}")
 
 
 @add.command("external")
