@@ -8,6 +8,7 @@ from click.testing import CliRunner, Result
 from pytest_mock import MockerFixture
 
 from cg.cli.workflow.nallo.base import config_case as nallo_config_case
+from cg.cli.workflow.oncoflow.oncoflow_commands import config_case as oncoflow_config_case
 from cg.cli.workflow.raredisease.base import config_case as raredisease_config_case
 from cg.cli.workflow.rnafusion.base import config_case as rnafusion_config_case
 from cg.cli.workflow.taxprofiler.base import config_case as taxprofiler_config_case
@@ -25,6 +26,7 @@ LOG = logging.getLogger(__name__)
     "case_config_command",
     [
         nallo_config_case,
+        oncoflow_config_case,
         raredisease_config_case,
         rnafusion_config_case,
         taxprofiler_config_case,
@@ -32,7 +34,16 @@ LOG = logging.getLogger(__name__)
         trana_16s_config_case,
         trana_its_config_case,
     ],
-    ids=["Nallo", "raredisease", "RNAFUSION", "Taxprofiler", "Tomte", "Trana 16S", "Trana ITS"],
+    ids=[
+        "Nallo",
+        "Oncoflow",
+        "raredisease",
+        "RNAFUSION",
+        "Taxprofiler",
+        "Tomte",
+        "Trana 16S",
+        "Trana ITS",
+    ],
 )
 def test_nextflow_case_config(
     case_config_command: BaseCommand,
