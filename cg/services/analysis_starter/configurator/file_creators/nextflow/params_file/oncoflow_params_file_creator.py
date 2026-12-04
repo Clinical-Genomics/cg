@@ -63,25 +63,3 @@ class OncoflowParamsFileCreator(ParamsFileCreator):
             sample_id_tumor=sample_id_tumor[0],
             sex=case.samples[0].sex,
         )
-
-
-"""
-outdir: 'PATH/TO/OUTDIR'
-case_id: 'CASE_ID'
-sample_id_tumor: 'TUMOR_SAMPLE_ID'
-sample_id_normal: 'NORMAL_SAMPLE_ID'(this is optional.Only
-present in TN
-analyses)
-sex: 'SEX OF THE TUMOR SAMPLE IN STATUS DB'
-oncoanalyser_nextflow_opts: '-resume -revision 3.0.0-with-linx-cobalt-amber-stub-fix  -profile singularity'
-Fixed
-oncoanalyser_config: '/PATH/TO/NEXTFLOW_CONFIG'
-oncoanalyser_samplesheet: '/PATH/TO/samplesheet.csv'
-oncoanalyser_mode: 'wgts'
-Fixed
-oncoanalyser_genome: 'GRCh38_hmf'
-Fixed
-oncorefiner_nextflow_opts: '-resume -revision d876cc0b576892210bc52c1486c3eec3d3aaa1de -profile singularity'
-Fixed
-oncorefiner_config: '/PATH/TO/NEXTFLOW_CONFIG'
-"""

@@ -1,11 +1,12 @@
 from pathlib import Path
-from unittest.mock import create_autospec
+from unittest.mock import Mock, create_autospec
 
 from cg.models.cg_config import TranaConfig
 from cg.services.analysis_starter.configurator.extensions.trana_extension import TranaExtension
 from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file_creator import (
     CaseDeliverablesFileCreator,
 )
+from cg.store.models import Case
 from tests.typed_mock import TypedMock, create_typed_mock
 
 
@@ -22,10 +23,17 @@ def test_configure():
     trana_extension = TranaExtension(
         case_deliverables_file_creator=case_deliverables_file_creator.as_type,
         trana_pipeline_deliverables=trana_config.pipeline_deliverables,
+        trana_root_dir="trana/root",
+    )
+
+    # GIVEN a Trana case
+    case: Case = create_autospec(Case, internal_id="case_id")
+    case.get_nextflow_deliverables_file = Mock(
+        return_value=Path("path/to/case/case_id_deliverables.yaml")
     )
 
     # WHEN configure is called
-    trana_extension.configure(case_id="case_id", case_run_directory=Path("path/to/case"))
+    trana_extension.configure(case)
 
     # THEN the case deliverables file should have been created
     case_deliverables_file_creator.as_mock.create.assert_called_once_with(

@@ -16,7 +16,7 @@ class OncoflowExtension(PipelineExtension):
         self,
         case_deliverables_file_creator: CaseDeliverablesFileCreator,
         oncoflow_pipeline_deliverables: Path,
-        oncoflow_root: Path,
+        oncoflow_root: str,
         status_db: Store,
     ):
         self.case_deliverables_file_creator = case_deliverables_file_creator
@@ -24,10 +24,9 @@ class OncoflowExtension(PipelineExtension):
         self.oncoflow_root = oncoflow_root
         self.status_db = status_db
 
-    def configure(self, case_id: str, case_run_directory: Path) -> None:
-        case: Case = self.status_db.get_case_by_internal_id_strict(case_id)
+    def configure(self, case: Case) -> None:
         self.case_deliverables_file_creator.create(
-            case_id=case_id,
-            file_path=case.get_nextflow_deliverables_file(self.oncoflow_root),
+            case_id=case.internal_id,
+            file_path=case.get_nextflow_deliverables_file(Path(self.oncoflow_root)),
             pipeline_deliverables=self.oncoflow_pipeline_deliverables,
         )
