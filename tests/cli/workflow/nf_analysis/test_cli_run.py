@@ -6,6 +6,7 @@ from click.testing import CliRunner
 from pytest_mock import MockerFixture
 
 from cg.cli.workflow.nallo.base import run as nallo_run
+from cg.cli.workflow.oncoflow.base import run as oncoflow_run
 from cg.cli.workflow.raredisease.base import run as raredisease_run
 from cg.cli.workflow.rnafusion.base import run as rnafusion_run
 from cg.cli.workflow.taxprofiler.base import run as taxprofiler_run
@@ -20,6 +21,7 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
     "run_command",
     [
         nallo_run,
+        oncoflow_run,
         raredisease_run,
         rnafusion_run,
         taxprofiler_run,
@@ -27,7 +29,16 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
         trana_16s_run,
         trana_its_run,
     ],
-    ids=["Nallo", "raredisease", "RNAFUSION", "Taxprofiler", "Tomte", "Trana 16S", "Trana ITS"],
+    ids=[
+        "Nallo",
+        "Oncoflow",
+        "raredisease",
+        "RNAFUSION",
+        "Taxprofiler",
+        "Tomte",
+        "Trana 16S",
+        "Trana ITS",
+    ],
 )
 def test_run_nextflow_calls_service_default_flag_values(
     run_command: BaseCommand,
@@ -50,6 +61,7 @@ def test_run_nextflow_calls_service_default_flag_values(
     "run_command",
     [
         nallo_run,
+        oncoflow_run,
         raredisease_run,
         rnafusion_run,
         taxprofiler_run,
@@ -57,7 +69,16 @@ def test_run_nextflow_calls_service_default_flag_values(
         trana_16s_run,
         trana_its_run,
     ],
-    ids=["Nallo", "raredisease", "RNAFUSION", "Taxprofiler", "Tomte", "Trana 16S", "Trana ITS"],
+    ids=[
+        "Nallo",
+        "Oncoflow",
+        "raredisease",
+        "RNAFUSION",
+        "Taxprofiler",
+        "Tomte",
+        "Trana 16S",
+        "Trana ITS",
+    ],
 )
 def test_run_nextflow_calls_service_all_flags_set(
     run_command: BaseCommand,
