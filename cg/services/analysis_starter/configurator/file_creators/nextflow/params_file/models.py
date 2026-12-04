@@ -26,7 +26,7 @@ class RarediseaseParameters(WorkflowParameters):
     gcnvcaller_model: Path | None
     ploidy_model: Path | None
     readcount_intervals: Path | None
-    sample_id_map: Path
+    manta_config: Path | None
     skip_tools: str | None
     target_bed: Path
     vcfanno_extra_resources: str

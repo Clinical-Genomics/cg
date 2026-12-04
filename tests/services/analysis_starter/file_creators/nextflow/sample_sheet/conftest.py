@@ -80,6 +80,7 @@ def raredisease_sample_sheet_expected_content(
         "",
         "",
         nextflow_case_id,
+        "sample-name",
     ]
     return [
         [
@@ -92,6 +93,7 @@ def raredisease_sample_sheet_expected_content(
             "paternal_id",
             "maternal_id",
             "case_id",
+            "customer_id",
         ],
         entry_1,
     ]

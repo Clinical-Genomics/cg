@@ -431,5 +431,9 @@ class MultipleNegativeControlsError(CgError):
     """Exception raised when a case has multiple a negative control"""
 
 
+class MissingMultiqcSectionError(CgError):
+    """Exception raised when a section is missing from a MultiQC data file"""
+
+
 class MandatoryFileMissingError(CgError):
     """Exception raised when mandatory file is missing"""

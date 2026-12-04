@@ -574,6 +574,7 @@ def test_raredisease_config_builder(mocker: MockerFixture):
     peddy_check: File = create_autospec(File, full_path="check.peddy")
     peddy_ped: File = create_autospec(File, full_path="ped.peddy")
     peddy_sex: File = create_autospec(File, full_path="ped_sex.peddy")
+    somalier_samples: File = create_autospec(File, full_path="somalier.samples")
     smn_tsv: File = create_autospec(File, full_path="smn_tsv.tsv")
     snv_rank_model: File = create_autospec(File, full_path="/path/to/some/snv_file.-v1.0-.ini")
     sv_rank_model: File = create_autospec(File, full_path="/path/to/some/sv_file.-v2.0-.ini")
@@ -590,14 +591,15 @@ def test_raredisease_config_builder(mocker: MockerFixture):
     # GIVEN sample files
     alignment_path: File = create_autospec(File, full_path="sort_md.cram")
     mt_bam: File = create_autospec(File, full_path="sort_md.cram")
-    upd_regions_bed: File = create_autospec(File, full_path="chromograph_regions.bed")
-    upd_sites_bed: File = create_autospec(File, full_path="chromograph_sites.bed")
+    upd_regions_bed: File = create_autospec(File, full_path="upd_regions.bigBed")
+    upd_sites_bed: File = create_autospec(File, full_path="upd_sites.bigBed")
     vcf2cytosure: File = create_autospec(File, full_path="sample_id.cgh")
     mitodel_file: File = create_autospec(File, full_path="mitodel.txt")
 
     chromograph_autozyg: File = create_autospec(File, full_path="chromograph_autozyg_chr9.png")
     chromograph_coverage: File = create_autospec(File, full_path="chromograph_coverage_chr9.png")
     saltshaker_path: File = create_autospec(File, full_path="saltshaker.png")
+    saltshaker_report: File = create_autospec(File, full_path="saltshaker_report.html")
     chromograph_regions: File = create_autospec(File, full_path="chromograph_regions.bed")
     chromograph_sites: File = create_autospec(File, full_path="chromograph_sites.bed")
     reviewer_alignment: File = create_autospec(File, full_path="reviewer_alignment.vcf")
@@ -620,8 +622,12 @@ def test_raredisease_config_builder(mocker: MockerFixture):
             return peddy_check
         if tags == {"ped", "peddy"}:
             return peddy_ped
+        if tags == {"saltshaker-classify"}:
+            return saltshaker_report
         if tags == {"sex-check", "peddy"}:
             return peddy_sex
+        if tags == {"somalier", "relate-samples"}:
+            return somalier_samples
         if tags == {"smn-calling"}:
             return smn_tsv
         if tags == {"rank-model-snv"}:
@@ -678,6 +684,10 @@ def test_raredisease_config_builder(mocker: MockerFixture):
             return mitodel_file
         if tags == {"bigwig", "tiddit-coverage", "sample_id"}:
             return tiddit_coverage
+        if tags == {"upd", "regions", "bigbed", "sample_id"}:
+            return upd_regions_bed
+        if tags == {"upd", "sites", "bigbed", "sample_id"}:
+            return upd_sites_bed
         raise Exception
 
     mocker.patch.object(
@@ -749,6 +759,7 @@ def test_raredisease_config_builder(mocker: MockerFixture):
         rank_model_url=snv_rank_model.full_path,
         sv_rank_model_version="2.0",
         sv_rank_model_url=sv_rank_model.full_path,
+        saltshaker_report=saltshaker_report.full_path,
         analysis_date=datetime.now(),
         samples=[
             ScoutRarediseaseIndividual(
@@ -772,14 +783,14 @@ def test_raredisease_config_builder(mocker: MockerFixture):
                 chromograph_images=ChromographImages(
                     autozygous="chromograph_autozyg_chr",
                     coverage="chromograph_coverage_chr",
-                    upd_regions=upd_regions_bed.full_path,
-                    upd_sites=upd_sites_bed.full_path,
+                    upd_regions=chromograph_regions.full_path,
+                    upd_sites=chromograph_sites.full_path,
                 ),
                 rhocall_bed=None,
                 rhocall_wig=None,
                 tiddit_coverage_wig=tiddit_coverage.full_path,
-                upd_regions_bed=None,
-                upd_sites_bed=None,
+                upd_regions_bed=upd_regions_bed.full_path,
+                upd_sites_bed=upd_sites_bed.full_path,
                 vcf2cytosure=vcf2cytosure.full_path,
                 mitodel_file=mitodel_file.full_path,
                 reviewer=Reviewer(
@@ -804,6 +815,7 @@ def test_raredisease_config_builder(mocker: MockerFixture):
         peddy_check=peddy_check.full_path,
         peddy_ped=peddy_ped.full_path,
         peddy_sex=peddy_sex.full_path,
+        somalier_samples=somalier_samples.full_path,
         custom_images=CustomImages(
             case_images=CaseImages(
                 saltshaker=[
