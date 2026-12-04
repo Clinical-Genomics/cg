@@ -7,7 +7,7 @@ from pyfakefs.fake_filesystem import FakeFilesystem
 from pytest_mock import MockerFixture
 
 from cg.constants.constants import SexOptions
-from cg.exc import CgDataError
+from cg.exc import CgDataError, MissingTumourSampleError
 from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file import (
     oncoflow_params_file_creator,
 )
@@ -155,6 +155,45 @@ def test_create_tumor_only_duplicated_values(fs: FakeFilesystem, mocker: MockerF
     # WHEN creating the Oncoflow params file
     # THEN a CgDataError is raised
     with pytest.raises(CgDataError):
+        params_file_creator.create(
+            case_id="updog",
+            file_path=Path("some", "path"),
+            sample_sheet_path=Path("some", "sample", "sheet", "path"),
+        )
+
+    # THEN the case params file was not created
+    write_yaml_spy.assert_not_called()
+
+
+def test_create_normal_only_raises(fs: FakeFilesystem, mocker: MockerFixture):
+    # GIVEN a tumor normal case
+    status_db: Store = create_autospec(Store)
+    normal_sample: Sample = create_autospec(
+        Sample, internal_id="norman", is_tumour=False, sex=SexOptions.FEMALE
+    )
+    case: Case = create_autospec(Case, samples=[normal_sample])
+    case.get_nextflow_config_file_path = Mock(return_value=Path("some", "config", "file", "path"))
+    case.get_nextflow_analysis_directory = Mock(
+        return_value=Path("path", "to", "analysis", "directory")
+    )
+    status_db.get_case_by_internal_id_strict = Mock(return_value=case)
+
+    # GIVEN some workflow parameters with value that already exist in the case parameters
+    params_path = Path("path", "to", "servers")
+    contents = {"some": "content"}
+    fs.create_file(contents=yaml.dump(contents), file_path=params_path)
+
+    write_yaml_spy = mocker.spy(oncoflow_params_file_creator, "write_yaml_nextflow_style")
+    fs.create_dir("some")
+
+    # GIVEN a params file creator
+    params_file_creator = OncoflowParamsFileCreator(
+        params=params_path, root="peppar", status_db=status_db
+    )
+
+    # WHEN creating the Oncoflow params file
+    # THEN a MissingTumorSampleError is raised
+    with pytest.raises(MissingTumourSampleError):
         params_file_creator.create(
             case_id="updog",
             file_path=Path("some", "path"),

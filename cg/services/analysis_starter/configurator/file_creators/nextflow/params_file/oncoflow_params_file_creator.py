@@ -4,7 +4,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from cg.constants import SexOptions
-from cg.exc import CgDataError
+from cg.exc import CgDataError, MissingTumourSampleError
 from cg.io.yaml import read_yaml, write_yaml_nextflow_style
 from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file.abstract import (
     ParamsFileCreator,
@@ -53,6 +53,8 @@ class OncoflowParamsFileCreator(ParamsFileCreator):
         case: Case = self.status_db.get_case_by_internal_id_strict(case_id)
         sample_id_normal = [sample.internal_id for sample in case.samples if not sample.is_tumour]
         sample_id_tumor = [sample.internal_id for sample in case.samples if sample.is_tumour]
+        if not sample_id_tumor:
+            raise MissingTumourSampleError(f"No tumour sample found in case {case_id}")
         return OncoflowParameters(
             case_id=case_id,
             oncoanalyser_config=case.get_nextflow_config_file_path(self.root),
