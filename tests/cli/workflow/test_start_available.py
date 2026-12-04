@@ -9,6 +9,7 @@ from cg.cli.workflow.balsamic.base import start_available as balsamic_start_avai
 from cg.cli.workflow.microsalt.base import start_available as microsalt_start_available
 from cg.cli.workflow.mip_dna.base import start_available as mip_dna_start_available
 from cg.cli.workflow.nallo.base import start_available as nallo_start_available
+from cg.cli.workflow.oncoflow.oncoflow_commands import start_available as oncoflow_start_available
 from cg.cli.workflow.raredisease.base import start_available as raredisease_start_available
 from cg.cli.workflow.rnafusion.base import start_available as rnafusion_start_available
 from cg.cli.workflow.taxprofiler.base import start_available as taxprofiler_start_available
@@ -25,6 +26,7 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
         mip_dna_start_available,
         microsalt_start_available,
         nallo_start_available,
+        oncoflow_start_available,
         raredisease_start_available,
         rnafusion_start_available,
         taxprofiler_start_available,
@@ -35,6 +37,7 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
         "MIP-DNA",
         "microSALT",
         "Nallo",
+        "Oncoflow",
         "raredisease",
         "RNAFUSION",
         "Taxprofiler",

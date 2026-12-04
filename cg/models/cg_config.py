@@ -401,7 +401,7 @@ class TranaConfig(CommonAppConfig):
     repository: str
     resources: str
     revision: str
-    root: Path
+    root: str
     slurm: SlurmConfig
     tower_workflow: str
 
@@ -464,6 +464,25 @@ class SeqeraPlatformConfig(BaseModel):
     bearer_token: str
     compute_environments: dict[SlurmQos, str]
     workspace_id: int
+
+
+class OncoflowConfig(CommonAppConfig):
+    conda_binary: str | None = None
+    conda_env: str
+    config: str
+    launch_directory: str
+    params: Path
+    pipeline_deliverables: Path
+    platform: str
+    pre_run_script: str = ""
+    profile: str
+    repository: str
+    resources: str
+    revision: str
+    root: str
+    slurm: SlurmConfig
+    tower_workflow: str
+    workflow_bin_path: str
 
 
 class DataFlowConfig(BaseModel):
@@ -608,6 +627,7 @@ class CGConfig(BaseModel):
     mip_rd_rna: MipConfig | None = Field(None, alias="mip-rd-rna")
     mutant: MutantConfig | None = None
     nallo: NalloConfig | None = None
+    oncoflow: OncoflowConfig | None = None
     raredisease: RarediseaseConfig | None = None
     rnafusion: RnafusionConfig | None = None
     statina: StatinaConfig | None = None
@@ -932,6 +952,8 @@ class CGConfig(BaseModel):
                 pipeline_config = self.mutant
             case Workflow.NALLO:
                 pipeline_config = self.nallo
+            case Workflow.ONCOFLOW:
+                pipeline_config = self.oncoflow
             case Workflow.RAREDISEASE:
                 pipeline_config = self.raredisease
             case Workflow.RNAFUSION:

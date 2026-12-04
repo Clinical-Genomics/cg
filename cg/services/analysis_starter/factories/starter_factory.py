@@ -94,6 +94,7 @@ class AnalysisStarterFactory:
         match workflow:
             case (
                 Workflow.NALLO
+                | Workflow.ONCOFLOW
                 | Workflow.RAREDISEASE
                 | Workflow.RNAFUSION
                 | Workflow.TAXPROFILER
@@ -127,6 +128,7 @@ class AnalysisStarterFactory:
         match workflow:
             case (
                 Workflow.NALLO
+                | Workflow.ONCOFLOW
                 | Workflow.RAREDISEASE
                 | Workflow.RNAFUSION
                 | Workflow.TAXPROFILER

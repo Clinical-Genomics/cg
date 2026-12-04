@@ -6,9 +6,19 @@ from cg.apps.lims import LimsAPI
 from cg.apps.scout.scoutapi import ScoutAPI
 from cg.constants import Workflow
 from cg.meta.workflow.fastq import BalsamicFastqHandler, MicrosaltFastqHandler, MipFastqHandler
-from cg.models.cg_config import CGConfig, CommonAppConfig, RarediseaseConfig, TranaConfig
+from cg.models.cg_config import (
+    CGConfig,
+    CommonAppConfig,
+    OncoflowConfig,
+    RarediseaseConfig,
+    TomteConfig,
+    TranaConfig,
+)
 from cg.services.analysis_starter.configurator.configurator import Configurator
 from cg.services.analysis_starter.configurator.extensions.nallo import NalloExtension
+from cg.services.analysis_starter.configurator.extensions.oncoflow_extension import (
+    OncoflowExtension,
+)
 from cg.services.analysis_starter.configurator.extensions.pipeline_extension import (
     PipelineExtension,
 )
@@ -40,6 +50,9 @@ from cg.services.analysis_starter.configurator.file_creators.nextflow.params_fil
 from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file.nallo import (
     NalloParamsFileCreator,
 )
+from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file.oncoflow_params_file_creator import (
+    OncoflowParamsFileCreator,
+)
 from cg.services.analysis_starter.configurator.file_creators.nextflow.params_file.raredisease_params_file_creator import (
     RarediseaseParamsFileCreator,
 )
@@ -57,6 +70,9 @@ from cg.services.analysis_starter.configurator.file_creators.nextflow.params_fil
 )
 from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_sheet.nallo_sample_sheet_creator import (
     NalloSampleSheetCreator,
+)
+from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_sheet.oncoflow_sample_sheet_creator import (
+    OncoflowSampleSheetCreator,
 )
 from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_sheet.protocol import (
     SampleSheetCreator,
@@ -104,6 +120,7 @@ class ConfiguratorFactory:
                 return self._get_mip_dna_configurator()
             case (
                 Workflow.NALLO
+                | Workflow.ONCOFLOW
                 | Workflow.RAREDISEASE
                 | Workflow.RNAFUSION
                 | Workflow.TAXPROFILER
@@ -156,6 +173,13 @@ class ConfiguratorFactory:
         match workflow:
             case Workflow.NALLO:
                 return NalloParamsFileCreator(params)
+            case Workflow.ONCOFLOW:
+                oncoflow_config = cast(
+                    OncoflowConfig, self.cg_config.get_pipeline_config(Workflow.ONCOFLOW)
+                )
+                return OncoflowParamsFileCreator(
+                    params=oncoflow_config.params, root=oncoflow_config.root, status_db=self.store
+                )
             case Workflow.RAREDISEASE:
                 raredisease_config = cast(RarediseaseConfig, self.cg_config.raredisease)
                 return RarediseaseParamsFileCreator(
@@ -186,9 +210,13 @@ class ConfiguratorFactory:
                 return NalloSampleSheetCreator(
                     housekeeper_api=self.housekeeper_api, status_db=self.store
                 )
+            case Workflow.ONCOFLOW:
+                return OncoflowSampleSheetCreator(
+                    housekeeper_api=self.housekeeper_api, store=self.store
+                )
             case Workflow.RAREDISEASE:
                 return RarediseaseSampleSheetCreator(
-                    housekeeper_api=self.cg_config.housekeeper_api,
+                    housekeeper_api=self.housekeeper_api,
                     store=self.store,
                 )
             case Workflow.RNAFUSION:
@@ -220,6 +248,15 @@ class ConfiguratorFactory:
                     gene_panel_file_creator=gene_panel_creator,
                     nallo_config=self.cg_config.nallo,  # type: ignore
                 )
+            case Workflow.ONCOFLOW:
+                case_deliverables_file_creator = CaseDeliverablesFileCreator(self.store)
+                pipeline_config = cast(OncoflowConfig, self.cg_config.get_pipeline_config(workflow))
+                return OncoflowExtension(
+                    case_deliverables_file_creator=case_deliverables_file_creator,
+                    oncoflow_pipeline_deliverables=pipeline_config.pipeline_deliverables,
+                    oncoflow_root=pipeline_config.root,
+                    status_db=self.store,
+                )
             case Workflow.RAREDISEASE:
                 gene_panel_creator: GenePanelFileCreator = self._get_gene_panel_file_creator(
                     workflow
@@ -236,13 +273,17 @@ class ConfiguratorFactory:
                 gene_panel_creator: GenePanelFileCreator = self._get_gene_panel_file_creator(
                     workflow
                 )
-                return TomteExtension(gene_panel_file_creator=gene_panel_creator)
+                pipeline_config = cast(TomteConfig, self.cg_config.get_pipeline_config(workflow))
+                return TomteExtension(
+                    gene_panel_file_creator=gene_panel_creator, tomte_root_dir=pipeline_config.root
+                )
             case Workflow.TRANA_16S | Workflow.TRANA_ITS:
                 case_deliverables_file_creator = CaseDeliverablesFileCreator(self.store)
                 pipeline_config = cast(TranaConfig, self.cg_config.get_pipeline_config(workflow))
                 return TranaExtension(
                     case_deliverables_file_creator=case_deliverables_file_creator,
                     trana_pipeline_deliverables=pipeline_config.pipeline_deliverables,
+                    trana_root_dir=pipeline_config.root,
                 )
             case _:
                 return PipelineExtension()
