@@ -7,7 +7,7 @@ import tempfile
 from collections.abc import ValuesView
 from pathlib import Path
 
-from housekeeper.store.models import File
+from housekeeper.store.models import File, Version
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.lims import LimsAPI
@@ -41,7 +41,6 @@ class GisaidAPI:
         self.gisaid_log_dir: str = config.gisaid.log_dir
         self.log_watch: str = config.gisaid.logwatch_email
         self.email_base_settings = config.email_base_settings
-        self.mutant_root_dir = Path(config.mutant.root)
 
         self.process = Process(binary=self.gisaid_binary)
 
@@ -88,12 +87,22 @@ class GisaidAPI:
         return [self.status_db.get_sample_by_name(name=sample_name) for sample_name in sample_names]
 
     def get_gisaid_fasta_path(self, case_id: str) -> Path:
-        """Get path to gisaid fasta"""
-        return Path(self.mutant_root_dir, case_id, "results", f"{case_id}.fasta")
+        """Return the path to the GISAID fasta in the latest Housekeeper bundle version."""
+        return self._get_path_in_latest_bundle_version(
+            case_id=case_id, file_name=f"{case_id}.fasta"
+        )
 
     def get_gisaid_csv_path(self, case_id: str) -> Path:
-        """Get path to gisaid csv"""
-        return Path(self.mutant_root_dir, case_id, "results", f"{case_id}.csv")
+        """Return the path to the GISAID csv in the latest Housekeeper bundle version."""
+        return self._get_path_in_latest_bundle_version(case_id=case_id, file_name=f"{case_id}.csv")
+
+    def _get_path_in_latest_bundle_version(self, case_id: str, file_name: str) -> Path:
+        """Return a path in the latest bundle version directory, creating the directory if needed.
+        Files written there are included in Housekeeper without depending on the case directory."""
+        version: Version = self.housekeeper_api.get_or_create_version(case_id)
+        version_dir: Path = self.housekeeper_api.get_version_root_dir(version)
+        version_dir.mkdir(parents=True, exist_ok=True)
+        return Path(version_dir, file_name)
 
     def get_gisaid_samples(self, case_id: str) -> list[GisaidSample]:
         """Get list of Gisaid sample objects."""

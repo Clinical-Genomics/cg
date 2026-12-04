@@ -1,13 +1,16 @@
 """Module for Rnafusion analysis API tests."""
 
+from pathlib import Path
 from unittest.mock import Mock, create_autospec
 
 import pytest
+from pytest_mock import MockerFixture
 
 from cg.constants.nf_analysis import (
     RNAFUSION_METRIC_CONDITIONS,
     RNAFUSION_METRIC_CONDITIONS_DEPLETION,
 )
+from cg.io.json import write_json
 from cg.meta.workflow.rnafusion_analysis_api import RnafusionAnalysisAPI
 from cg.models.analysis import NextflowAnalysis
 from cg.models.cg_config import (
@@ -72,12 +75,26 @@ def test_parse_analysis(
 
 
 def test_get_latest_metadata(
-    rnafusion_context: CGConfig, rnafusion_case_id: str, rnafusion_mock_analysis_finish
+    rnafusion_context: CGConfig,
+    rnafusion_case_id: str,
+    rnafusion_multiqc_json_metrics: dict,
+    mocker: MockerFixture,
+    tmp_path: Path,
 ):
-    """Test retrieval of Rnafusion latest metadata."""
+    """Test that the latest Rnafusion metadata is read from the MultiQC JSON in Housekeeper."""
 
-    # GIVEN a Rnafusion analysis API and a list of QC metrics
+    # GIVEN a Rnafusion analysis API
     analysis_api: RnafusionAnalysisAPI = rnafusion_context.meta_apis["analysis_api"]
+
+    # GIVEN a MultiQC JSON file stored in Housekeeper and no case run directory
+    hk_multiqc_json = Path(tmp_path, "multiqc_data.json")
+    write_json(content=rnafusion_multiqc_json_metrics, file_path=hk_multiqc_json)
+    mocker.patch.object(
+        RnafusionAnalysisAPI,
+        "get_multiqc_json_path_from_housekeeper",
+        return_value=hk_multiqc_json,
+    )
+    run_dir_path_spy = mocker.spy(RnafusionAnalysisAPI, "get_multiqc_json_path")
 
     # WHEN collecting the latest metadata
     latest_metadata: NextflowAnalysis = analysis_api.get_latest_metadata(case_id=rnafusion_case_id)
@@ -85,6 +102,9 @@ def test_get_latest_metadata(
     # THEN the latest metadata should have been parsed
     assert latest_metadata
     assert latest_metadata.sample_metrics
+
+    # THEN the case run directory was not read
+    run_dir_path_spy.assert_not_called()
 
 
 def test_get_qc_conditions_for_workflow(config):

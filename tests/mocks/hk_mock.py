@@ -446,6 +446,10 @@ class MockHousekeeperAPI:
 
         return self.root_path
 
+    def get_version_root_dir(self, version) -> Path:
+        """Return the directory where the included files of a bundle version are stored."""
+        return Path(self.get_root_dir(), version.relative_root_dir)
+
     def get_files(self, *args, **kwargs):
         """Fetch all the files in housekeeper, optionally filtered by bundle and/or tags and/or
         version

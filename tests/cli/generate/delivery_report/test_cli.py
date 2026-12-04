@@ -1,11 +1,13 @@
 """Tests the CLI for generating delivery reports."""
 
+from pathlib import Path
+
 import pytest
 from _pytest.fixtures import FixtureRequest
 from click.testing import CliRunner, Result
 
 from cg.cli.generate.delivery_report.base import generate_delivery_report
-from cg.constants import EXIT_SUCCESS, Workflow
+from cg.constants import DELIVERY_REPORT_FILE_NAME, EXIT_SUCCESS, Workflow
 from cg.models.cg_config import CGConfig
 
 
@@ -30,6 +32,13 @@ def test_generate_delivery_report(
 
     # THEN the generation command should have successfully executed
     assert result.exit_code == EXIT_SUCCESS
+
+    # THEN the delivery report is written directly to the Housekeeper bundle version directory
+    housekeeper_api = delivery_report_context.housekeeper_api
+    version_dir: Path = housekeeper_api.get_version_root_dir(
+        housekeeper_api.get_version_by_id(version_id=1234)
+    )
+    assert Path(version_dir, DELIVERY_REPORT_FILE_NAME).is_file()
 
 
 @pytest.mark.parametrize("workflow", [Workflow.RAREDISEASE, Workflow.RNAFUSION])

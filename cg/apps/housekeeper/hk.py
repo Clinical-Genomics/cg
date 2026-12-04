@@ -236,6 +236,11 @@ class HousekeeperAPI:
                 )
         return file_paths
 
+    def get_version_root_dir(self, version: Version) -> Path:
+        """Return the directory where the included files of a bundle version are stored.
+        Files written directly to this directory are included in Housekeeper when added."""
+        return Path(self.get_root_dir(), version.relative_root_dir)
+
     @staticmethod
     def get_included_path(root_dir: Path, version_obj: Version, file_obj: File) -> Path:
         """Generate the path to a file that should be included.
@@ -256,6 +261,10 @@ class HousekeeperAPI:
         if file_obj.to_archive:
             # calculate sha1 checksum if file is to be archived
             file_obj.checksum = HousekeeperAPI.checksum(file_obj.path)
+        if Path(file_obj.path) == new_path:
+            LOG.debug(f"File {new_path} is already in the bundle version directory")
+            file_obj.path = str(new_path).replace(f"{global_root_dir}/", "", 1)
+            return file_obj
         if new_path.exists():
             LOG.warning(
                 f"Another file with identical included file path: {new_path} already exist. Skip linking of: {file_obj.path}"

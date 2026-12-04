@@ -1,6 +1,7 @@
 import logging
 import shutil
 from pathlib import Path
+
 from cg.constants import SequencingFileTag, Workflow
 from cg.constants.constants import FileFormat, MutantQC
 from cg.constants.tb import AnalysisStatus
@@ -8,11 +9,11 @@ from cg.exc import CgError
 from cg.io.controller import WriteFile
 from cg.meta.workflow.analysis import AnalysisAPI
 from cg.meta.workflow.fastq import MutantFastqHandler
-from cg.services.sequencing_qc_service.sequencing_qc_service import SequencingQCService
 from cg.meta.workflow.mutant.quality_controller.models import MutantQualityResult
 from cg.meta.workflow.mutant.quality_controller.quality_controller import MutantQualityController
 from cg.models.cg_config import CGConfig
 from cg.models.workflow.mutant import MutantSampleConfig
+from cg.services.sequencing_qc_service.sequencing_qc_service import SequencingQCService
 from cg.store.models import Analysis, Application, Case, Sample
 from cg.utils import Process
 
@@ -20,6 +21,9 @@ LOG = logging.getLogger(__name__)
 
 
 class MutantAnalysisAPI(AnalysisAPI):
+    # Run directories are cleaned by `cg clean` rather than when storing
+    clean_run_dir_on_store: bool = False
+
     def __init__(
         self,
         config: CGConfig,

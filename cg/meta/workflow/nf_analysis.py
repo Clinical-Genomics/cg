@@ -4,13 +4,15 @@ from pathlib import Path
 from typing import Any, Iterator, NamedTuple, Type
 
 from dateutil.parser import parse
+from housekeeper.store.models import File
 from pydantic import TypeAdapter
 from pydantic.v1 import ValidationError
 
 from cg.constants import Workflow
 from cg.constants.constants import FileExtensions, FileFormat, GenomeVersion, MultiQC
+from cg.constants.housekeeper_tags import AnalysisTag
 from cg.constants.tb import AnalysisStatus
-from cg.exc import CgError, HousekeeperStoreError, MetricsQCError
+from cg.exc import CgError, HousekeeperFileMissingError, HousekeeperStoreError, MetricsQCError
 from cg.io.controller import ReadFile, WriteFile
 from cg.io.json import read_json
 from cg.io.yaml import read_yaml
@@ -193,12 +195,33 @@ class NfAnalysisAPI(AnalysisAPI):
                 deduplicated_metrics.append(metric)
         return deduplicated_metrics
 
+    def get_multiqc_json_path_from_housekeeper(self, case_id: str) -> Path:
+        """Return the path of the multiqc_data.json file stored in Housekeeper.
+        Raises:
+            HousekeeperFileMissingError if the file is not in the latest bundle version.
+        """
+        multiqc_file: File | None = self.housekeeper_api.get_file_from_latest_version(
+            bundle_name=case_id, tags={AnalysisTag.MULTIQC_JSON, case_id}
+        )
+        if not multiqc_file:
+            raise HousekeeperFileMissingError(
+                f"No MultiQC JSON file found in Housekeeper for case {case_id}"
+            )
+        return Path(multiqc_file.full_path)
+
     def get_multiqc_data_json(self, case_id: str) -> MultiqcDataJson:
+        """Return the MultiQC data from the case run directory."""
         return MultiqcDataJson(**read_json(file_path=self.get_multiqc_json_path(case_id=case_id)))
 
     def get_multiqc_json_metrics(self, case_id: str) -> list[MetricsBase]:
-        """Return a list of the metrics specified in a MultiQC json file."""
+        """Return a list of the metrics specified in the MultiQC json file in the run directory."""
         multiqc_json: MultiqcDataJson = self.get_multiqc_data_json(case_id=case_id)
+        return self.get_metrics_from_multiqc_json(case_id=case_id, multiqc_json=multiqc_json)
+
+    def get_metrics_from_multiqc_json(
+        self, case_id: str, multiqc_json: MultiqcDataJson
+    ) -> list[MetricsBase]:
+        """Return a list of the metrics specified in MultiQC data."""
         metrics = []
         for pattern in self.get_multiqc_search_patterns(case_id=case_id):
             metrics_for_pattern: list[MetricsBase] = self.get_multiqc_metrics_for_sample(
@@ -385,7 +408,7 @@ class NfAnalysisAPI(AnalysisAPI):
         self, case_id: str, comment: str | None = None, dry_run: bool = False, force: bool = False
     ):
         """Generate deliverable files for a case and store in Housekeeper if they
-        pass QC metrics checks."""
+        pass QC metrics checks. The case run directory is removed once stored."""
         is_latest_analysis_qc: bool = self.trailblazer_api.is_latest_analysis_qc(case_id)
         is_latest_analysis_completed: bool = self.trailblazer_api.is_latest_analysis_completed(
             case_id
@@ -408,6 +431,7 @@ class NfAnalysisAPI(AnalysisAPI):
         self.store_analysis_housekeeper(
             case_id=case_id, comment=comment, dry_run=dry_run, force=force
         )
+        self.clean_run_dir_after_store(case_id=case_id, dry_run=dry_run)
 
     def get_cases_to_store(self) -> list[Case]:
         """Return cases where analysis finished successfully,
@@ -436,8 +460,13 @@ class NfAnalysisAPI(AnalysisAPI):
         return NextflowAnalysis(sample_metrics=pydantic_parser.validate_python(sample_metrics))
 
     def get_latest_metadata(self, case_id: str) -> NextflowAnalysis:
-        """Return analysis output of a Nextflow case."""
-        qc_metrics: list[MetricsBase] = self.get_multiqc_json_metrics(case_id)
+        """Return analysis output of a stored Nextflow case, read from Housekeeper."""
+        multiqc_json = MultiqcDataJson(
+            **read_json(file_path=self.get_multiqc_json_path_from_housekeeper(case_id))
+        )
+        qc_metrics: list[MetricsBase] = self.get_metrics_from_multiqc_json(
+            case_id=case_id, multiqc_json=multiqc_json
+        )
         return self.parse_analysis(qc_metrics_raw=qc_metrics)
 
     def clean_past_run_dirs(self, before_date: str, skip_confirmation: bool = False) -> None:

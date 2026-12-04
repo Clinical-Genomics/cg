@@ -60,7 +60,7 @@ def generate_delivery_report(
         return
 
     created_delivery_report: Path = report_api.write_delivery_report_file(
-        directory=Path(report_api.analysis_api.root, case_id),
+        directory=report_api.housekeeper_api.get_version_root_dir(version),
         analysis=analysis,
         force=force,
     )

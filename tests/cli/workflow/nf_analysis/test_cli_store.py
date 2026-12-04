@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from unittest.mock import ANY, create_autospec
 
 import pytest
@@ -58,6 +59,10 @@ def test_store_success(
     # GIVEN that the bundle is not present in Housekeeper
     assert not context.housekeeper_api.bundle(case_id)
 
+    # GIVEN that the case run directory exists
+    case_run_dir: Path = context.meta_apis["analysis_api"].get_case_path(case_id)
+    assert case_run_dir.exists()
+
     # mock update_analysis_as_completed_statusdb so we can assert is was called
     mocker.patch.object(NfAnalysisAPI, "update_analysis_as_completed_statusdb")
 
@@ -81,6 +86,13 @@ def test_store_success(
     NfAnalysisAPI.update_analysis_as_completed_statusdb.assert_called_with(
         case_id=case_id, hk_version_id=ANY, comment=ANY, dry_run=False, force=False
     )
+
+    # THEN the case run directory is removed
+    assert not case_run_dir.exists()
+
+    # THEN the files stored in Housekeeper are still available
+    for hk_file in context.housekeeper_api.get_files(bundle=case_id):
+        assert Path(hk_file.full_path).exists()
 
 
 @pytest.mark.parametrize(
@@ -117,11 +129,16 @@ def test_store_fail(
     # GIVEN that the bundle is not present in Housekeeper
     assert not context.housekeeper_api.bundle(case_id_fail)
 
+    clean_run_dir_after_store = mocker.patch.object(NfAnalysisAPI, "clean_run_dir_after_store")
+
     # WHEN running command
     result_fail = cli_runner.invoke(workflow_cli, [workflow, "store", case_id_fail], obj=context)
 
     # THEN bundle exist status should be
     assert result_fail.exit_code != EXIT_SUCCESS
+
+    # THEN the case run directory is not removed
+    clean_run_dir_after_store.assert_not_called()
 
 
 @pytest.mark.parametrize(

@@ -100,6 +100,7 @@ def link(context: CGConfig, case_id: str, dry_run: bool):
 @click.pass_obj
 def store(context: CGConfig, case_id: str, comment: str | None, dry_run: bool, force: bool):
     """Store finished analysis files in Housekeeper and StatusDB.
+    The case run directory is removed after storing, unless the workflow is cleaned by `cg clean`.
     If the force flag is added, the command will:
       - Store bundles in Housekeeper even if the files are incomplete (skip Hermes validation)
       - Overwrite existing completed_at date in StatusDB if the Analysis is already stored
@@ -131,6 +132,7 @@ def store(context: CGConfig, case_id: str, comment: str | None, dry_run: bool, f
         status_db.session.rollback()
         LOG.error(f"Error storing deliverables for case {case_id} - {exception_object}")
         raise
+    analysis_api.clean_run_dir_after_store(case_id=case_id, dry_run=dry_run)
 
 
 @click.command("store-available")

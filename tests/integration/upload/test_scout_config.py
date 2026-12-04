@@ -135,6 +135,7 @@ def test_create_nallo_scout_load_config_serializes_correctly(
     httpserver: HTTPServer,
     nallo_case: Case,
     nallo_completed_analysis: Analysis,
+    nallo_hk_bundle: Version,
     nallo_sample: Sample,
     test_run_paths: IntegrationTestPaths,
 ):
@@ -164,9 +165,18 @@ def test_create_nallo_scout_load_config_serializes_correctly(
     # THEN the command exits successfully
     assert result.exit_code == 0
 
-    # THEN the scout_load.yaml file exists at the expected path
-    scout_load_config_path = Path(case_dir, "scout_load.yaml")
+    # THEN the scout_load.yaml file is written directly to the Housekeeper bundle version dir
+    scout_load_config_path = Path(
+        test_run_paths.test_root_dir,
+        "housekeeper_root",
+        nallo_case.internal_id,
+        str(nallo_hk_bundle.created_at.date()),
+        "scout_load.yaml",
+    )
     assert scout_load_config_path.exists()
+
+    # THEN nothing is written to the case directory
+    assert not Path(case_dir, "scout_load.yaml").exists()
 
     # THEN the YAML can be loaded into a dict without errors
     with open(scout_load_config_path) as config_file_handle:
@@ -267,6 +277,7 @@ def test_create_raredisease_scout_load_config_serializes_correctly(
     httpserver: HTTPServer,
     raredisease_case: Case,
     raredisease_completed_analysis: Analysis,
+    raredisease_hk_bundle: Version,
     raredisease_sample: Sample,
     test_run_paths: IntegrationTestPaths,
 ):
@@ -298,9 +309,18 @@ def test_create_raredisease_scout_load_config_serializes_correctly(
     # THEN the command exits successfully
     assert result.exit_code == 0
 
-    # THEN the scout_load.yaml file exists at the expected path
-    scout_load_config_path = Path(case_dir, "scout_load.yaml")
+    # THEN the scout_load.yaml file is written directly to the Housekeeper bundle version dir
+    scout_load_config_path = Path(
+        test_run_paths.test_root_dir,
+        "housekeeper_root",
+        raredisease_case.internal_id,
+        str(raredisease_hk_bundle.created_at.date()),
+        "scout_load.yaml",
+    )
     assert scout_load_config_path.exists()
+
+    # THEN nothing is written to the case directory
+    assert not Path(case_dir, "scout_load.yaml").exists()
 
     # THEN the YAML can be loaded into a dict without errors
     with open(scout_load_config_path) as config_file_handle:
