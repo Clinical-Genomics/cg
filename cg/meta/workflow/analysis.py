@@ -53,6 +53,10 @@ class AnalysisAPI(MetaAPI):
     Parent class containing all methods that are either shared or overridden by other workflow APIs.
     """
 
+    # Whether the case run directory is removed as soon as the analysis is stored in Housekeeper.
+    # Workflows that need the run directory after storing are instead cleaned by `cg clean`.
+    clean_run_dir_on_store: bool = True
+
     def __init__(self, workflow: Workflow, config: CGConfig):
         super().__init__(config=config)
         self.workflow = workflow
@@ -600,6 +604,26 @@ class AnalysisAPI(MetaAPI):
             LOG.info(f"Cleaned {case_path}")
             self.clean_analyses(case_id=case_id)
             return EXIT_SUCCESS
+
+    def clean_run_dir_after_store(self, case_id: str, dry_run: bool = False) -> None:
+        """Remove the case run directory of an analysis that has been stored in Housekeeper.
+        Failing to remove the directory is logged but does not fail the store."""
+        if not self.clean_run_dir_on_store:
+            LOG.debug(f"{self.workflow} run directories are not removed on store")
+            return
+        case_path: Path = self.get_case_path(case_id)
+        if dry_run:
+            LOG.info(f"Dry run: would have removed run directory {case_path} for {case_id}")
+            return
+        LOG.info(f"Removing run directory {case_path} for stored case {case_id}")
+        try:
+            if (
+                self.clean_run_dir(case_id=case_id, skip_confirmation=True, case_path=case_path)
+                == EXIT_FAIL
+            ):
+                LOG.error(f"Could not remove run directory {case_path} for {case_id}")
+        except Exception as error:
+            LOG.error(f"Could not remove run directory {case_path} for {case_id}: {repr(error)}")
 
     def _is_illumina_run_check_applicable(self, case_id) -> bool:
         """Returns true if the case is neither down sampled nor external."""

@@ -111,11 +111,13 @@ def store_housekeeper(
 @FORCE
 @click.pass_context
 def store(context: click.Context, case_id: str, comment: str | None, dry_run: bool, force: bool):
-    """Generate Housekeeper report for CASE ID and store in Housekeeper"""
+    """Generate Housekeeper report for CASE ID, store in Housekeeper and remove the run directory"""
     LOG.info(f"Storing analysis for {case_id}")
     validate_force_store_option(force=force, comment=comment)
     context.invoke(report_deliver, case_id=case_id, dry_run=dry_run, force=force)
     context.invoke(store_housekeeper, case_id=case_id, comment=comment, force=force)
+    analysis_api: AnalysisAPI = context.obj.meta_apis["analysis_api"]
+    analysis_api.clean_run_dir_after_store(case_id=case_id, dry_run=dry_run)
 
 
 @balsamic.command("store-available")

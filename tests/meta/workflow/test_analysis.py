@@ -18,8 +18,10 @@ from cg.constants.priority import SlurmQos, TrailblazerPriority
 from cg.exc import AnalysisAlreadyStoredError, AnalysisNotReadyError, CaseNotFoundError
 from cg.meta.archive.archive import SpringArchiveAPI
 from cg.meta.workflow.analysis import AnalysisAPI
+from cg.meta.workflow.microsalt import MicrosaltAnalysisAPI
 from cg.meta.workflow.mip import MipAnalysisAPI
 from cg.meta.workflow.mip_dna import MipDNAAnalysisAPI
+from cg.meta.workflow.mutant import MutantAnalysisAPI
 from cg.meta.workflow.prepare_fastq import PrepareFastqAPI
 from cg.models.cg_config import CGConfig
 from cg.models.fastq import FastqFileMeta
@@ -891,3 +893,107 @@ def test_setting_scout_api_in_init(
 
     # THEN the scout API should match the workflow
     assert analysis_api.scout_api is expected_scout_api
+
+
+@pytest.fixture
+def stored_case_run_dir(tmp_path: Path, case_mock: Case) -> Path:
+    """Return a case run directory containing an analysis output file."""
+    case_run_dir = Path(tmp_path, case_mock.internal_id)
+    case_run_dir.mkdir()
+    Path(case_run_dir, "output.txt").write_text("output")
+    return case_run_dir
+
+
+def test_clean_run_dir_after_store_removes_run_dir(
+    analysis_config: CGConfig, case_mock: Case, stored_case_run_dir: Path, mocker
+):
+    """Test that the case run directory is removed after storing and the analysis is cleaned."""
+    # GIVEN an analysis API for a workflow that is cleaned on store
+    analysis_api = AnalysisAPI(workflow=Workflow.BALSAMIC, config=analysis_config)
+    mocker.patch.object(AnalysisAPI, "get_case_path", return_value=stored_case_run_dir)
+    clean_analyses = mocker.patch.object(AnalysisAPI, "clean_analyses")
+
+    # WHEN cleaning the run directory after storing
+    analysis_api.clean_run_dir_after_store(case_id=case_mock.internal_id)
+
+    # THEN the run directory is removed
+    assert not stored_case_run_dir.exists()
+
+    # THEN the analyses of the case are marked as cleaned
+    clean_analyses.assert_called_with(case_id=case_mock.internal_id)
+
+
+def test_clean_run_dir_after_store_dry_run(
+    analysis_config: CGConfig, case_mock: Case, stored_case_run_dir: Path, mocker
+):
+    """Test that the case run directory is kept when cleaning after store in dry run mode."""
+    # GIVEN an analysis API for a workflow that is cleaned on store
+    analysis_api = AnalysisAPI(workflow=Workflow.BALSAMIC, config=analysis_config)
+    mocker.patch.object(AnalysisAPI, "get_case_path", return_value=stored_case_run_dir)
+    clean_analyses = mocker.patch.object(AnalysisAPI, "clean_analyses")
+
+    # WHEN cleaning the run directory after storing in dry run mode
+    analysis_api.clean_run_dir_after_store(case_id=case_mock.internal_id, dry_run=True)
+
+    # THEN the run directory is kept and the analyses are not marked as cleaned
+    assert stored_case_run_dir.exists()
+    clean_analyses.assert_not_called()
+
+
+@pytest.mark.parametrize("analysis_api_class", [MicrosaltAnalysisAPI, MutantAnalysisAPI])
+def test_clean_run_dir_after_store_skipped_for_timer_cleaned_workflows(
+    analysis_api_class: type[AnalysisAPI],
+    analysis_config: CGConfig,
+    case_mock: Case,
+    stored_case_run_dir: Path,
+    mocker,
+):
+    """Test that workflows cleaned by `cg clean` keep their run directory after storing."""
+    # GIVEN an analysis API for a workflow that is not cleaned on store
+    analysis_api: AnalysisAPI = analysis_api_class(config=analysis_config)
+    assert analysis_api.clean_run_dir_on_store is False
+    mocker.patch.object(analysis_api_class, "get_case_path", return_value=stored_case_run_dir)
+    clean_run_dir = mocker.patch.object(analysis_api_class, "clean_run_dir")
+
+    # WHEN cleaning the run directory after storing
+    analysis_api.clean_run_dir_after_store(case_id=case_mock.internal_id)
+
+    # THEN the run directory is kept
+    assert stored_case_run_dir.exists()
+    clean_run_dir.assert_not_called()
+
+
+def test_clean_run_dir_after_store_does_not_raise_on_failure(
+    analysis_config: CGConfig, case_mock: Case, stored_case_run_dir: Path, mocker, caplog
+):
+    """Test that a failure to remove the run directory is logged and does not fail the store."""
+    # GIVEN an analysis API where removing the run directory fails
+    analysis_api = AnalysisAPI(workflow=Workflow.BALSAMIC, config=analysis_config)
+    mocker.patch.object(AnalysisAPI, "get_case_path", return_value=stored_case_run_dir)
+    mocker.patch.object(AnalysisAPI, "clean_run_dir", side_effect=OSError("disk error"))
+
+    # WHEN cleaning the run directory after storing
+    analysis_api.clean_run_dir_after_store(case_id=case_mock.internal_id)
+
+    # THEN the error is logged
+    assert "Could not remove run directory" in caplog.text
+
+
+def test_clean_run_dir_after_store_does_not_remove_symlink(
+    analysis_config: CGConfig, case_mock: Case, stored_case_run_dir: Path, mocker, caplog
+):
+    """Test that a symlinked run directory is not removed after storing."""
+    # GIVEN a case run directory that is a symlink
+    symlinked_run_dir = Path(stored_case_run_dir.parent, "symlinked_case")
+    symlinked_run_dir.symlink_to(stored_case_run_dir)
+    analysis_api = AnalysisAPI(workflow=Workflow.BALSAMIC, config=analysis_config)
+    mocker.patch.object(AnalysisAPI, "get_case_path", return_value=symlinked_run_dir)
+    mocker.patch.object(AnalysisAPI, "clean_analyses")
+
+    # WHEN cleaning the run directory after storing
+    analysis_api.clean_run_dir_after_store(case_id=case_mock.internal_id)
+
+    # THEN the symlink and its target are kept and an error is logged
+    assert symlinked_run_dir.exists()
+    assert stored_case_run_dir.exists()
+    assert "Could not remove run directory" in caplog.text

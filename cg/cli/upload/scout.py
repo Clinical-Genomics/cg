@@ -1,7 +1,6 @@
 """Code for uploading to Scout via CLI."""
 
 import logging
-from pathlib import Path
 
 import rich_click as click
 from housekeeper.store.models import File, Version
@@ -95,38 +94,22 @@ def create_scout_load_config(context: CGConfig, case_id: str, print_console: boo
         raise click.Abort from error
     LOG.info(f"Found load config: {scout_load_config}")
 
-    root_dir: str = context.meta_apis["upload_api"].analysis_api.root
-    LOG.info(f"Set root dir to {root_dir}")
-    file_path: Path = Path(root_dir, case_id, "scout_load.yaml")
     if print_console:
         click.echo(
             WriteStream.write_stream_from_content(
                 content=scout_load_config.dict(exclude_none=True), file_format=FileFormat.YAML
             )
         )
-        LOG.info(f"Would save file to {file_path}")
+        LOG.info(f"Would save file to the latest Housekeeper bundle version for {case_id}")
         return
 
-    if file_path.exists():
-        LOG.warning(f"Scout load config {file_path} already exists")
-        if re_upload:
-            LOG.info("Deleting old load config")
-            file_path.unlink()
-        else:
-            LOG.info(
-                "You might remove the file and try again, consider that you might also have it in housekeeper"
-            )
-            raise click.Abort
-    LOG.info("Saving config file to disc")
-    scout_upload_api.save_config_file(upload_config=scout_load_config, file_path=file_path)
-
     try:
-        LOG.info("Add config file to housekeeper")
+        LOG.info("Save config file to housekeeper")
         scout_upload_api.add_scout_config_to_hk(
-            config_file_path=file_path, case_id=case_id, delete=re_upload
+            upload_config=scout_load_config, case_id=case_id, delete=re_upload
         )
     except FileExistsError as error:
-        LOG.warning(f"{error}, consider removing the file from housekeeper and try again")
+        LOG.warning(error)
         raise click.Abort from error
 
 

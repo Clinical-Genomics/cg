@@ -1,6 +1,7 @@
 """Module for nextflow analysis API tests."""
 
 import logging
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Type
 from unittest.mock import MagicMock, Mock, create_autospec
@@ -10,7 +11,9 @@ from _pytest.fixtures import FixtureRequest
 from _pytest.logging import LogCaptureFixture
 from pytest_mock import MockerFixture
 
+from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.constants import Workflow
+from cg.exc import HousekeeperFileMissingError
 from cg.meta.workflow import nf_analysis as nf_analysis_module
 from cg.meta.workflow.nallo import NalloAnalysisAPI
 from cg.meta.workflow.nf_analysis import NfAnalysisAPI
@@ -22,6 +25,7 @@ from cg.models.cg_config import CGConfig
 from cg.models.nf_analysis import WorkflowDeliverables
 from cg.store.models import Sample
 from cg.store.store import Store
+from tests.store_helpers import StoreHelpers
 
 
 @pytest.mark.parametrize(
@@ -177,3 +181,58 @@ def test_get_deliverables_for_case(
     assert deliverables.files[0].id == "sample_1"
     assert deliverables.files[1].id == "test_case_id"
     assert deliverables.files[2].id == "sample_2"
+
+
+def test_get_multiqc_json_path_from_housekeeper(
+    rnafusion_context: CGConfig,
+    rnafusion_case_id: str,
+    real_housekeeper_api: HousekeeperAPI,
+    helpers: StoreHelpers,
+    tmp_path: Path,
+):
+    """Test that the MultiQC JSON path is fetched from the case bundle in Housekeeper."""
+    # GIVEN a case bundle in Housekeeper with a MultiQC JSON and a MultiQC HTML file
+    multiqc_json = Path(tmp_path, "multiqc_data.json")
+    multiqc_html = Path(tmp_path, "multiqc_report.html")
+    for file in [multiqc_json, multiqc_html]:
+        file.touch()
+    helpers.ensure_hk_bundle(
+        store=real_housekeeper_api,
+        bundle_data={
+            "name": rnafusion_case_id,
+            "created_at": datetime.now(),
+            "files": [
+                {"path": multiqc_html.as_posix(), "tags": ["multiqc-html", rnafusion_case_id]},
+                {"path": multiqc_json.as_posix(), "tags": ["multiqc-json", rnafusion_case_id]},
+            ],
+        },
+    )
+    analysis_api: NfAnalysisAPI = rnafusion_context.meta_apis["analysis_api"]
+    analysis_api.housekeeper_api = real_housekeeper_api
+
+    # WHEN getting the MultiQC JSON path from Housekeeper
+    multiqc_json_path: Path = analysis_api.get_multiqc_json_path_from_housekeeper(rnafusion_case_id)
+
+    # THEN the MultiQC JSON stored in Housekeeper is returned
+    assert multiqc_json_path == multiqc_json
+
+
+def test_get_multiqc_json_path_from_housekeeper_missing(
+    rnafusion_context: CGConfig,
+    rnafusion_case_id: str,
+    real_housekeeper_api: HousekeeperAPI,
+    helpers: StoreHelpers,
+):
+    """Test that an error is raised when the MultiQC JSON is not stored in Housekeeper."""
+    # GIVEN a case bundle in Housekeeper without a MultiQC JSON
+    helpers.ensure_hk_bundle(
+        store=real_housekeeper_api,
+        bundle_data={"name": rnafusion_case_id, "created_at": datetime.now(), "files": []},
+    )
+    analysis_api: NfAnalysisAPI = rnafusion_context.meta_apis["analysis_api"]
+    analysis_api.housekeeper_api = real_housekeeper_api
+
+    # WHEN getting the MultiQC JSON path from Housekeeper
+    # THEN a HousekeeperFileMissingError is raised
+    with pytest.raises(HousekeeperFileMissingError):
+        analysis_api.get_multiqc_json_path_from_housekeeper(rnafusion_case_id)

@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-from unittest.mock import ANY, create_autospec
+from unittest.mock import ANY, Mock, create_autospec
 
 import pytest
 from click.testing import CliRunner
@@ -14,6 +14,12 @@ from cg.models.cg_config import CGConfig
 from cg.store.models import Case
 
 EXIT_SUCCESS = 0
+
+
+@pytest.fixture(autouse=True)
+def clean_run_dir_after_store(mocker) -> Mock:
+    """Mock removing the run directory after storing, the test run directories are shared."""
+    return mocker.patch.object(BalsamicAnalysisAPI, "clean_run_dir_after_store")
 
 
 def test_balsamic_no_args(cli_runner: CliRunner, balsamic_context: CGConfig):
@@ -37,6 +43,7 @@ def test_store(
     real_housekeeper_api,
     caplog,
     hermes_deliverables,
+    clean_run_dir_after_store: Mock,
     mocker,
 ):
     """Test to ensure all parts of store command are run successfully given ideal conditions"""
@@ -74,6 +81,9 @@ def test_store(
     AnalysisAPI.update_analysis_as_completed_statusdb.assert_called_with(
         case_id=case_id, hk_version_id=ANY, comment=ANY, dry_run=False, force=False
     )
+
+    # THEN removing the run directory is requested in dry run mode
+    clean_run_dir_after_store.assert_called_once_with(case_id=case_id, dry_run=True)
 
 
 @pytest.mark.usefixtures("mock_config", "mock_deliverable", "mock_analysis_illumina_run")

@@ -23,6 +23,9 @@ LOG = logging.getLogger(__name__)
 class MicrosaltAnalysisAPI(AnalysisAPI):
     """API to manage Microsalt Analyses"""
 
+    # Run directories are cleaned by `cg clean` rather than when storing
+    clean_run_dir_on_store: bool = False
+
     def __init__(self, config: CGConfig, workflow: Workflow = Workflow.MICROSALT):
         super().__init__(workflow, config)
         self.root_dir = config.microsalt.root

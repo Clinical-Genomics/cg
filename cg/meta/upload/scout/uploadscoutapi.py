@@ -30,6 +30,8 @@ from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
 
+SCOUT_LOAD_CONFIG_FILE_NAME = "scout_load.yaml"
+
 
 class UploadScoutAPI:
     """Class that handles everything that has to do with uploading to Scout."""
@@ -79,22 +81,46 @@ class UploadScoutAPI:
             file_path=file_path,
         )
 
+    def get_config_file_path(self, version: Version) -> Path:
+        """Return the path of the Scout load config in a Housekeeper bundle version."""
+        return Path(self.housekeeper.get_version_root_dir(version), SCOUT_LOAD_CONFIG_FILE_NAME)
+
     def add_scout_config_to_hk(
-        self, config_file_path: Path, case_id: str, delete: bool = False
+        self, upload_config: ScoutLoadConfig, case_id: str, delete: bool = False
     ) -> File:
-        """Add Scout load config to Housekeeper bundle."""
-        LOG.info(f"Adding load config {config_file_path} to Housekeeper.")
+        """Write a Scout load config directly to the latest Housekeeper bundle version and add it.
+        Raises:
+            HousekeeperBundleVersionMissingError if the case has no bundle in Housekeeper.
+            FileExistsError if a load config already exists in the bundle and delete is False,
+                or if a load config not tracked by Housekeeper exists on disk.
+        """
         tag_name: str = self.get_load_config_tag()
-        version: Version = self.housekeeper.last_version(case_id)
+        version: Version | None = self.housekeeper.last_version(case_id)
+        if not version:
+            raise HousekeeperBundleVersionMissingError(
+                f"No Housekeeper bundle version found for case {case_id}"
+            )
         uploaded_config_file: File | None = self.housekeeper.get_latest_file_from_version(
             version=version, tags={tag_name}
         )
         if uploaded_config_file:
             LOG.info(f"Found config file: {uploaded_config_file}.")
             if not delete:
-                raise FileExistsError("Upload config already exists.")
+                raise FileExistsError(
+                    "Scout load config already exists in Housekeeper, use --re-upload to replace it"
+                )
             self.housekeeper.delete_file(uploaded_config_file.id)
 
+        config_file_path: Path = self.get_config_file_path(version)
+        if config_file_path.exists():
+            raise FileExistsError(
+                f"Scout load config {config_file_path} already exists but is not in Housekeeper. "
+                "Remove it manually"
+            )
+        config_file_path.parent.mkdir(parents=True, exist_ok=True)
+        self.save_config_file(upload_config=upload_config, file_path=config_file_path)
+
+        LOG.info(f"Adding load config {config_file_path} to Housekeeper.")
         file_obj: File = self.housekeeper.add_file(
             path=str(config_file_path), version_obj=version, tags=[tag_name]
         )

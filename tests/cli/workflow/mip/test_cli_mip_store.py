@@ -1,6 +1,6 @@
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import ANY
+from unittest.mock import ANY, Mock
 
 import pytest
 from click.testing import CliRunner
@@ -12,6 +12,12 @@ from cg.cli.workflow.mip_dna.base import store, store_available
 from cg.constants import EXIT_SUCCESS
 from cg.meta.workflow.mip_dna import MipDNAAnalysisAPI
 from cg.models.cg_config import CGConfig
+
+
+@pytest.fixture(autouse=True)
+def clean_run_dir_after_store(mocker) -> Mock:
+    """Mock removing the run directory after storing, the test run directories are shared."""
+    return mocker.patch.object(MipDNAAnalysisAPI, "clean_run_dir_after_store")
 
 
 def test_cli_store_dry_no_case(
@@ -44,6 +50,7 @@ def test_cli_store(
     timestamp_yesterday: datetime,
     case_qc_sample_info_path: Path,
     caplog: LogCaptureFixture,
+    clean_run_dir_after_store: Mock,
     mocker,
 ):
     caplog.set_level("INFO")
@@ -86,6 +93,9 @@ def test_cli_store(
     MipDNAAnalysisAPI.update_analysis_as_completed_statusdb.assert_called_with(
         case_id=mip_case_id, hk_version_id=ANY, comment=ANY, dry_run=False, force=False
     )
+
+    # THEN the case run directory is removed after storing
+    clean_run_dir_after_store.assert_called_once_with(case_id=mip_case_id, dry_run=False)
 
 
 def test_cli_store_bundle_already_added(

@@ -228,8 +228,10 @@ def test_create_gisaid_csv(
     # GIVEN no previous GISAID CSV exists in housekeeper for the case
     housekeeper_api.get_file_from_latest_version = Mock(return_value=None)
 
-    # GIVEN a results directory and one SARS-CoV-2 sample with metadata for CSV export
-    fs.create_dir("root/case_id/results")
+    # GIVEN a Housekeeper bundle version directory for the case
+    housekeeper_api.get_version_root_dir = Mock(return_value=Path("hk_root/case_id/2026-08-04"))
+
+    # GIVEN one SARS-CoV-2 sample with metadata for CSV export
     samples: list[GisaidSample] = [
         GisaidSample(
             case_id="case_id",
@@ -248,9 +250,15 @@ def test_create_gisaid_csv(
     # WHEN creating the GISAID CSV for the case
     gisaid_api.create_gisaid_csv(gisaid_samples=samples, case_id="case_id")
 
+    # THEN the CSV is written to the bundle version directory and added to Housekeeper
+    csv_path = Path("hk_root/case_id/2026-08-04/case_id.csv")
+    housekeeper_api.add_and_include_file_to_latest_version.assert_called_once_with(
+        bundle_name="case_id", file=csv_path, tags=["gisaid-csv", "case_id"]
+    )
+
     # THEN the generated CSV file should contain the expected header and sample row content
     assert (
-        Path("root/case_id/results/case_id.csv").read_text()
+        csv_path.read_text()
         == "submitter,fn,covv_virus_name,covv_type,covv_passage,covv_collection_date,covv_location,"
         "covv_host,covv_gender,covv_patient_age,covv_patient_status,covv_seq_technology,"
         "covv_orig_lab,covv_orig_lab_addr,covv_subm_sample_id,covv_subm_lab,covv_subm_lab_addr,"
@@ -263,6 +271,47 @@ def test_create_gisaid_csv(
         "Robert Dyrdak ,Martin Ekman ,Lynda Eneh ,Shambhu Ganeshappa Aralaguppe ,"
         "Natalija Gerasimcik ,Karina Hentrich ,Annika Tiveljung Lindell ,Valtteri Wirta ,"
         'Zhibing Yun",,,,,,,,,\n'
+    )
+
+
+def test_create_gisaid_fasta(
+    cg_config: CGConfig, housekeeper_api: HousekeeperAPI, fs: FakeFilesystem
+):
+    # GIVEN no previous GISAID fasta exists in housekeeper for the case, but a consensus fasta does
+    consensus_path = "/fake/consensus.fasta"
+    fs.create_file(consensus_path, contents=">original_header\nACGT\n")
+    consensus_file: File = create_autospec(File, full_path=consensus_path)
+    housekeeper_api.get_file_from_latest_version = Mock(
+        side_effect=lambda bundle_name, tags: None if "gisaid-fasta" in tags else consensus_file
+    )
+
+    # GIVEN a Housekeeper bundle version directory for the case
+    housekeeper_api.get_version_root_dir = Mock(return_value=Path("hk_root/case_id/2026-08-04"))
+
+    # GIVEN one SARS-CoV-2 sample
+    sample = GisaidSample(
+        case_id="case_id",
+        cg_lims_id="cg_lims_id",
+        submitter="submitter",
+        region="region",
+        region_code="region_code",
+        fn="fn",
+        covv_collection_date="2026-08-04",
+        covv_subm_sample_id="covv_subm_sample_id",
+    )
+
+    gisaid_api = GisaidAPI(config=cg_config)
+
+    # WHEN creating the GISAID fasta for the case
+    gisaid_api.create_gisaid_fasta(gisaid_samples=[sample], case_id="case_id")
+
+    # THEN the fasta is written to the bundle version directory with GISAID headers
+    fasta_path = Path("hk_root/case_id/2026-08-04/case_id.fasta")
+    assert fasta_path.read_text() == f">{sample.covv_virus_name}\nACGT\n"
+
+    # THEN the fasta is added to Housekeeper
+    housekeeper_api.add_and_include_file_to_latest_version.assert_called_once_with(
+        bundle_name="case_id", file=fasta_path, tags=["gisaid-fasta", "case_id"]
     )
 
 

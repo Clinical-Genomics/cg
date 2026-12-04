@@ -44,6 +44,7 @@ def delivery_report_context(
     mocker.patch.object(LimsAPI, "get_sample_dv200", return_value=75.0)
     mocker.patch.object(LimsAPI, "get_sample_rin", return_value=10)
     mocker.patch.object(LimsAPI, "get_input_amount", return_value=10.0)
+    cg_context.housekeeper_api.new_version(created_at=datetime.now())
     return cg_context
 
 
@@ -149,7 +150,9 @@ def raredisease_delivery_report_context(
 
     # Raredisease delivery report mocked methods
     mocker.patch.object(
-        NfAnalysisAPI, "get_multiqc_json_path", return_value=raredisease_multiqc_json_metrics_path
+        NfAnalysisAPI,
+        "get_multiqc_json_path_from_housekeeper",
+        return_value=raredisease_multiqc_json_metrics_path,
     )
     mocker.patch.object(
         RarediseaseAnalysisAPI, "get_sample_coverage", return_value=coverage_metrics
@@ -179,7 +182,9 @@ def rnafusion_delivery_report_context(
 
     # Rnafusion delivery report mocked methods
     mocker.patch.object(
-        NfAnalysisAPI, "get_multiqc_json_path", return_value=rnafusion_multiqc_json_metrics_path
+        NfAnalysisAPI,
+        "get_multiqc_json_path_from_housekeeper",
+        return_value=rnafusion_multiqc_json_metrics_path,
     )
     mocker.patch.object(
         RnafusionDeliveryReportAPI, "get_scout_variants_files", return_value=scout_variants_files

@@ -265,6 +265,49 @@ def test_get_include_file(populated_housekeeper_api: HousekeeperAPI, case_id: st
     assert included_file.path != original_path
 
 
+def test_get_version_root_dir(populated_housekeeper_api: HousekeeperAPI, case_id: str):
+    """Test getting the directory of a bundle version."""
+    # GIVEN a populated Housekeeper API and a bundle version
+    version: Version = populated_housekeeper_api.last_version(case_id)
+
+    # WHEN getting the version root dir
+    version_dir: Path = populated_housekeeper_api.get_version_root_dir(version)
+
+    # THEN it is the version directory under the Housekeeper root
+    assert version_dir == Path(
+        populated_housekeeper_api.get_root_dir(), case_id, str(version.created_at.date())
+    )
+
+
+def test_include_file_already_in_version_dir(
+    caplog, populated_housekeeper_api: HousekeeperAPI, case_id: str
+):
+    """Test including a file that was written directly to the bundle version directory."""
+    # GIVEN a file written directly to the bundle version directory
+    version: Version = populated_housekeeper_api.last_version(case_id)
+    version_dir: Path = populated_housekeeper_api.get_version_root_dir(version)
+    version_dir.mkdir(parents=True, exist_ok=True)
+    file_path = Path(version_dir, "written_in_place.txt")
+    file_path.write_text("content")
+
+    # GIVEN that the file has been added to the bundle
+    hk_file: File = populated_housekeeper_api.add_file(
+        path=file_path.as_posix(), version_obj=version, tags=[]
+    )
+
+    # WHEN including the file
+    included_file: File = populated_housekeeper_api.include_file(hk_file, version)
+
+    # THEN the file is kept in place and its path is stored relative to the Housekeeper root
+    assert included_file.path == Path(version.relative_root_dir, file_path.name).as_posix()
+    assert Path(included_file.full_path) == file_path
+    assert included_file.is_included
+    assert file_path.read_text() == "content"
+
+    # THEN no warning about an existing file is logged
+    assert "already exist" not in caplog.text
+
+
 def test_include_files_to_latest_version_when_included(
     caplog, case_id: str, populated_housekeeper_api: HousekeeperAPI
 ):

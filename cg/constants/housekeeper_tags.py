@@ -76,6 +76,7 @@ class AnalysisTag(StrEnum):
     GENE_COUNTS = "gene-counts"
     JUNCTION = "junction"
     MULTIQC_HTML = "multiqc-html"
+    MULTIQC_JSON = "multiqc-json"
     OUTRIDER = "outrider"
     REPEATS = "repeats"
     RESEARCH = "research"
