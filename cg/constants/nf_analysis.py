@@ -5,7 +5,7 @@ from typing import Any
 SOMALIER_PREDICTED_SEX_METRIC = "somalier_sex"
 
 NALLO_GENERAL_METRIC_CONDITIONS: dict[str, dict[str, Any]] = {
-    "median_coverage": {"norm": "ge", "threshold": 20},
+    "median_coverage": {"norm": "ge", "threshold": 23},
 }
 
 NALLO_PARENT_PEDDY_METRIC_CONDITION: dict[str, dict[str, Any]] = {

@@ -186,6 +186,12 @@ class MissingAnalysisRunDirectory(CgError):
     """
 
 
+class MissingUploadKeysError(CgError):
+    """
+    Error raised when no upload keys are found.
+    """
+
+
 class OrderError(CgError):
     """
     Exception related to orders.
@@ -427,3 +433,7 @@ class MultipleNegativeControlsError(CgError):
 
 class MissingMultiqcSectionError(CgError):
     """Exception raised when a section is missing from a MultiQC data file"""
+
+
+class MandatoryFileMissingError(CgError):
+    """Exception raised when mandatory file is missing"""
