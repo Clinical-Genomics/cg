@@ -13,7 +13,7 @@ from cg.cli.workflow.mip_dna.base import mip_dna
 from cg.cli.workflow.mip_rna.base import mip_rna
 from cg.cli.workflow.mutant.base import mutant
 from cg.cli.workflow.nallo.base import nallo
-from cg.cli.workflow.oncoflow.base import oncoflow
+from cg.cli.workflow.oncoflow.oncoflow_commands import oncoflow
 from cg.cli.workflow.raredisease.base import raredisease
 from cg.cli.workflow.raw_data.base import raw_data
 from cg.cli.workflow.rnafusion.base import rnafusion

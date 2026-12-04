@@ -34,6 +34,7 @@ def config_case(cg_config: CGConfig, case_id: str):
         - CASE_ID_params_file.yaml
         - CASE_ID_nextflow_config.json
         - CASE_ID_samplesheet.csv
+        - CASE_ID_deliverables.yaml
     """
     factory = ConfiguratorFactory(cg_config)
     configurator = cast(NextflowConfigurator, factory.get_configurator(Workflow.ONCOFLOW))
@@ -73,6 +74,7 @@ def start(cg_config: CGConfig, case_id: str, revision: str | None):
         - CASE_ID_params_file.yaml
         - CASE_ID_nextflow_config.json
         - CASE_ID_samplesheet.csv
+        - CASE_ID_deliverables.yaml
     and submits the job to the Seqera Platform.
     """
     factory = AnalysisStarterFactory(cg_config)

@@ -6,7 +6,7 @@ from click.testing import CliRunner, Result
 from pytest_mock import MockerFixture
 
 from cg.cli.workflow.nallo.base import start as nallo_start
-from cg.cli.workflow.oncoflow.base import start as oncoflow_start
+from cg.cli.workflow.oncoflow.oncoflow_commands import start as oncoflow_start
 from cg.cli.workflow.raredisease.base import start as raredisease_start
 from cg.cli.workflow.rnafusion.base import start as rnafusion_start
 from cg.cli.workflow.taxprofiler.base import start as taxprofiler_start

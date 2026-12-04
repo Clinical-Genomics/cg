@@ -8,7 +8,7 @@ from click.testing import CliRunner, Result
 from pytest_mock import MockerFixture
 
 from cg.cli.workflow.nallo.base import config_case as nallo_config_case
-from cg.cli.workflow.oncoflow.base import config_case as oncoflow_config_case
+from cg.cli.workflow.oncoflow.oncoflow_commands import config_case as oncoflow_config_case
 from cg.cli.workflow.raredisease.base import config_case as raredisease_config_case
 from cg.cli.workflow.rnafusion.base import config_case as rnafusion_config_case
 from cg.cli.workflow.taxprofiler.base import config_case as taxprofiler_config_case
