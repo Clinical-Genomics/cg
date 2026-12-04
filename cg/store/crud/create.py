@@ -49,6 +49,7 @@ from cg.store.models import (
     Panel,
     Pool,
     Sample,
+    UploadKeys,
     User,
     order_case,
 )
@@ -606,3 +607,15 @@ class CreateMixin(ReadHandler):
 
         self.add_item_to_store(external_sample)
         return external_sample
+
+    def add_upload_keys(
+        self, file_type: str, workflow: Workflow, upload_to_customer_inbox: bool
+    ) -> UploadKeys:
+        upload_keys = UploadKeys(
+            file_type=file_type,
+            workflow=workflow,
+            upload_to_customer_inbox=upload_to_customer_inbox,
+        )
+
+        self.add_item_to_store(item=upload_keys)
+        return upload_keys
