@@ -1,0 +1,10 @@
+import click
+
+from cg.models.cg_config import CGConfig
+from cg.services import sync_pipeline_deliverables_service
+
+
+@click.command("sync-pipeline-deliverables")
+@click.pass_obj
+def sync_pipeline_deliverables(config: CGConfig):
+    sync_pipeline_deliverables_service.sync(config)
