@@ -2192,6 +2192,15 @@ class ReadHandler(BaseHandler):
             ).all()
         )
 
+    def get_upload_keys_by_file_type_and_workflow(
+        self, file_type: str, workflow: Workflow
+    ) -> UploadKeys | None:
+        return self.session.scalars(
+            select(UploadKeys).where(
+                and_(UploadKeys.file_type == file_type, UploadKeys.workflow == workflow)
+            )
+        ).first()
+
 
 def _paginate(query: Query, page: int, page_size: int) -> tuple[list, int]:
     total: int = query.count()

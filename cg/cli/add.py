@@ -1,6 +1,8 @@
 import logging
+from pathlib import Path
 
 import rich_click as click
+from pydantic import ValidationError
 
 from cg.cli.utils import CLICK_CONTEXT_SETTINGS, is_case_name_allowed
 from cg.constants import DataDelivery, Priority, Workflow
@@ -9,8 +11,10 @@ from cg.constants.cli_options import DRY_RUN, FORCE
 from cg.constants.constants import StatusOptions
 from cg.constants.lims import LimsStatus
 from cg.constants.subject import Sex
+from cg.io.yaml import read_yaml
 from cg.meta.transfer.external_data import ExternalDataAPI
 from cg.models.cg_config import CGConfig
+from cg.models.upload_keys import UploadKeysEntry, UploadKeysFile
 from cg.store.models import (
     Application,
     Case,
@@ -382,6 +386,70 @@ def link_sample_to_case(
     status_db.session.add(new_record)
     status_db.session.commit()
     LOG.info(f"related {case_id} to {sample_id}")
+
+
+@add.command("upload-keys")
+@click.argument("yaml_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@DRY_RUN
+@click.pass_obj
+def add_upload_keys(context: CGConfig, yaml_file: Path, dry_run: bool):
+    """Add one UploadKeys entry per section in YAML_FILE.
+
+    \b
+    Each top-level section is one entry, e.g.:
+    raredisease_snv_vcf:
+      file_type: vcf-snv-clinical
+      workflow: raredisease
+      upload_to_customer_inbox: true
+      scout_key: vcf_snv          # optional
+      loqusdb_key: null           # optional
+      chanjo_key: null            # optional
+      is_archived: false          # optional, default false
+
+    Sections whose (file_type, workflow) already exist in the database are skipped.
+    """
+    status_db: Store = context.status_db
+    try:
+        upload_keys_file = UploadKeysFile.model_validate(read_yaml(yaml_file))
+    except ValidationError as error:
+        LOG.error(f"Invalid upload keys file {yaml_file}:\n{error}")
+        raise click.Abort
+    sections: dict[str, UploadKeysEntry] = upload_keys_file.root
+    if not sections:
+        LOG.warning(f"No sections found in {yaml_file}")
+        return
+
+    seen: set[tuple[str, Workflow]] = set()
+    added_sections: list[str] = []
+    for section_name, entry in sections.items():
+        key: tuple[str, Workflow] = (entry.file_type, entry.workflow)
+        if key in seen:
+            LOG.error(
+                f"Section {section_name}: duplicate file_type {entry.file_type} "
+                f"for workflow {entry.workflow} in {yaml_file}"
+            )
+            raise click.Abort
+        seen.add(key)
+        if status_db.get_upload_keys_by_file_type_and_workflow(
+            file_type=entry.file_type, workflow=entry.workflow
+        ):
+            LOG.warning(
+                f"Section {section_name}: upload keys for file_type {entry.file_type} "
+                f"and workflow {entry.workflow} already exist, skipping"
+            )
+            continue
+        if not dry_run:
+            status_db.add_upload_keys(**entry.model_dump())
+        added_sections.append(section_name)
+        LOG.info(
+            f"Section {section_name}: adding upload keys for {entry.file_type} ({entry.workflow})"
+        )
+
+    if dry_run:
+        LOG.info(f"Dry run: would have added {len(added_sections)} upload keys entries")
+        return
+    status_db.commit_to_store()
+    LOG.info(f"Added {len(added_sections)} upload keys entries from {yaml_file}")
 
 
 @add.command("external")

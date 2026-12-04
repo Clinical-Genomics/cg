@@ -49,6 +49,7 @@ from cg.store.models import (
     Panel,
     Pool,
     Sample,
+    UploadKeys,
     User,
     order_case,
 )
@@ -606,3 +607,26 @@ class CreateMixin(ReadHandler):
 
         self.add_item_to_store(external_sample)
         return external_sample
+
+    def add_upload_keys(
+        self,
+        file_type: str,
+        workflow: Workflow,
+        upload_to_customer_inbox: bool,
+        is_archived: bool = False,
+        scout_key: str | None = None,
+        loqusdb_key: str | None = None,
+        chanjo_key: str | None = None,
+    ) -> UploadKeys:
+        """Build a new UploadKeys entry and add it to the session."""
+        upload_keys = UploadKeys(
+            file_type=file_type,
+            workflow=workflow,
+            upload_to_customer_inbox=upload_to_customer_inbox,
+            is_archived=is_archived,
+            scout_key=scout_key,
+            loqusdb_key=loqusdb_key,
+            chanjo_key=chanjo_key,
+        )
+        self.add_item_to_store(upload_keys)
+        return upload_keys
