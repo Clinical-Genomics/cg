@@ -37,7 +37,7 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
         "MIP-DNA",
         "microSALT",
         "Nallo",
-        "Oncoflow",
+        "oncoflow",
         "raredisease",
         "RNAFUSION",
         "Taxprofiler",

@@ -31,7 +31,7 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
     ],
     ids=[
         "Nallo",
-        "Oncoflow",
+        "oncoflow",
         "raredisease",
         "RNAFUSION",
         "Taxprofiler",
@@ -71,7 +71,7 @@ def test_run_nextflow_calls_service_default_flag_values(
     ],
     ids=[
         "Nallo",
-        "Oncoflow",
+        "oncoflow",
         "raredisease",
         "RNAFUSION",
         "Taxprofiler",

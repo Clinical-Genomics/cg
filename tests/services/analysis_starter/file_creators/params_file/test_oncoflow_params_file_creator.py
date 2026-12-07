@@ -71,7 +71,7 @@ def test_create_tumor_normal_success(
     write_yaml_spy = mocker.spy(oncoflow_params_file_creator, "write_yaml_nextflow_style")
     fs.create_dir("some")
 
-    # WHEN creating the Oncoflow params file
+    # WHEN creating the oncoflow params file
     params_file_creator = OncoflowParamsFileCreator(
         params=params_path, root="peppar", status_db=status_db
     )
@@ -110,7 +110,7 @@ def test_create_tumor_only_success(
     write_yaml_spy = mocker.spy(oncoflow_params_file_creator, "write_yaml_nextflow_style")
     fs.create_dir("some")
 
-    # WHEN creating the Oncoflow params file
+    # WHEN creating the oncoflow params file
     params_file_creator = OncoflowParamsFileCreator(
         params=params_path, root="peppar", status_db=status_db
     )
@@ -152,7 +152,7 @@ def test_create_tumor_only_duplicated_values(fs: FakeFilesystem, mocker: MockerF
         params=params_path, root="peppar", status_db=status_db
     )
 
-    # WHEN creating the Oncoflow params file
+    # WHEN creating the oncoflow params file
     # THEN a CgDataError is raised
     with pytest.raises(CgDataError):
         params_file_creator.create(
@@ -191,7 +191,7 @@ def test_create_normal_only_raises(fs: FakeFilesystem, mocker: MockerFixture):
         params=params_path, root="peppar", status_db=status_db
     )
 
-    # WHEN creating the Oncoflow params file
+    # WHEN creating the oncoflow params file
     # THEN a MissingTumorSampleError is raised
     with pytest.raises(MissingTumourSampleError):
         params_file_creator.create(

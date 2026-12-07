@@ -113,7 +113,8 @@ def mock_store_for_nallo_file_creators() -> Store:
 
 @pytest.fixture
 def mock_store_for_oncoflow_file_creators(nextflow_case_id: str, nextflow_sample_id: str) -> Store:
-    """Fixture to provide a mock store for the Oncoflow sample sheet creator."""
+    # TODO: what is this, should it be removed?
+    """Fixture to provide a mock store for the oncoflow sample sheet creator."""
     sample: Sample = create_autospec(Sample)
     sample.name = "sample-1"
     # sample.application_version.application.analysis_type = "wgs"

@@ -36,7 +36,7 @@ LOG = logging.getLogger(__name__)
     ],
     ids=[
         "Nallo",
-        "Oncoflow",
+        "oncoflow",
         "raredisease",
         "RNAFUSION",
         "Taxprofiler",

@@ -18,7 +18,7 @@ LOG = logging.getLogger(__name__)
 
 @click.group(context_settings=CLICK_CONTEXT_SETTINGS)
 def oncoflow():
-    """Oncoflow analysis workflow"""
+    """oncoflow analysis workflow"""
     pass
 
 
@@ -27,7 +27,7 @@ def oncoflow():
 @click.pass_obj
 def config_case(cg_config: CGConfig, case_id: str):
     """
-    Configure an Oncoflow case so that it is ready to be run.
+    Configure an oncoflow case so that it is ready to be run.
 
     \b
     Creates the following files in the case run directory:
@@ -48,7 +48,7 @@ def config_case(cg_config: CGConfig, case_id: str):
 @click.pass_obj
 def run(cg_config: CGConfig, case_id: str, resume: bool, revision: str | None):
     """
-    Run a preconfigured Oncoflow case.
+    Run a preconfigured oncoflow case.
 
     \b
     Assumes that the following files exist in the case run directory:
@@ -67,7 +67,7 @@ def run(cg_config: CGConfig, case_id: str, resume: bool, revision: str | None):
 @click.pass_obj
 def start(cg_config: CGConfig, case_id: str, revision: str | None):
     """
-    Start an Oncoflow case.
+    Start an oncoflow case.
 
     \b
     Configures the case and writes the following files:
@@ -85,7 +85,7 @@ def start(cg_config: CGConfig, case_id: str, revision: str | None):
 @oncoflow.command()
 @click.pass_obj
 def start_available(cg_config: CGConfig) -> None:
-    """Starts all available Oncoflow cases."""
+    """Starts all available oncoflow cases."""
     LOG.info("Starting oncoflow workflow for all available cases.")
     analysis_starter = AnalysisStarterFactory(cg_config).get_analysis_starter_for_workflow(
         Workflow.ONCOFLOW

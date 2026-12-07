@@ -32,7 +32,7 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
     ],
     ids=[
         "Nallo",
-        "Oncoflow",
+        "oncoflow",
         "raredisease",
         "RNAFUSION",
         "Taxprofiler",
