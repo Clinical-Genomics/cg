@@ -9,9 +9,6 @@ from pyfakefs.fake_filesystem import FakeFilesystem
 from cg.constants.constants import Workflow
 from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
-from cg.services.sync_pipeline_deliverables_service.sync_pipeline_deliverables_service import (
-    UploadKeysEntry,
-)
 from cg.store.models import UploadKeys
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
@@ -161,9 +158,6 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
     )
 
     # THEN the existing entry was archived
-    status_db.as_mock.update_upload_keys_2.assert_called_once_with(
-        db_upload_keys=existing_upload_keys,
-        upload_keys_dto=UploadKeysEntry(
-            file_type="multiqc_json",
-        ),
+    status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
+        db_upload_keys=existing_upload_keys, archived=True
     )

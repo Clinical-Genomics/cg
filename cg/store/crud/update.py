@@ -7,9 +7,7 @@ from cg.constants.constants import CaseActions, SequencingQCStatus
 from cg.constants.lims import LimsStatus
 from cg.constants.sequencing import Sequencers
 from cg.services.illumina.post_processing.utils import get_q30_threshold
-from cg.services.sync_pipeline_deliverables_service.sync_pipeline_deliverables_service import (
-    UploadKeysEntry,
-)
+from cg.services.sync_pipeline_deliverables_service.models import UploadKeysEntry
 from cg.store.crud.read import ReadHandler
 from cg.store.models import (
     Analysis,
@@ -173,4 +171,7 @@ class UpdateMixin(ReadHandler):
     def update_upload_keys_2(
         self, db_upload_keys: UploadKeys, upload_keys_dto: UploadKeysEntry
     ) -> UploadKeys:
+        pass
+
+    def update_archived_upload_keys(self, upload_keys: UploadKeys, archived: bool) -> UploadKeys:
         pass

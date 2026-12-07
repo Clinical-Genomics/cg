@@ -1,53 +1,35 @@
 """Models for parsing upload keys from a YAML file."""
 
 import logging
-from typing import Any
-
-from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 
 from cg.constants.constants import Workflow
 from cg.io.yaml import read_yaml
 from cg.models.cg_config import CGConfig
+from cg.services.sync_pipeline_deliverables_service.models import UploadKeysFile
+from cg.store.models import UploadKeys
 from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
 
 
-class UploadKeysEntry(BaseModel):
-    """A single item in an upload keys YAML file, mapping to a row in the UploadKeys table."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    file_type: str
-    upload_to_customer_inbox: bool
-    is_archived: bool = False
-    scout_key: str | None = None
-    loqusdb_key: str | None = None
-    chanjo_key: str | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def warn_about_extra_fields(cls, data: Any) -> Any:
-        """Log a warning for fields that are not part of the model and will be ignored."""
-        if isinstance(data, dict):
-            extra_fields: list[str] = [key for key in data if key not in cls.model_fields]
-            if extra_fields:
-                LOG.warning(
-                    f"Ignoring unexpected fields {', '.join(extra_fields)} "
-                    f"for file_type {data.get('file_type')}"
-                )
-        return data
-
-
-class UploadKeysFile(RootModel[list[UploadKeysEntry]]):
-    """An upload keys YAML file: a list with one item per UploadKeys entry."""
-
-
 def sync(config: CGConfig):
     pipeline_deliverables_path = config.trana_16s.pipeline_deliverables
-    upload_keys = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
+    file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
     status_db: Store = config.status_db
-    for entry in upload_keys.root:
+    workflow_upload_keys: list[UploadKeys] = status_db.get_upload_keys_by_workflow(
+        workflow=Workflow.TRANA_16S
+    )
+    deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
+    upload_keys_to_archive = []
+    for existing_upload_key in workflow_upload_keys:
+        existing_file_type = existing_upload_key.file_type
+        if existing_file_type not in deliverables_file_types:
+            upload_keys_to_archive.append(existing_upload_key)
+
+    for key_to_archive in upload_keys_to_archive:
+        status_db.update_archived_upload_keys(upload_keys=key_to_archive, archived=True)
+
+    for entry in file_type_entries.root:
         if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
             file_type=entry.file_type, workflow=Workflow.TRANA_16S
         ):
