@@ -1,11 +1,12 @@
+from pathlib import Path
 from textwrap import dedent
 from unittest.mock import create_autospec
 
 import pytest
 from pyfakefs.fake_filesystem import FakeFilesystem
 
-from cg.models.cg_config import CGConfig
-from cg.services import sync_pipeline_deliverables_service
+from cg.models.cg_config import CGConfig, TranaConfig
+from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
@@ -18,6 +19,7 @@ def pipeline_deliverables_content() -> str:
       mandatory: false
       paths:
         - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
+      upload_to_customer_inbox: true
     """)
 
 
@@ -25,7 +27,14 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
     # GIVEN StatusDB
     status_db: TypedMock[Store] = create_typed_mock(Store)
     # GIVEN a CGConfig
-    config: CGConfig = create_autospec(CGConfig, status_db=status_db.as_type)
+
+    config: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db.as_type,
+        trana_16s=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
+        ),
+    )
 
     # GIVEN an updated pipeline deliverables YAML with a new file type
     fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
