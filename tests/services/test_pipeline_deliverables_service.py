@@ -159,5 +159,46 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
 
     # THEN the existing entry was archived
     status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
-        db_upload_keys=existing_upload_keys, archived=True
+        upload_keys=existing_upload_keys, archived=True
+    )
+
+
+def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_content: str):
+    # GIVEN that the pipeline deliverables file contains an archived entry in the database
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    archived_upload_keys: UploadKeys = create_autospec(
+        UploadKeys,
+        archived=True,
+        file_type="krona_report",
+        workflow=Workflow.TRANA_16S,
+        upload_to_customer_inbox=False,
+    )
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
+        return_value=archived_upload_keys
+    )
+    status_db.as_type.get_upload_keys_by_workflow = Mock(return_value=[archived_upload_keys])
+
+    # GIVEN a CGConfig
+    config: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db.as_type,
+        trana_16s=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
+        ),
+    )
+
+    # GIVEN an updated pipeline deliverables YAML with a new file type
+    fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
+
+    # WHEN calling the sync function
+    sync_pipeline_deliverables_service.sync(config)
+
+    # THEN the existing entry was archived
+    status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
+        upload_keys=archived_upload_keys, archived=False
+    )
+
+    # THEN the existing entry was updated
+    status_db.as_mock.update_upload_keys.assert_called_once_with(
+        upload_keys=archived_upload_keys, upload_to_customer_inbox=True
     )
