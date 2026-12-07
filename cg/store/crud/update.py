@@ -17,6 +17,7 @@ from cg.store.models import (
     Order,
     PacbioSequencingRun,
     Sample,
+    UploadKeys,
 )
 
 
@@ -159,3 +160,9 @@ class UpdateMixin(ReadHandler):
         )
         external_sample.transferred_at = transferred_at
         return external_sample
+
+    def update_upload_keys(
+        self, upload_keys: UploadKeys, upload_to_customer_inbox: bool
+    ) -> UploadKeys:
+        upload_keys.upload_to_customer_inbox = upload_to_customer_inbox
+        return upload_keys

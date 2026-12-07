@@ -9,6 +9,7 @@ from pyfakefs.fake_filesystem import FakeFilesystem
 from cg.constants.constants import Workflow
 from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
+from cg.store.models import UploadKeys
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
@@ -52,16 +53,35 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
     )
 
 
-def test_sync_upload_existing_file_type():
+def test_sync_upload_existing_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
     # GIVEN StatusDB with an upload keys entry
     status_db: TypedMock[Store] = create_typed_mock(Store)
-    status_db.as_type.get_upload_keys_by_workflow = Mock()
+    status_db.as_type.get_upload_keys_by_workflow = Mock(
+        return_value=[
+            create_autospec(
+                UploadKeys,
+                file_type="krona_report",
+                workflow=Workflow.TRANA_16S,
+                upload_to_customer_inbox=False,
+            )
+        ]
+    )
     # GIVEN a CGConfig
-
     config: CGConfig = create_autospec(
         CGConfig,
         status_db=status_db.as_type,
         trana_16s=create_autospec(
             TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
         ),
+    )
+
+    # GIVEN an updated pipeline deliverables YAML with a new file type
+    fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
+
+    # WHEN calling the sync function
+    sync_pipeline_deliverables_service.sync(config)
+
+    # THEN the existing entry was updated
+    status_db.as_mock.update_upload_keys.assert_called_once_with(
+        id=1, upload_to_customer_inbox=True
     )
