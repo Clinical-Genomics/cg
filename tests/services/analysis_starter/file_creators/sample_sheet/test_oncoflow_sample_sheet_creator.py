@@ -64,10 +64,8 @@ def test_create_success(
     status_db: Store = create_autospec(Store)
 
     # GIVEN a tumour-normal case
-    tumour_sample: Sample = create_autospec(Sample, is_tumour=True)
-    tumour_sample.name = "truman"
-    normal_sample: Sample = create_autospec(Sample, is_tumour=False)
-    normal_sample.name = "norman"
+    tumour_sample: Sample = create_autospec(Sample, internal_id="truman", is_tumour=True)
+    normal_sample: Sample = create_autospec(Sample, internal_id="norman", is_tumour=False)
     case_sample_tumour: CaseSample = create_autospec(CaseSample, sample=tumour_sample)
     case_sample_normal: CaseSample = create_autospec(CaseSample, sample=normal_sample)
     case: Case = create_autospec(

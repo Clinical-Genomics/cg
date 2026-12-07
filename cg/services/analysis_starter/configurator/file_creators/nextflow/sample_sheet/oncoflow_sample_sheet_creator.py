@@ -32,15 +32,15 @@ class OncoflowSampleSheetCreator(NextflowFastqSampleSheetCreator):
     def _get_sample_sheet_content_per_sample(self, case_sample: CaseSample) -> list[list[str]]:
         """Collect and format information required to build a sample sheet for a single sample."""
         content: list[list[str]] = []
-        paired_fastq_metadata: list[tuple[FastqFileMeta]] = self._get_paired_fastq_metadata(
-            case_sample.sample
+        paired_fastq_metadata: list[tuple[FastqFileMeta, FastqFileMeta]] = (
+            self._get_paired_fastq_metadata(case_sample.sample)
         )
         for forward_metadata, reverse_metadata in paired_fastq_metadata:
             content.append(
                 [
                     case_sample.case.internal_id,
                     case_sample.case.internal_id,
-                    case_sample.sample.name,
+                    case_sample.sample.internal_id,
                     "tumor" if case_sample.sample.is_tumour else "normal",
                     "dna",
                     "fastq",
@@ -50,7 +50,9 @@ class OncoflowSampleSheetCreator(NextflowFastqSampleSheetCreator):
             )
         return content
 
-    def _get_paired_fastq_metadata(self, sample: Sample) -> list[tuple[FastqFileMeta]]:
+    def _get_paired_fastq_metadata(
+        self, sample: Sample
+    ) -> list[tuple[FastqFileMeta, FastqFileMeta]]:
         """Return a list of tuples with paired fastq metadata for the forward and reverse read."""
         sample_metadata: list[FastqFileMeta] = self._get_fastq_metadata_for_sample(sample)
         sorted_metadata: list[FastqFileMeta] = sorted(sample_metadata, key=lambda k: k.path)

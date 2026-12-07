@@ -27,7 +27,3 @@ class TranaExtension(PipelineExtension):
             file_path=case.get_nextflow_deliverables_file(Path(self.trana_root_dir)),
             pipeline_deliverables=self.trana_pipeline_deliverables,
         )
-
-    @staticmethod
-    def _get_case_deliverables_file_path(case_id: str, case_run_directory: Path) -> Path:
-        return case_run_directory.joinpath(f"{case_id}_deliverables.yaml")
