@@ -27,10 +27,11 @@ def pipeline_deliverables_content() -> str:
 
 
 def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
-    # GIVEN StatusDB
+    # GIVEN StatusDB with no existing UploadKey for the file_type and workflow
     status_db: TypedMock[Store] = create_typed_mock(Store)
-    # GIVEN a CGConfig
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
 
+    # GIVEN a CGConfig
     config: CGConfig = create_autospec(
         CGConfig,
         status_db=status_db.as_type,
@@ -53,19 +54,19 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
     )
 
 
-def test_sync_upload_existing_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
+def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
     # GIVEN StatusDB with an upload keys entry
     status_db: TypedMock[Store] = create_typed_mock(Store)
-    status_db.as_type.get_upload_keys_by_workflow = Mock(
-        return_value=[
-            create_autospec(
-                UploadKeys,
-                file_type="krona_report",
-                workflow=Workflow.TRANA_16S,
-                upload_to_customer_inbox=False,
-            )
-        ]
+    existing_upload_keys: UploadKeys = create_autospec(
+        UploadKeys,
+        file_type="krona_report",
+        workflow=Workflow.TRANA_16S,
+        upload_to_customer_inbox=False,
     )
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
+        return_value=existing_upload_keys
+    )
+
     # GIVEN a CGConfig
     config: CGConfig = create_autospec(
         CGConfig,
@@ -83,5 +84,39 @@ def test_sync_upload_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
 
     # THEN the existing entry was updated
     status_db.as_mock.update_upload_keys.assert_called_once_with(
-        id=1, upload_to_customer_inbox=True
+        upload_keys=existing_upload_keys, upload_to_customer_inbox=True
+    )
+
+
+def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str):
+    # GIVEN StatusDB with an upload keys identical to the one in the pipeline deliverables file
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    existing_upload_keys: UploadKeys = create_autospec(
+        UploadKeys,
+        file_type="krona_report",
+        workflow=Workflow.TRANA_16S,
+        upload_to_customer_inbox=True,
+    )
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
+        return_value=existing_upload_keys
+    )
+
+    # GIVEN a CGConfig
+    config: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db.as_type,
+        trana_16s=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
+        ),
+    )
+
+    # GIVEN an updated pipeline deliverables YAML with a new file type
+    fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
+
+    # WHEN calling the sync function
+    sync_pipeline_deliverables_service.sync(config)
+
+    # THEN the existing entry was updated anyway
+    status_db.as_mock.update_upload_keys.assert_called_once_with(
+        upload_keys=existing_upload_keys, upload_to_customer_inbox=True
     )

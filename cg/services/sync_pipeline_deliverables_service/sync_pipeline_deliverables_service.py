@@ -9,6 +9,7 @@ from cg.constants.constants import Workflow
 from cg.io.yaml import read_yaml
 from cg.models.cg_config import CGConfig
 from cg.store.models import UploadKeys
+from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
 
@@ -46,15 +47,17 @@ class UploadKeysFile(RootModel[list[UploadKeysEntry]]):
 def sync(config: CGConfig):
     pipeline_deliverables_path = config.trana_16s.pipeline_deliverables
     upload_keys = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
-    db_upload_keys = config.status_db.get_upload_keys_by_workflow(Workflow.TRANA_16S)
+    status_db: Store = config.status_db
     for entry in upload_keys.root:
-        db_upload_keys: UploadKeys | None = (
-            config.status_db.get_upload_keys_by_file_type_and_workflow(
-                file_type=entry.file_type, workflow=Workflow.TRANA_16S
+        if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
+            file_type=entry.file_type, workflow=Workflow.TRANA_16S
+        ):
+            status_db.update_upload_keys(
+                upload_keys=db_upload_keys, upload_to_customer_inbox=entry.upload_to_customer_inbox
             )
-        )
-        config.status_db.add_upload_keys(
-            file_type=entry.file_type,
-            workflow=Workflow.TRANA_16S,
-            upload_to_customer_inbox=entry.upload_to_customer_inbox,
-        )
+        else:
+            status_db.add_upload_keys(
+                file_type=entry.file_type,
+                workflow=Workflow.TRANA_16S,
+                upload_to_customer_inbox=entry.upload_to_customer_inbox,
+            )
