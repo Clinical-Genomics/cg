@@ -8,7 +8,6 @@ from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 from cg.constants.constants import Workflow
 from cg.io.yaml import read_yaml
 from cg.models.cg_config import CGConfig
-from cg.store.models import UploadKeys
 from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)

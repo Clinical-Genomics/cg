@@ -2180,6 +2180,9 @@ class ReadHandler(BaseHandler):
     def get_upload_keys_by_file_type_and_workflow(self, file_type: str, workflow: Workflow):
         pass
 
+    def get_upload_keys_by_workflow(self, workflow: Workflow):
+        pass
+
     def get_upload_keys(  # TODO rename this to include parameters in name
         self, workflow: Workflow, upload_to_customer_inbox: bool
     ) -> list[UploadKeys]:
