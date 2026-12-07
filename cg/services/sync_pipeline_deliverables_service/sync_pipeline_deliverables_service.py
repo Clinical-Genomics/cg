@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 
+from cg.constants.constants import Workflow
 from cg.io.yaml import read_yaml
 from cg.models.cg_config import CGConfig
 
@@ -44,5 +45,9 @@ class UploadKeysFile(RootModel[list[UploadKeysEntry]]):
 def sync(config: CGConfig):
     pipeline_deliverables_path = config.trana_16s.pipeline_deliverables
     upload_keys = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
-    for entry in upload_keys:
-        pass
+    for entry in upload_keys.root:
+        config.status_db.add_upload_keys(
+            file_type=entry.file_type,
+            workflow=Workflow.TRANA_16S,
+            upload_to_customer_inbox=entry.upload_to_customer_inbox,
+        )

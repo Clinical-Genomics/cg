@@ -2177,7 +2177,10 @@ class ReadHandler(BaseHandler):
                 f"Could not find external sample with name {sample_name} for customer {customer_id}"
             )
 
-    def get_upload_keys(
+    def get_upload_keys_by_workflow(self, workflow: Workflow):
+        pass
+
+    def get_upload_keys(  # TODO rename this to include parameters in name
         self, workflow: Workflow, upload_to_customer_inbox: bool
     ) -> list[UploadKeys]:
         return list(

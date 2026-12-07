@@ -1,7 +1,7 @@
 import click
 
 from cg.models.cg_config import CGConfig
-from cg.services import sync_pipeline_deliverables_service
+from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
 
 
 @click.command("sync-pipeline-deliverables")

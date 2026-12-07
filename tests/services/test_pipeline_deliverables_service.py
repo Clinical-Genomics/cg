@@ -3,8 +3,10 @@ from textwrap import dedent
 from unittest.mock import create_autospec
 
 import pytest
+from mock import Mock
 from pyfakefs.fake_filesystem import FakeFilesystem
 
+from cg.constants.constants import Workflow
 from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
 from cg.store.store import Store
@@ -43,4 +45,23 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
     sync_pipeline_deliverables_service.sync(config)
 
     # THEN the new file has been added to StatusDB
-    status_db.as_mock.add_upload_keys.assert_called_once_with(file_type="krona_report")
+    status_db.as_mock.add_upload_keys.assert_called_once_with(
+        file_type="krona_report",
+        workflow=Workflow.TRANA_16S,
+        upload_to_customer_inbox=True,
+    )
+
+
+def test_sync_upload_existing_file_type():
+    # GIVEN StatusDB with an upload keys entry
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys_by_workflow = Mock()
+    # GIVEN a CGConfig
+
+    config: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db.as_type,
+        trana_16s=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
+        ),
+    )
