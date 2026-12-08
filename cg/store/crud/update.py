@@ -163,15 +163,13 @@ class UpdateMixin(ReadHandler):
         return external_sample
 
     def update_upload_keys(
-        self, upload_keys: UploadKeys, upload_to_customer_inbox: bool
-    ) -> UploadKeys:
-        upload_keys.upload_to_customer_inbox = upload_to_customer_inbox
-        return upload_keys
-
-    def update_upload_keys_2(
         self, db_upload_keys: UploadKeys, upload_keys_dto: UploadKeysEntry
     ) -> UploadKeys:
-        pass
+        db_upload_keys.upload_to_customer_inbox = upload_keys_dto.upload_to_customer_inbox
+        db_upload_keys.scout_key = upload_keys_dto.scout_key
+        db_upload_keys.loqusdb_key = upload_keys_dto.loqusdb_key
+        db_upload_keys.chanjo_key = upload_keys_dto.chanjo_key
+        return db_upload_keys
 
     def update_archived_upload_keys(self, upload_keys: UploadKeys, archived: bool) -> UploadKeys:
         pass

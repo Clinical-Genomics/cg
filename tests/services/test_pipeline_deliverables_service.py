@@ -9,6 +9,7 @@ from pyfakefs.fake_filesystem import FakeFilesystem
 from cg.constants.constants import Workflow
 from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
+from cg.services.sync_pipeline_deliverables_service.models import UploadKeysEntry
 from cg.store.models import UploadKeys
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
@@ -88,7 +89,15 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
 
     # THEN the existing entry was updated
     status_db.as_mock.update_upload_keys.assert_called_once_with(
-        upload_keys=existing_upload_keys, upload_to_customer_inbox=True
+        db_upload_keys=existing_upload_keys,
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            is_archived=False,
+            scout_key=None,
+            loqusdb_key=None,
+            chanjo_key=None,
+        ),
     )
 
 

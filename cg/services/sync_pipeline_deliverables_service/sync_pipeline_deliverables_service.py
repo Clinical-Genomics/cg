@@ -38,10 +38,8 @@ def _add_or_update_upload_keys(file_type_entries: UploadKeysFile, status_db: Sto
         if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
             file_type=entry.file_type, workflow=Workflow.TRANA_16S
         ):
-            # TODO: Use a method that could update any column
-            status_db.update_upload_keys(
-                upload_keys=db_upload_keys, upload_to_customer_inbox=entry.upload_to_customer_inbox
-            )
+            status_db.update_upload_keys(db_upload_keys=db_upload_keys, upload_keys_dto=entry)
+
         else:
             status_db.add_upload_keys(
                 file_type=entry.file_type,
