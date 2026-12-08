@@ -61,6 +61,10 @@ def _upload_to_customer_inbox(
         status_db=status_db,
     )
     folders_to_deliver.add(case_delivery_directory)
+    sample_delivery_directories = _link_raw_data_files(
+        analysis=analysis, base_delivery_path=base_delivery_path, housekeeper_api=housekeeper_api
+    )
+    folders_to_deliver = folders_to_deliver.union(sample_delivery_directories)
 
     slurm_job_id: int = rsync_service.run_rsync_for_analysis(
         analysis=analysis, folders_to_deliver=folders_to_deliver

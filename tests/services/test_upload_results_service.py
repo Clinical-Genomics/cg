@@ -13,6 +13,7 @@ from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery
 from cg.constants.constants import Workflow
+from cg.constants.housekeeper_tags import SequencingFileTag
 from cg.constants.priority import Priority, TrailblazerPriority
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingUploadKeysError
@@ -178,6 +179,7 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_not_called()
 
 
+@pytest.mark.freeze_time
 def test_upload_results_oncoflow(fs: FakeFilesystem):
     # GIVEN an analysis ready to be uploaded
     sample_1: Sample = create_autospec(Sample, internal_id="sample_1")
@@ -215,29 +217,45 @@ def test_upload_results_oncoflow(fs: FakeFilesystem):
     fastq_file_1_for_sample_1: File = create_autospec(
         File, full_path="/path/to/sample_1/fastq_file_r1.gz"
     )
+    fs.create_file("/path/to/sample_1/fastq_file_r1.gz")
     fastq_file_2_for_sample_1: File = create_autospec(
         File, full_path="/path/to/sample_1/fastq_file_r2.gz"
     )
+    fs.create_file("/path/to/sample_1/fastq_file_r2.gz")
     fastq_file_1_for_sample_2: File = create_autospec(
         File, full_path="/path/to/sample_2/fastq_file_r1.gz"
     )
+    fs.create_file("/path/to/sample_2/fastq_file_r1.gz")
     fastq_file_2_for_sample_2: File = create_autospec(
         File, full_path="/path/to/sample_2/fastq_file_r2.gz"
     )
+    fs.create_file("/path/to/sample_2/fastq_file_r2.gz")
 
     # GIVEN a HousekeeperAPI
-    housekeeper_api: HousekeeperAPI = create_autospec(HousekeeperAPI)
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
     analysis_file_query: Query = create_autospec(Query)
     analysis_file_query.all = Mock(return_value=[file_one, file_two])
-    housekeeper_api.files = Mock(return_value=analysis_file_query)
-    sample_1_file_query: Query = create_autospec(Query)
-    sample_1_file_query.all = Mock(
+    housekeeper_api.as_type.files = Mock(return_value=analysis_file_query)
+    sample_1_fastq_file_query: Query = create_autospec(Query)
+    sample_1_fastq_file_query.all = Mock(
         return_value=[fastq_file_1_for_sample_1, fastq_file_2_for_sample_1]
     )
+    sample_1_bam_file_query: Query = create_autospec(Query)
+    sample_1_bam_file_query.all = Mock(return_value=[])
 
-    sample_2_file_query: Query = create_autospec(Query)
-    sample_2_file_query.all = Mock(
+    sample_2_fastq_file_query: Query = create_autospec(Query)
+    sample_2_fastq_file_query.all = Mock(
         return_value=[fastq_file_1_for_sample_2, fastq_file_2_for_sample_2]
+    )
+    sample_2_bam_file_query: Query = create_autospec(Query)
+    sample_2_bam_file_query.all = Mock(return_value=[])
+    housekeeper_api.as_type.get_files = Mock(
+        side_effect=[
+            sample_1_fastq_file_query,
+            sample_1_bam_file_query,
+            sample_2_fastq_file_query,
+            sample_2_bam_file_query,
+        ]
     )
 
     # GIVEN a StatusDB with the upload keys for the files
@@ -265,7 +283,7 @@ def test_upload_results_oncoflow(fs: FakeFilesystem):
     upload_results_service.upload_results(
         analysis=analysis,
         base_delivery_path=Path("base/delivery/path"),
-        housekeeper_api=housekeeper_api,
+        housekeeper_api=housekeeper_api.as_type,
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
@@ -283,8 +301,20 @@ def test_upload_results_oncoflow(fs: FakeFilesystem):
     assert Path("base/delivery/path/cust000/inbox/123456/test-case/file_two").exists()
 
     # THEN we query housekeeper with the correct parameters
-    housekeeper_api.files.assert_called_once_with(
+    housekeeper_api.as_mock.files.assert_called_once_with(
         file_types=["file-type-1", "file-type-2"], version=123666
+    )
+    housekeeper_api.as_mock.get_files.assert_any_call(
+        bundle="sample_1", tags=[SequencingFileTag.FASTQ]
+    )
+    housekeeper_api.as_mock.get_files.assert_any_call(
+        bundle="sample_1", tags=[SequencingFileTag.BAM]
+    )
+    housekeeper_api.as_mock.get_files.assert_any_call(
+        bundle="sample_2", tags=[SequencingFileTag.FASTQ]
+    )
+    housekeeper_api.as_mock.get_files.assert_any_call(
+        bundle="sample_2", tags=[SequencingFileTag.BAM]
     )
 
     # THEN the files were submitted to be rsynced to the delivery server
