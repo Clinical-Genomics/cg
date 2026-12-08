@@ -219,13 +219,13 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
     # WHEN calling the sync function
     sync_pipeline_deliverables_service.sync(config)
 
-    # THEN the existing entry was archived
+    # THEN the existing entry was unarchived
     status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
         upload_keys=archived_upload_keys, archived=False
     )
 
     # THEN the existing entry was updated
-    status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
+    status_db.as_mock.update_upload_keys.assert_called_once_with(
         db_upload_keys=archived_upload_keys,
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
@@ -235,4 +235,36 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
             loqusdb_key=None,
             chanjo_key=None,
         ),
+    )
+
+
+def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: str):
+    # GIVEN two pipeline deliverable files
+    fs.create_file("/path/to/pipeline_deliverables1.yaml", contents=pipeline_deliverables_content)
+    fs.create_file("/path/to/pipeline_deliverables2.yaml", contents=pipeline_deliverables_content)
+
+    # GIVEN statusDB without any upload keys
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
+
+    config: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db.as_type,
+        trana_16s=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables1.yaml")
+        ),
+        trana_its=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables2.yaml")
+        ),
+    )
+
+    # WHEN calling the sync function
+    sync_pipeline_deliverables_service.sync(config)
+
+    # THEN entries for both pipelines were added to the database
+    status_db.as_mock.add_upload_keys.assert_any_call(
+        file_type="krona_report", workflow=Workflow.TRANA_16S, upload_to_customer_inbox=True
+    )
+    status_db.as_mock.add_upload_keys.assert_any_call(
+        file_type="krona_report", workflow=Workflow.TRANA_ITS, upload_to_customer_inbox=True
     )

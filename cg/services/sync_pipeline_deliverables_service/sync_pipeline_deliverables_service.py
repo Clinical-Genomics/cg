@@ -13,17 +13,21 @@ LOG = logging.getLogger(__name__)
 
 
 def sync(config: CGConfig):
-    pipeline_deliverables_path = config.trana_16s.pipeline_deliverables
-    file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
-    status_db: Store = config.status_db
-    _archive_upload_keys(file_type_entries=file_type_entries, status_db=status_db)
-    _add_or_update_upload_keys(file_type_entries=file_type_entries, status_db=status_db)
+    pipelines_to_sync = {Workflow.TRANA_16S: config.trana_16s, Workflow.TRANA_ITS: config.trana_its}
+    for workflow, pipeline_config in pipelines_to_sync.items():
+        pipeline_deliverables_path = pipeline_config.pipeline_deliverables
+        file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
+        status_db: Store = config.status_db
+        _archive_upload_keys(
+            file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
+        )
+        _add_or_update_upload_keys(
+            file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
+        )
 
 
-def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store):
-    db_upload_keys: list[UploadKeys] = status_db.get_upload_keys_by_workflow(
-        workflow=Workflow.TRANA_16S
-    )
+def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow):
+    db_upload_keys: list[UploadKeys] = status_db.get_upload_keys_by_workflow(workflow=workflow)
     deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
     for db_upload_key in db_upload_keys:
         db_file_type = db_upload_key.file_type
@@ -33,16 +37,18 @@ def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store):
             status_db.update_archived_upload_keys(upload_keys=db_upload_key, archived=False)
 
 
-def _add_or_update_upload_keys(file_type_entries: UploadKeysFile, status_db: Store):
+def _add_or_update_upload_keys(
+    file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow
+):
     for entry in file_type_entries.root:
         if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
-            file_type=entry.file_type, workflow=Workflow.TRANA_16S
+            file_type=entry.file_type, workflow=workflow
         ):
             status_db.update_upload_keys(db_upload_keys=db_upload_keys, upload_keys_dto=entry)
 
         else:
             status_db.add_upload_keys(
                 file_type=entry.file_type,
-                workflow=Workflow.TRANA_16S,
+                workflow=workflow,
                 upload_to_customer_inbox=entry.upload_to_customer_inbox,
             )
