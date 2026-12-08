@@ -27,6 +27,8 @@ def pipeline_deliverables_content() -> str:
 
 
 def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
+    # GIVEN a pipeline deliverables file for a workflow containing one entry
+
     # GIVEN StatusDB with no existing UploadKey for the file_type and workflow
     status_db: TypedMock[Store] = create_typed_mock(Store)
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
@@ -55,7 +57,9 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
 
 
 def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
-    # GIVEN StatusDB with an upload keys entry
+    # GIVEN a pipeline deliverables file for a workflow containing one entry
+
+    # GIVEN StatusDB with an upload keys entry for the file_type and workflow of the deliverables file entry
     status_db: TypedMock[Store] = create_typed_mock(Store)
     existing_upload_keys: UploadKeys = create_autospec(
         UploadKeys,
@@ -89,6 +93,8 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
 
 
 def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str):
+    # GIVEN a pipeline deliverables file for a workflow containing one entry
+
     # GIVEN StatusDB with an upload keys identical to the one in the pipeline deliverables file
     status_db: TypedMock[Store] = create_typed_mock(Store)
     existing_upload_keys: UploadKeys = create_autospec(
@@ -124,6 +130,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
 
 def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_content: str):
     # GIVEN that the pipeline deliverables file contains an entry not present in the database
+
     # GIVEN StatusDB with an upload keys entry not present in the pipeline deliverables file
     status_db: TypedMock[Store] = create_typed_mock(Store)
     existing_upload_keys: UploadKeys = create_autospec(
@@ -164,7 +171,9 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
 
 
 def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_content: str):
-    # GIVEN that the pipeline deliverables file contains an archived entry in the database
+    # GIVEN a pipeline deliverables file for a workflow containing one entry
+
+    # GIVEN StatusDB with an archived entry corresponding to the entry in the pipeline deliverables file
     status_db: TypedMock[Store] = create_typed_mock(Store)
     archived_upload_keys: UploadKeys = create_autospec(
         UploadKeys,
