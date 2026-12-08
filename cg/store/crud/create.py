@@ -39,6 +39,7 @@ from cg.store.models import (
     IlluminaSampleSequencingMetrics,
     IlluminaSequencingRun,
     Invoice,
+    LabPrepMethodVersion,
     Order,
     OrderTypeApplication,
     Organism,
@@ -49,6 +50,7 @@ from cg.store.models import (
     Panel,
     Pool,
     Sample,
+    SampleLabPrepMethodVersion,
     User,
     order_case,
 )
@@ -606,3 +608,27 @@ class CreateMixin(ReadHandler):
 
         self.add_item_to_store(external_sample)
         return external_sample
+
+    def link_samples_to_lab_prep_method_version(
+        self, samples: list[Sample], lab_prep_method_version: LabPrepMethodVersion
+    ) -> list[SampleLabPrepMethodVersion]:
+        """
+        Create sample <-> lab prep method version links, skipping pairs that already exist.
+        Returns the newly created links; existing links are left untouched.
+        """
+        existing_sample_ids: set[int] = {
+            link.sample_id
+            for link in self._get_query(table=SampleLabPrepMethodVersion).filter(
+                SampleLabPrepMethodVersion.lab_prep_method_version_id == lab_prep_method_version.id,
+                SampleLabPrepMethodVersion.sample_id.in_([sample.id for sample in samples]),
+            )
+        }
+        new_links = [
+            SampleLabPrepMethodVersion(
+                sample_id=sample.id, lab_prep_method_version_id=lab_prep_method_version.id
+            )
+            for sample in samples
+            if sample.id not in existing_sample_ids
+        ]
+        self.add_multiple_items_to_store(new_links)
+        return new_links

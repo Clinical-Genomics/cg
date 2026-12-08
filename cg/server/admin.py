@@ -17,7 +17,7 @@ from cg.models.orders.constants import OrderType
 from cg.server.app_config import app_config
 from cg.server.ext import applications_service, db, sample_service
 from cg.server.utils import MultiCheckboxField
-from cg.store.models import Application
+from cg.store.models import Application, LabPrepMethodVersion
 from cg.utils.flask.enum import SelectEnumField
 from cg.utils.number_formatter import Si
 
@@ -477,6 +477,60 @@ class BedVersionView(BaseView):
     column_formatters = {"bed": BedView.view_bed_link}
     column_searchable_list = ["bed.name"]
     edit_modal = True
+
+
+class LabPrepMethodView(BaseView):
+    """Admin view for Model.LabPrepMethod"""
+
+    column_default_sort = "name"
+    column_filters = []
+    column_searchable_list = ["name"]
+    form_excluded_columns = ["versions"]
+
+    @staticmethod
+    def view_lab_prep_method_link(unused1, unused2, model, unused3):
+        """column formatter to open this view"""
+        del unused1, unused2, unused3
+        return (
+            Markup(
+                "<a href='%s'>%s</a>"
+                % (
+                    url_for("labprepmethod.index_view", search=model.lab_prep_method.name),
+                    model.lab_prep_method.name,
+                )
+            )
+            if model.lab_prep_method
+            else ""
+        )
+
+
+class LabPrepMethodVersionView(BaseView):
+    """Admin view for Model.LabPrepMethodVersion"""
+
+    column_default_sort = ("created_at", True)
+    column_list = [
+        "lab_prep_method",
+        "major",
+        "minor",
+        "validation_link",
+        "created_at",
+        "created_by",
+    ]
+    column_editable_list = ["validation_link"]
+    column_filters = []
+    column_formatters = {
+        "lab_prep_method": LabPrepMethodView.view_lab_prep_method_link,
+        "created_by": view_user_link,
+    }
+    column_searchable_list = ["lab_prep_method.name"]
+    form_excluded_columns = ["created_at", "created_by", "sample_links"]
+    edit_modal = True
+
+    def on_model_change(self, form: Form, model: LabPrepMethodVersion, is_created: bool):
+        """Override to auto-fill created_by with the currently logged in user."""
+        super().on_model_change(form=form, model=model, is_created=is_created)
+        if is_created:
+            model.created_by = db.get_user_by_email(email=session.get("user_email"))
 
 
 class CustomerView(BaseView):

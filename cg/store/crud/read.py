@@ -78,6 +78,12 @@ from cg.store.filters.status_illumina_sequencing_run_filters import (
     apply_illumina_sequencing_run_filter,
 )
 from cg.store.filters.status_invoice_filters import InvoiceFilter, apply_invoice_filter
+from cg.store.filters.status_lab_prep_method_filters import (
+    LabPrepMethodFilter,
+    LabPrepMethodVersionFilter,
+    apply_lab_prep_method_filter,
+    apply_lab_prep_method_version_filter,
+)
 from cg.store.filters.status_order_filters import OrderFilter, apply_order_filters
 from cg.store.filters.status_ordertype_application_filters import (
     OrderTypeApplicationFilter,
@@ -109,6 +115,8 @@ from cg.store.models import (
     IlluminaSequencingRun,
     InstrumentRun,
     Invoice,
+    LabPrepMethod,
+    LabPrepMethodVersion,
     Order,
     OrderTypeApplication,
     Organism,
@@ -1262,6 +1270,36 @@ class ReadHandler(BaseHandler):
             samples=self._get_query(table=Sample),
             internal_id=internal_id,
         ).all()
+
+    def get_samples_by_internal_ids(self, internal_ids: list[str]) -> list[Sample]:
+        """Return all samples matching any of the given internal ids."""
+        return apply_sample_filter(
+            filter_functions=[SampleFilter.BY_INTERNAL_IDS],
+            samples=self._get_query(table=Sample),
+            internal_ids=internal_ids,
+        ).all()
+
+    def get_lab_prep_method_by_name(self, name: str) -> LabPrepMethod | None:
+        """Return a lab prep method by name."""
+        return apply_lab_prep_method_filter(
+            filter_functions=[LabPrepMethodFilter.BY_NAME],
+            lab_prep_methods=self._get_query(table=LabPrepMethod),
+            name=name,
+        ).first()
+
+    def get_latest_lab_prep_method_version_by_name(self, name: str) -> LabPrepMethodVersion | None:
+        """Return the highest (major, minor) version of a lab prep method by its name."""
+        lab_prep_method = self.get_lab_prep_method_by_name(name=name)
+        if not lab_prep_method:
+            return None
+        return apply_lab_prep_method_version_filter(
+            filter_functions=[
+                LabPrepMethodVersionFilter.BY_METHOD_ENTRY_ID,
+                LabPrepMethodVersionFilter.ORDER_BY_MAJOR_MINOR_DESC,
+            ],
+            lab_prep_method_versions=self._get_query(table=LabPrepMethodVersion),
+            lab_prep_method_entry_id=lab_prep_method.id,
+        ).first()
 
     def get_analyses_to_upload(self, workflow: Workflow | None = None) -> list[Analysis]:
         """Return analyses that have not been uploaded."""

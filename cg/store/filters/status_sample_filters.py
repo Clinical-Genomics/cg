@@ -13,6 +13,11 @@ def filter_samples_by_internal_id(internal_id: str, samples: Query, **kwargs) ->
     return samples.filter(Sample.internal_id == internal_id)
 
 
+def filter_samples_by_internal_ids(internal_ids: list[str], samples: Query, **kwargs) -> Query:
+    """Return samples matching any of the given internal ids."""
+    return samples.filter(Sample.internal_id.in_(internal_ids))
+
+
 def filter_samples_by_name(name: str, samples: Query, **kwargs) -> Query:
     """Return sample with sample name."""
     return samples.filter(Sample.name == name)
@@ -150,6 +155,7 @@ def apply_sample_filter(
     samples: Query,
     entry_id: int | None = None,
     internal_id: str | None = None,
+    internal_ids: list[str] | None = None,
     tissue_type: SampleType | None = None,
     invoice_id: int | None = None,
     customer_entry_ids: list[int] | None = None,
@@ -168,6 +174,7 @@ def apply_sample_filter(
             samples=samples,
             entry_id=entry_id,
             internal_id=internal_id,
+            internal_ids=internal_ids,
             tissue_type=tissue_type,
             invoice_id=invoice_id,
             customer_entry_ids=customer_entry_ids,
@@ -190,6 +197,7 @@ class SampleFilter(Enum):
     BY_ENTRY_ID: Callable = filter_samples_by_entry_id
     BY_IDENTIFIER_NAME_AND_VALUE: Callable = filter_samples_by_identifier_name_and_value
     BY_INTERNAL_ID: Callable = filter_samples_by_internal_id
+    BY_INTERNAL_IDS: Callable = filter_samples_by_internal_ids
     BY_INTERNAL_ID_OR_NAME_SEARCH: Callable = filter_samples_by_internal_id_or_name_search
     BY_INVOICE_ID: Callable = filter_samples_by_invoice_id
     BY_SAMPLE_NAME: Callable = filter_samples_by_name
