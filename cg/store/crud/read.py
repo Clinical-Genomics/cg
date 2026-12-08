@@ -2178,6 +2178,7 @@ class ReadHandler(BaseHandler):
             )
 
     def get_upload_keys_by_file_type_and_workflow(self, file_type: str, workflow: Workflow):
+        # TODO include archived
         pass
 
     def get_upload_keys_by_workflow(self, workflow: Workflow):

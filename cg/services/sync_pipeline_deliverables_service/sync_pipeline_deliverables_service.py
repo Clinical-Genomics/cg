@@ -21,16 +21,16 @@ def sync(config: CGConfig):
 
 
 def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store):
-    workflow_upload_keys: list[UploadKeys] = status_db.get_upload_keys_by_workflow(
+    db_upload_keys: list[UploadKeys] = status_db.get_upload_keys_by_workflow(
         workflow=Workflow.TRANA_16S
     )
     deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
-    for existing_upload_key in workflow_upload_keys:
-        existing_file_type = existing_upload_key.file_type
-        if existing_file_type not in deliverables_file_types:
-            status_db.update_archived_upload_keys(upload_keys=existing_upload_key, archived=True)
-        elif existing_upload_key.is_archived:
-            status_db.update_archived_upload_keys(upload_keys=existing_upload_key, archived=False)
+    for db_upload_key in db_upload_keys:
+        db_file_type = db_upload_key.file_type
+        if db_file_type not in deliverables_file_types:
+            status_db.update_archived_upload_keys(upload_keys=db_upload_key, archived=True)
+        elif db_upload_key.is_archived:
+            status_db.update_archived_upload_keys(upload_keys=db_upload_key, archived=False)
 
 
 def _add_or_update_upload_keys(file_type_entries: UploadKeysFile, status_db: Store):

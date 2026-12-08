@@ -133,7 +133,15 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
 
     # THEN the existing entry was updated anyway
     status_db.as_mock.update_upload_keys.assert_called_once_with(
-        upload_keys=existing_upload_keys, upload_to_customer_inbox=True
+        db_upload_keys=existing_upload_keys,
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            is_archived=False,
+            scout_key=None,
+            loqusdb_key=None,
+            chanjo_key=None,
+        ),
     )
 
 
@@ -217,6 +225,14 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
     )
 
     # THEN the existing entry was updated
-    status_db.as_mock.update_upload_keys.assert_called_once_with(
-        upload_keys=archived_upload_keys, upload_to_customer_inbox=True
+    status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
+        db_upload_keys=archived_upload_keys,
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            is_archived=False,
+            scout_key=None,
+            loqusdb_key=None,
+            chanjo_key=None,
+        ),
     )
