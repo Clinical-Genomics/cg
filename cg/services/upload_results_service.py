@@ -9,14 +9,13 @@ from housekeeper.store.models import File
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
-from cg.constants import Workflow, SequencingFileTag
+from cg.constants import SequencingFileTag, Workflow
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.store.models import Analysis, Case, Sample, UploadKeys
 from cg.store.store import Store
-from tests.conftest import housekeeper_api
 
 LOG = logging.getLogger(__name__)
 
@@ -146,13 +145,13 @@ def _link_analysis_files(
 def _link_raw_data_files(
     analysis: Analysis, base_delivery_path: Path, housekeeper_api: HousekeeperAPI
 ) -> set[Path]:
-    # /home/proj/production/customers/analysis.case.customer.internal_id/inbox/analysis.order.ticket_id/sample.name
-    sample_delivery_paths: set[Path] = set()
+
+    sample_delivery_directories: set[Path] = set()
     for sample in analysis.case.samples:
-        sample_delivery_path = _create_sample_delivery_directory(
+        sample_delivery_directory = _create_sample_delivery_directory(
             analysis=analysis, base_delivery_path=base_delivery_path, sample=sample
         )
-        sample_delivery_paths.add(sample_delivery_path)
+        sample_delivery_directories.add(sample_delivery_directory)
         sample_files: list[File] = housekeeper_api.get_files(
             bundle=sample.internal_id, tags=[SequencingFileTag.FASTQ]
         ).all()
@@ -162,13 +161,14 @@ def _link_raw_data_files(
         linked_paths = []
         for file in sample_files:
             source_path = Path(file.full_path)
-            destination_path = Path(sample_delivery_path, source_path.name)
+            destination_path = Path(sample_delivery_directory, source_path.name)
             linked_paths.append(destination_path)
             os.link(src=source_path, dst=destination_path)
         if not linked_paths:
             raise MissingFilesError(
                 f"No sample files could be linked for sample {sample.internal_id}."
             )
+    return sample_delivery_directories
 
 
 def _create_sample_delivery_directory(
