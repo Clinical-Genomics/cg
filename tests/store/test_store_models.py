@@ -546,7 +546,9 @@ def test_case_sample_count(base_store: Store, helpers: StoreHelpers):
     # GIVEN a case with three samples
     case: Case = helpers.add_case(store=base_store, internal_id="trio", name="trio")
     samples: list[Sample] = [
-        helpers.add_sample(store=base_store, internal_id=f"sample_{index}") for index in range(3)
+        helpers.add_sample(store=base_store, internal_id="sample_1"),
+        helpers.add_sample(store=base_store, internal_id="sample_2"),
+        helpers.add_sample(store=base_store, internal_id="sample_3"),
     ]
     helpers.relate_samples(base_store=base_store, case=case, samples=samples)
 
