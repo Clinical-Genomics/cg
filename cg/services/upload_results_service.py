@@ -14,7 +14,7 @@ from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
-from cg.store.models import Analysis, Case, UploadKeys
+from cg.store.models import Analysis, Case, Sample, UploadKeys
 from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
@@ -140,3 +140,23 @@ def _link_analysis_files(
         )
 
     return case_delivery_directory
+
+
+def _link_raw_data_files(analysis: Analysis, base_delivery_path: Path) -> set[Path]:
+    # /home/proj/production/customers/analysis.case.customer.internal_id/inbox/analysis.order.ticket_id/sample.name
+    for sample in analysis.case.samples:
+        _create_sample_delivery_directory(
+            analysis=analysis, base_delivery_path=base_delivery_path, sample=sample
+        )
+
+
+def _create_sample_delivery_directory(
+    analysis: Analysis, base_delivery_path: Path, sample: Sample
+) -> Path:
+    return Path(
+        base_delivery_path,
+        analysis.case.customer.internal_id,
+        "inbox",
+        str(analysis.order.ticket_id),
+        sample.name,
+    )
