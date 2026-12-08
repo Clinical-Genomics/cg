@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 from typing import Annotated, cast
 
 import sqlalchemy
@@ -36,6 +37,7 @@ from cg.constants.lims import LimsStatus
 from cg.constants.priority import PriorityTerms, SlurmQos, TrailblazerPriority
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.symbols import EMPTY_STRING
+from cg.exc import AnalysisDoesNotExistError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.models.orders.constants import OrderType
 
@@ -300,7 +302,7 @@ class Analysis(Base):
     __tablename__ = "analysis"
 
     id: Mapped[PrimaryKeyInt]
-    workflow: Mapped[str | None] = mapped_column(
+    workflow: Mapped[Workflow] = mapped_column(
         types.Enum(*(workflow.value for workflow in Workflow))
     )
     workflow_version: Mapped[Str64 | None]
@@ -503,7 +505,7 @@ class Case(Base, PriorityMixin):
     data_analysis: Mapped[Workflow] = mapped_column(
         types.Enum(*(workflow.value for workflow in Workflow))
     )
-    data_delivery: Mapped[str | None] = mapped_column(
+    data_delivery: Mapped[DataDelivery] = mapped_column(
         types.Enum(*(delivery.value for delivery in DataDelivery))
     )
     id: Mapped[PrimaryKeyInt]
@@ -589,6 +591,11 @@ class Case(Base, PriorityMixin):
         return not DataDelivery(self.data_delivery).excludes_customer_inbox_delivery
 
     @property
+    def needs_analysis_uploaded_to_customer_inbox(self) -> bool:
+        """Returns True if the case has an analysis that needs to be uploaded to the customer inbox."""
+        return "analysis" in self.data_delivery
+
+    @property
     def original_order(self) -> "Order | None":
         if not self.orders:
             return None
@@ -613,6 +620,15 @@ class Case(Base, PriorityMixin):
             valid_analyses, key=lambda analysis: analysis.completed_at, reverse=True
         )
         return sorted_analyses[0]
+
+    def get_latest_analysis_strict(self) -> Analysis:
+        if not self.analyses:
+            raise AnalysisDoesNotExistError(f"No analyses for case {self.internal_id}")
+        else:
+            return self.analyses[0]
+
+    def get_nextflow_deliverables_file(self, root_directory: Path) -> Path:
+        return Path(root_directory, self.internal_id, f"{self.internal_id}_deliverables.yaml")
 
     def are_all_samples_control(self) -> bool:
         """Return True if all case samples are controls."""
@@ -1471,4 +1487,22 @@ class OrderTypeApplication(Base):
     )
     application: Mapped[Application] = orm.relationship(
         "Application", back_populates="order_type_applications"
+    )
+
+
+class UploadKeys(Base):
+    __tablename__ = "upload_keys"
+    id: Mapped[PrimaryKeyInt]
+    file_type: Mapped[str]
+    workflow: Mapped[Workflow] = mapped_column(
+        types.Enum(*(workflow.value for workflow in Workflow))
+    )
+    is_archived: Mapped[bool]
+    scout_key: Mapped[str | None]
+    loqusdb_key: Mapped[str | None]
+    upload_to_customer_inbox: Mapped[bool]
+    chanjo_key: Mapped[str | None]
+
+    __table_args__ = (
+        UniqueConstraint("file_type", "workflow", name="uq_upload_keys_file_type_workflow"),
     )
