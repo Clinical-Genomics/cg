@@ -9,7 +9,7 @@ from housekeeper.store.models import File
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
-from cg.constants import SequencingFileTag, Workflow
+from cg.constants import SequencingFileTag, Workflow, DataDelivery
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
@@ -54,17 +54,34 @@ def _upload_to_customer_inbox(
         LOG.info(f"Nothing to upload to clinical delivery for case {analysis.case_internal_id}")
         return
     folders_to_deliver = set()
-    case_delivery_directory: Path = _link_analysis_files(
-        analysis=analysis,
-        base_delivery_path=base_delivery_path,
-        housekeeper_api=housekeeper_api,
-        status_db=status_db,
-    )
-    folders_to_deliver.add(case_delivery_directory)
-    sample_delivery_directories = _link_raw_data_files(
-        analysis=analysis, base_delivery_path=base_delivery_path, housekeeper_api=housekeeper_api
-    )
-    folders_to_deliver = folders_to_deliver.union(sample_delivery_directories)
+    match analysis.case.data_delivery:
+        case DataDelivery.FASTQ | DataDelivery.BAM | DataDelivery.RAW_DATA_SCOUT:
+            sample_delivery_directories = _link_raw_data_files(
+                analysis=analysis, base_delivery_path=base_delivery_path, housekeeper_api=housekeeper_api
+            )
+            folders_to_deliver = folders_to_deliver.union(sample_delivery_directories)
+        case DataDelivery.FASTQ_ANALYSIS | DataDelivery.FASTQ_ANALYSIS_SCOUT | DataDelivery.RAW_DATA_ANALYSIS | DataDelivery.RAW_DATA_ANALYSIS_SCOUT:
+            case_delivery_directory: Path = _link_analysis_files(
+                analysis=analysis,
+                base_delivery_path=base_delivery_path,
+                housekeeper_api=housekeeper_api,
+                status_db=status_db,
+            )
+            folders_to_deliver.add(case_delivery_directory)
+            sample_delivery_directories = _link_raw_data_files(
+                analysis=analysis, base_delivery_path=base_delivery_path, housekeeper_api=housekeeper_api
+            )
+            folders_to_deliver = folders_to_deliver.union(sample_delivery_directories)
+        case DataDelivery.ANALYSIS_FILES | DataDelivery.ANALYSIS_SCOUT:
+            case_delivery_directory: Path = _link_analysis_files(
+                analysis=analysis,
+                base_delivery_path=base_delivery_path,
+                housekeeper_api=housekeeper_api,
+                status_db=status_db,
+            )
+            folders_to_deliver.add(case_delivery_directory)
+        case _:
+            raise NotImplementedError()
 
     slurm_job_id: int = rsync_service.run_rsync_for_analysis(
         analysis=analysis, folders_to_deliver=folders_to_deliver

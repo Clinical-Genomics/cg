@@ -30,8 +30,14 @@ def test_upload_results_trana(fs: FakeFilesystem):
     # GIVEN an analysis ready to be uploaded
     customer: Customer = create_autospec(Customer, internal_id="cust000")
     order: Order = create_autospec(Order, ticket_id=123456)
+    sample: Sample = create_autospec(Sample)
     case: Case = create_autospec(
-        Case, customer=customer, internal_id="case_1", priority=Priority.priority
+        Case,
+        customer=customer,
+        data_delivery=DataDelivery.ANALYSIS_FILES,
+        internal_id="case_1",
+        priority=Priority.priority,
+        samples=[sample],
     )
     case.name = "test-case"
     analysis: Analysis = create_autospec(
@@ -152,7 +158,12 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     # THEN a MissingUploadKeysError should be raised
     with pytest.raises(MissingUploadKeysError):
         upload_results_service.upload_results(
-            analysis=create_autospec(Analysis, id=1, case_internal_id="case_1"),
+            analysis=create_autospec(
+                Analysis,
+                id=1,
+                case_internal_id="case_1",
+                case=create_autospec(Case, data_delivery=DataDelivery.FASTQ_ANALYSIS),
+            ),
             base_delivery_path=Path("base/delivery/path"),
             housekeeper_api=housekeeper_api.as_type,
             rsync_service=rsync_service.as_type,
@@ -183,7 +194,9 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
 def test_upload_results_oncoflow(fs: FakeFilesystem):
     # GIVEN an analysis ready to be uploaded
     sample_1: Sample = create_autospec(Sample, internal_id="sample_1")
+    sample_1.name = "sample-1-name"
     sample_2: Sample = create_autospec(Sample, internal_id="sample_2")
+    sample_2.name = "sample-2-name"
     customer: Customer = create_autospec(Customer, internal_id="cust000")
     order: Order = create_autospec(Order, ticket_id=123456)
     case: Case = create_autospec(
@@ -320,7 +333,11 @@ def test_upload_results_oncoflow(fs: FakeFilesystem):
     # THEN the files were submitted to be rsynced to the delivery server
     rsync_service.as_mock.run_rsync_for_analysis.assert_called_once_with(
         analysis=analysis,
-        folders_to_deliver={Path("base/delivery/path/cust000/inbox/123456/test-case")},
+        folders_to_deliver={
+            Path("base/delivery/path/cust000/inbox/123456/test-case"),
+            Path("base/delivery/path/cust000/inbox/123456/sample-1-name"),
+            Path("base/delivery/path/cust000/inbox/123456/sample-2-name"),
+        },
     )
 
     # THEN an RSYNC "analysis" should have been created in Trailblazer
