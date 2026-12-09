@@ -4,17 +4,24 @@ import pytest
 from pytest_mock import MockerFixture
 
 from cg.constants import SequencingRunDataAvailability
-from cg.constants.constants import CaseActions, ControlOptions
+from cg.constants.constants import CaseActions, ControlOptions, Workflow
 from cg.constants.devices import RevioNames
 from cg.constants.lims import LimsStatus
 from cg.constants.sequencing import Sequencers
 from cg.services.run_devices.pacbio.data_transfer_service.dto import PacBioSequencingRunDTO
+from cg.services.sync_pipeline_deliverables_service.models import (
+    MandatoryCondition,
+    ScoutKey,
+    ScoutLevel,
+    UploadKeysEntry,
+)
 from cg.store.models import (
     Analysis,
     ExternalSample,
     IlluminaSampleSequencingMetrics,
     IlluminaSequencingRun,
     Sample,
+    UploadKeys,
 )
 from cg.store.store import Store
 from tests.store_helpers import StoreHelpers
@@ -373,3 +380,67 @@ def test_update_external_sample(store: Store, helpers: StoreHelpers):
     # THEN the transferred_at field should have been updated
     assert updated_external_sample == external_sample
     assert updated_external_sample.transferred_at == timestamp_now
+
+
+def test_update_upload_keys(store: Store):
+    # GIVEN an existing upload key in the Store
+    db_upload_keys = UploadKeys(
+        file_type="multiqc",
+        workflow=Workflow.TRANA_16S,
+        is_archived=True,
+        upload_to_customer_inbox=False,
+        scout_key="old_scout",
+        scout_level=ScoutLevel.SAMPLE,
+        loqusdb_key="old_loqusdb",
+        chanjo_key="old_chanjo",
+    )
+    store.add_item_to_store(db_upload_keys)
+
+    # GIVEN a file deliverables entry DTO that will update the database entry
+    upload_keys_dto = UploadKeysEntry(
+        file_type="vcf",
+        mandatory=[MandatoryCondition.NEVER],
+        is_archived=False,
+        upload_to_customer_inbox=True,
+        scout=ScoutKey(key="new_scout", level=ScoutLevel.CASE),
+        loqusdb_key="new_loqusdb",
+        chanjo_key="new_chanjo",
+    )
+
+    # WHEN updating the upload key from the DTO
+    updated_upload_keys: UploadKeys = store.update_upload_keys(
+        db_upload_keys=db_upload_keys, upload_keys_dto=upload_keys_dto
+    )
+
+    # THEN the same record is returned with its upload fields updated
+    assert updated_upload_keys is db_upload_keys
+    assert updated_upload_keys.upload_to_customer_inbox is upload_keys_dto.upload_to_customer_inbox
+    assert updated_upload_keys.scout_key == upload_keys_dto.scout.key
+    assert updated_upload_keys.scout_level == upload_keys_dto.scout.level
+    assert updated_upload_keys.loqusdb_key == upload_keys_dto.loqusdb_key
+    assert updated_upload_keys.chanjo_key == upload_keys_dto.chanjo_key
+
+    # THEN the identifying fields and archive status are unchanged
+    assert updated_upload_keys.file_type == "multiqc"
+    assert updated_upload_keys.workflow == Workflow.TRANA_16S
+    assert updated_upload_keys.is_archived is True
+
+
+def test_update_archived_upload_keys(store: Store):
+    # GIVEN an archived upload key
+    upload_keys = UploadKeys(
+        file_type="multiqc",
+        workflow=Workflow.TRANA_16S,
+        is_archived=True,
+        upload_to_customer_inbox=True,
+    )
+    store.add_item_to_store(upload_keys)
+
+    # WHEN unarchiving the entry
+    updated_upload_keys: UploadKeys = store.update_archived_upload_keys(
+        upload_keys=upload_keys, archived=False
+    )
+
+    # THEN the same record is returned with only its archive status changed
+    assert updated_upload_keys is upload_keys
+    assert updated_upload_keys.is_archived is False
