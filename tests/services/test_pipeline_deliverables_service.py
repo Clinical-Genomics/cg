@@ -27,7 +27,33 @@ def pipeline_deliverables_content() -> str:
     """)
 
 
-def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
+@pytest.fixture
+def pipeline_deliverables_content_updated() -> str:
+    return dedent("""
+    - file_type: krona_report
+      id: SAMPLEID
+      mandatory:
+      - NEVER
+      paths:
+        - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
+      upload_to_customer_inbox: true
+    """)
+
+
+@pytest.fixture
+def pipeline_deliverables_content_invalid_rule() -> str:
+    return dedent("""
+    - file_type: krona_report
+      id: SAMPLEID
+      mandatory:
+      - UNEXISTENT_RULE
+      paths:
+        - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
+      upload_to_customer_inbox: true
+    """)
+
+
+def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_content_updated: str):
     # GIVEN a pipeline deliverables file for a workflow containing one entry
 
     # GIVEN StatusDB with no existing UploadKey for the file_type and workflow
@@ -41,20 +67,71 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
         trana_16s=create_autospec(
             TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
         ),
+        trana_its=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables2.yaml")
+        ),
     )
 
     # GIVEN an updated pipeline deliverables YAML with a new file type
-    fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
+    fs.create_file(
+        "/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content_updated
+    )
+    fs.create_file(
+        "/path/to/pipeline_deliverables2.yaml", contents=pipeline_deliverables_content_updated
+    )
 
     # WHEN calling the sync function
     sync_pipeline_deliverables_service.sync(config)
 
-    # THEN the new file has been added to StatusDB
-    status_db.as_mock.add_upload_keys.assert_called_once_with(
+    # THEN the new file types have been added to StatusDB
+    status_db.as_mock.add_upload_keys.assert_any_call(
         file_type="krona_report",
         workflow=Workflow.TRANA_16S,
         upload_to_customer_inbox=True,
     )
+
+    status_db.as_mock.add_upload_keys.assert_any_call(
+        file_type="krona_report",
+        workflow=Workflow.TRANA_ITS,
+        upload_to_customer_inbox=True,
+    )
+
+
+def test_sync_add_new_file_type_with_invalid_rule(
+    fs: FakeFilesystem, pipeline_deliverables_content_invalid_rule: str
+):
+    # GIVEN a pipeline deliverables file for a workflow containing one entry
+
+    # GIVEN StatusDB with no existing UploadKey for the file_type and workflow
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
+
+    # GIVEN a CGConfig
+    config: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db.as_type,
+        trana_16s=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
+        ),
+        trana_its=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables2.yaml")
+        ),
+    )
+
+    # GIVEN an updated pipeline deliverables YAML with a new file type
+    fs.create_file(
+        "/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content_invalid_rule
+    )
+    fs.create_file(
+        "/path/to/pipeline_deliverables2.yaml", contents=pipeline_deliverables_content_invalid_rule
+    )
+
+    # WHEN calling the sync function
+    with pytest.raises(Exception):
+        sync_pipeline_deliverables_service.sync(config)
+
+    # THEN add_upload_keys should not have been called
+    status_db.as_mock.add_upload_keys.assert_not_called()
 
 
 def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):

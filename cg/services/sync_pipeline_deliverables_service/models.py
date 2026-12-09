@@ -1,9 +1,17 @@
 import logging
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 
 LOG = logging.getLogger(__name__)
+
+
+class MandatoryCondition(StrEnum):
+    """Conditions under which a deliverable file is mandatory."""
+
+    ALWAYS = "ALWAYS"
+    NEVER = "NEVER"
 
 
 class UploadKeysEntry(BaseModel):
@@ -13,6 +21,7 @@ class UploadKeysEntry(BaseModel):
 
     file_type: str
     upload_to_customer_inbox: bool
+    mandatory: list[MandatoryCondition]
     is_archived: bool = False
     scout_key: str | None = None
     loqusdb_key: str | None = None
