@@ -1,6 +1,7 @@
 """Models for parsing upload keys from a YAML file."""
 
 import logging
+from pathlib import Path
 
 from cg.constants.constants import Workflow
 from cg.io.yaml import read_yaml
@@ -29,7 +30,7 @@ def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC
 
 
 def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow):
-    db_upload_keys: list[UploadKeys] = status_db.get_upload_keys_by_workflow(workflow=workflow)
+    db_upload_keys: list[UploadKeys] = status_db.get_upload_keys(workflow=workflow)
     deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
     for db_upload_key in db_upload_keys:
         db_file_type = db_upload_key.file_type

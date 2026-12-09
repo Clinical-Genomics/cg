@@ -55,6 +55,7 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
 
     # GIVEN StatusDB with no existing UploadKey for the file_type and workflow
     status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys = Mock(return_value=[])
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
 
     # GIVEN a CGConfig
@@ -93,6 +94,7 @@ def test_sync_add_new_file_type_with_invalid_rule(
 
     # GIVEN StatusDB with no existing UploadKey for the file_type and workflow
     status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys = Mock(return_value=[])
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
 
     # GIVEN a CGConfig
@@ -132,6 +134,7 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
         workflow=Workflow.TRANA_16S,
         upload_to_customer_inbox=False,
     )
+    status_db.as_type.get_upload_keys = Mock(return_value=[existing_upload_keys])
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
         return_value=existing_upload_keys
     )
@@ -179,6 +182,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
         workflow=Workflow.TRANA_16S,
         upload_to_customer_inbox=True,
     )
+    status_db.as_type.get_upload_keys = Mock(return_value=[existing_upload_keys])
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
         return_value=existing_upload_keys
     )
@@ -227,7 +231,7 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
         upload_to_customer_inbox=True,
     )
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
-    status_db.as_type.get_upload_keys_by_workflow = Mock(return_value=[existing_upload_keys])
+    status_db.as_type.get_upload_keys = Mock(return_value=[existing_upload_keys])
 
     # GIVEN a CGConfig
     config: CGConfig = create_autospec(
@@ -246,6 +250,11 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
     # WHEN calling the sync function
     sync_pipeline_deliverables_service.sync(config=config, pipelines_to_sync=[Workflow.TRANA_16S])
 
+    # THEN the existing entry was archived
+    status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
+        upload_keys=existing_upload_keys, archived=True
+    )
+
     # THEN the new entry in the pipeline deliverables file has been added to StatusDB
     status_db.as_mock.add_upload_keys.assert_called_once_with(
         upload_keys_dto=UploadKeysEntry(
@@ -255,11 +264,6 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
             scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
         ),
         workflow=Workflow.TRANA_16S,
-    )
-
-    # THEN the existing entry was archived
-    status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
-        upload_keys=existing_upload_keys, archived=True
     )
 
 
@@ -278,7 +282,7 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
         return_value=archived_upload_keys
     )
-    status_db.as_type.get_upload_keys_by_workflow = Mock(return_value=[archived_upload_keys])
+    status_db.as_type.get_upload_keys = Mock(return_value=[archived_upload_keys])
 
     # GIVEN a CGConfig
     config: CGConfig = create_autospec(
@@ -325,6 +329,7 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
     # GIVEN statusDB without any upload keys
     status_db: TypedMock[Store] = create_typed_mock(Store)
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
+    status_db.as_type.get_upload_keys = Mock(return_value=[])
 
     # GIVEN a CGConfig
     config: CGConfig = create_autospec(
