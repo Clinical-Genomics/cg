@@ -29,6 +29,9 @@ def pipeline_deliverables_content() -> str:
       paths:
         - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
       upload_to_customer_inbox: true
+      scout:
+        key: multiqc
+        level: CASE
     """)
 
 
