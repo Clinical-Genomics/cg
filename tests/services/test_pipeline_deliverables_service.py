@@ -224,19 +224,18 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
     config: CGConfig = create_autospec(
         CGConfig,
         status_db=status_db.as_type,
-        trana_16s=create_autospec(
+    )
+    config.get_pipeline_config = Mock(
+        return_value=create_autospec(
             TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
-        ),
-        trana_its=create_autospec(
-            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables2.yaml")
-        ),
+        )
     )
 
     # GIVEN an updated pipeline deliverables YAML with a new file type
     fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
 
     # WHEN calling the sync function
-    sync_pipeline_deliverables_service.sync(config)
+    sync_pipeline_deliverables_service.sync(config=config, pipelines_to_sync=[Workflow.TRANA_16S])
 
     # THEN the new entry in the pipeline deliverables file has been added to StatusDB
     status_db.as_mock.add_upload_keys.assert_called_once_with(
@@ -272,19 +271,18 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
     config: CGConfig = create_autospec(
         CGConfig,
         status_db=status_db.as_type,
-        trana_16s=create_autospec(
+    )
+    config.get_pipeline_config = Mock(
+        return_value=create_autospec(
             TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
-        ),
-        trana_its=create_autospec(
-            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables2.yaml")
-        ),
+        )
     )
 
     # GIVEN an updated pipeline deliverables YAML with a new file type
     fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
 
     # WHEN calling the sync function
-    sync_pipeline_deliverables_service.sync(config)
+    sync_pipeline_deliverables_service.sync(config=config, pipelines_to_sync=[Workflow.TRANA_16S])
 
     # THEN the existing entry was unarchived
     status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
@@ -297,6 +295,7 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
             is_archived=False,
             scout_key=None,
             loqusdb_key=None,
@@ -314,19 +313,25 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
     status_db: TypedMock[Store] = create_typed_mock(Store)
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
 
+    # GIVEN a CGConfig
     config: CGConfig = create_autospec(
         CGConfig,
         status_db=status_db.as_type,
-        trana_16s=create_autospec(
+    )
+    config.get_pipeline_config = lambda workflow: (
+        create_autospec(
             TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables1.yaml")
-        ),
-        trana_its=create_autospec(
+        )
+        if workflow == Workflow.TRANA_16S
+        else create_autospec(
             TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables2.yaml")
-        ),
+        )
     )
 
     # WHEN calling the sync function
-    sync_pipeline_deliverables_service.sync(config)
+    sync_pipeline_deliverables_service.sync(
+        config=config, pipelines_to_sync=[Workflow.TRANA_16S, Workflow.TRANA_ITS]
+    )
 
     # THEN entries for both pipelines were added to the database
     status_db.as_mock.add_upload_keys.assert_any_call(
