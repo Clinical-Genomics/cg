@@ -9,7 +9,7 @@ from housekeeper.store.models import File
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
-from cg.constants import SequencingFileTag, Workflow, DataDelivery
+from cg.constants import DataDelivery, SequencingFileTag, Workflow
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
@@ -57,10 +57,17 @@ def _upload_to_customer_inbox(
     match analysis.case.data_delivery:
         case DataDelivery.FASTQ | DataDelivery.BAM | DataDelivery.RAW_DATA_SCOUT:
             sample_delivery_directories = _link_raw_data_files(
-                analysis=analysis, base_delivery_path=base_delivery_path, housekeeper_api=housekeeper_api
+                analysis=analysis,
+                base_delivery_path=base_delivery_path,
+                housekeeper_api=housekeeper_api,
             )
             folders_to_deliver = folders_to_deliver.union(sample_delivery_directories)
-        case DataDelivery.FASTQ_ANALYSIS | DataDelivery.FASTQ_ANALYSIS_SCOUT | DataDelivery.RAW_DATA_ANALYSIS | DataDelivery.RAW_DATA_ANALYSIS_SCOUT:
+        case (
+            DataDelivery.FASTQ_ANALYSIS
+            | DataDelivery.FASTQ_ANALYSIS_SCOUT
+            | DataDelivery.RAW_DATA_ANALYSIS
+            | DataDelivery.RAW_DATA_ANALYSIS_SCOUT
+        ):
             case_delivery_directory: Path = _link_analysis_files(
                 analysis=analysis,
                 base_delivery_path=base_delivery_path,
@@ -69,7 +76,9 @@ def _upload_to_customer_inbox(
             )
             folders_to_deliver.add(case_delivery_directory)
             sample_delivery_directories = _link_raw_data_files(
-                analysis=analysis, base_delivery_path=base_delivery_path, housekeeper_api=housekeeper_api
+                analysis=analysis,
+                base_delivery_path=base_delivery_path,
+                housekeeper_api=housekeeper_api,
             )
             folders_to_deliver = folders_to_deliver.union(sample_delivery_directories)
         case DataDelivery.ANALYSIS_FILES | DataDelivery.ANALYSIS_SCOUT:
@@ -182,7 +191,10 @@ def _link_raw_data_files(
         linked_paths = []
         for file in sample_files:
             source_path = Path(file.full_path)
-            destination_path = Path(sample_delivery_directory, source_path.name)
+            file_with_sample_name = _get_customer_file_name(
+                file_name=source_path.name, sample=sample
+            )
+            destination_path = Path(sample_delivery_directory, file_with_sample_name)
             linked_paths.append(destination_path)
             os.link(src=source_path, dst=destination_path)
         if not linked_paths:
@@ -190,6 +202,10 @@ def _link_raw_data_files(
                 f"No sample files could be linked for sample {sample.internal_id}."
             )
     return sample_delivery_directories
+
+
+def _get_customer_file_name(file_name: str, sample: Sample) -> str:
+    return file_name.replace(sample.internal_id, sample.name)
 
 
 def _create_sample_delivery_directory(

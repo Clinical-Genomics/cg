@@ -213,9 +213,9 @@ def test_upload_results_raw_data_fastq(
 ) -> None:
     # TODO: Validate the greenes of this test
     # GIVEN an analysis ready to be uploaded
-    sample_1: Sample = create_autospec(Sample, internal_id="sample_1")
+    sample_1: Sample = create_autospec(Sample, internal_id="sample_1_internal_id")
     sample_1.name = "sample-1-name"
-    sample_2: Sample = create_autospec(Sample, internal_id="sample_2")
+    sample_2: Sample = create_autospec(Sample, internal_id="sample_2_internal_id")
     sample_2.name = "sample-2-name"
     customer: Customer = create_autospec(Customer, internal_id="cust000")
     order: Order = create_autospec(Order, ticket_id=123456)
@@ -241,21 +241,24 @@ def test_upload_results_raw_data_fastq(
 
     # GIVEN HK fastq files
     fastq_file_1_for_sample_1: File = create_autospec(
-        File, full_path="/path/to/sample_1/fastq_file_r1.gz"
+        File, full_path="/path/to/sample_1/sample_1_internal_id_fastq_file_r1.gz"
     )
-    fs.create_file("/path/to/sample_1/fastq_file_r1.gz")
+    fs.create_file("/path/to/sample_1/sample_1_internal_id_fastq_file_r1.gz")
+
     fastq_file_2_for_sample_1: File = create_autospec(
-        File, full_path="/path/to/sample_1/fastq_file_r2.gz"
+        File, full_path="/path/to/sample_1/sample_1_internal_id_fastq_file_r2.gz"
     )
-    fs.create_file("/path/to/sample_1/fastq_file_r2.gz")
+    fs.create_file("/path/to/sample_1/sample_1_internal_id_fastq_file_r2.gz")
+
     fastq_file_1_for_sample_2: File = create_autospec(
-        File, full_path="/path/to/sample_2/fastq_file_r1.gz"
+        File, full_path="/path/to/sample_2/sample_2_internal_id_fastq_file_r1.gz"
     )
-    fs.create_file("/path/to/sample_2/fastq_file_r1.gz")
+    fs.create_file("/path/to/sample_2/sample_2_internal_id_fastq_file_r1.gz")
+
     fastq_file_2_for_sample_2: File = create_autospec(
-        File, full_path="/path/to/sample_2/fastq_file_r2.gz"
+        File, full_path="/path/to/sample_2/sample_2_internal_id_fastq_file_r2.gz"
     )
-    fs.create_file("/path/to/sample_2/fastq_file_r2.gz")
+    fs.create_file("/path/to/sample_2/sample_2_internal_id_fastq_file_r2.gz")
 
     # GIVEN a HousekeeperAPI
     housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
@@ -310,22 +313,36 @@ def test_upload_results_raw_data_fastq(
         analysis_id=1, upload_started_at=datetime.now()
     )
 
-    # THEN the case_delivery_directory should have been created
+    # THEN the case_delivery_directory should not have been created
     assert not Path("base/delivery/path/cust000/inbox/123456/test-case").exists()
 
     # THEN we query housekeeper with the correct parameters
     housekeeper_api.as_mock.get_files.assert_any_call(
-        bundle="sample_1", tags=[SequencingFileTag.FASTQ]
+        bundle="sample_1_internal_id", tags=[SequencingFileTag.FASTQ]
     )
     housekeeper_api.as_mock.get_files.assert_any_call(
-        bundle="sample_1", tags=[SequencingFileTag.BAM]
+        bundle="sample_1_internal_id", tags=[SequencingFileTag.BAM]
     )
     housekeeper_api.as_mock.get_files.assert_any_call(
-        bundle="sample_2", tags=[SequencingFileTag.FASTQ]
+        bundle="sample_2_internal_id", tags=[SequencingFileTag.FASTQ]
     )
     housekeeper_api.as_mock.get_files.assert_any_call(
-        bundle="sample_2", tags=[SequencingFileTag.BAM]
+        bundle="sample_2_internal_id", tags=[SequencingFileTag.BAM]
     )
+
+    # THEN the sample directories should have been created
+    assert Path(
+        "base/delivery/path/cust000/inbox/123456/sample-1-name/sample-1-name_fastq_file_r1.gz"
+    ).exists()
+    assert Path(
+        "base/delivery/path/cust000/inbox/123456/sample-1-name/sample-1-name_fastq_file_r2.gz"
+    ).exists()
+    assert Path(
+        "base/delivery/path/cust000/inbox/123456/sample-2-name/sample-2-name_fastq_file_r1.gz"
+    ).exists()
+    assert Path(
+        "base/delivery/path/cust000/inbox/123456/sample-2-name/sample-2-name_fastq_file_r2.gz"
+    ).exists()
 
     # THEN the files were submitted to be rsynced to the delivery server
     rsync_service.as_mock.run_rsync_for_analysis.assert_called_once_with(
