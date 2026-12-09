@@ -2177,7 +2177,9 @@ class ReadHandler(BaseHandler):
                 f"Could not find external sample with name {sample_name} for customer {customer_id}"
             )
 
-    def get_upload_keys_by_file_type_and_workflow(self, file_type: str, workflow: Workflow):
+    def get_upload_keys_by_file_type_and_workflow(
+        self, file_type: str, workflow: Workflow
+    ) -> UploadKeys | None:
         # TODO include archived
         pass
 

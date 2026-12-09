@@ -10,7 +10,10 @@ from pyfakefs.fake_filesystem import FakeFilesystem
 from cg.constants.constants import Workflow
 from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
-from cg.services.sync_pipeline_deliverables_service.models import UploadKeysEntry
+from cg.services.sync_pipeline_deliverables_service.models import (
+    MandatoryCondition,
+    UploadKeysEntry,
+)
 from cg.store.models import UploadKeys
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
@@ -18,18 +21,6 @@ from tests.typed_mock import TypedMock, create_typed_mock
 
 @pytest.fixture
 def pipeline_deliverables_content() -> str:
-    return dedent("""
-    - file_type: krona_report
-      id: SAMPLEID
-      mandatory: false
-      paths:
-        - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
-      upload_to_customer_inbox: true
-    """)
-
-
-@pytest.fixture
-def pipeline_deliverables_content_updated() -> str:
     return dedent("""
     - file_type: krona_report
       id: SAMPLEID
@@ -54,7 +45,7 @@ def pipeline_deliverables_content_invalid_rule() -> str:
     """)
 
 
-def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_content_updated: str):
+def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
     # GIVEN a pipeline deliverables file for a workflow containing one entry
 
     # GIVEN StatusDB with no existing UploadKey for the file_type and workflow
@@ -74,12 +65,8 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
     )
 
     # GIVEN an updated pipeline deliverables YAML with a new file type
-    fs.create_file(
-        "/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content_updated
-    )
-    fs.create_file(
-        "/path/to/pipeline_deliverables2.yaml", contents=pipeline_deliverables_content_updated
-    )
+    fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
+    fs.create_file("/path/to/pipeline_deliverables2.yaml", contents=pipeline_deliverables_content)
 
     # WHEN calling the sync function
     sync_pipeline_deliverables_service.sync(config)
@@ -146,8 +133,8 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
         workflow=Workflow.TRANA_16S,
         upload_to_customer_inbox=False,
     )
-    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
-        return_value=existing_upload_keys
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = lambda file_type, workflow: (
+        existing_upload_keys if workflow == Workflow.TRANA_16S else None
     )
 
     # GIVEN a CGConfig
@@ -157,10 +144,15 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
         trana_16s=create_autospec(
             TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
         ),
+        trana_its=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables2.yaml")
+        ),
     )
 
     # GIVEN an updated pipeline deliverables YAML with a new file type
     fs.create_file("/path/to/pipeline_deliverables.yaml", contents=pipeline_deliverables_content)
+
+    fs.create_file("/path/to/pipeline_deliverables2.yaml", contents=pipeline_deliverables_content)
 
     # WHEN calling the sync function
     sync_pipeline_deliverables_service.sync(config)
@@ -171,6 +163,19 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
+            is_archived=False,
+            scout_key=None,
+            loqusdb_key=None,
+            chanjo_key=None,
+        ),
+    )
+    status_db.as_mock.update_upload_keys.assert_called_once_with(
+        db_upload_keys=existing_upload_keys,
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
             is_archived=False,
             scout_key=None,
             loqusdb_key=None,
@@ -215,6 +220,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
             is_archived=False,
             scout_key=None,
             loqusdb_key=None,
