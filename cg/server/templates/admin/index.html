@@ -1,13 +1,109 @@
 {% extends 'admin/master.html' %}
 
+{# The home page has its own heading, no breadcrumb or "Home" title above it #}
+{% block page_title %}{% endblock %}
+
 {% block body %}
   {% if session.user_email %}
-    <p>Welcome {{ session.user_email }}!</p>
-    <a href="{{ url_for('logout') }}">Logout</a>
-    <div>
-      <a href="{{ url_for('invoices.index') }}">Invoices</a>
-    </div>
+    <h1 class="mb-1" style="font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Overview</h1>
+    <p class="cg-lead mb-4">Signed in as {{ session.user_email }} · <a href="{{ url_for('logout') }}">Log out</a></p>
+
+    {% if attention %}
+      <section aria-labelledby="cg-attention-title">
+        <h2 id="cg-attention-title" class="cg-section-title">Needs attention</h2>
+        <div class="cg-cards">
+          {% for item in attention %}
+            <a class="cg-card" href="{{ item.url }}">
+              <span class="cg-card-count">{{ item.count }}</span>
+              <span class="cg-card-label">{{ item.label }}</span>
+              <span class="cg-card-note">{{ item.note }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section aria-labelledby="cg-my-filters-title">
+      <h2 id="cg-my-filters-title" class="cg-section-title">My filters</h2>
+      <div class="cg-cards" id="cg-my-filters"></div>
+      <p class="cg-lead" id="cg-my-filters-empty">
+        Filter or search any list and press <strong>Add to home</strong> in its toolbar to keep it here.
+        Saved in this browser.
+      </p>
+    </section>
+
+    <section aria-labelledby="cg-goto-title">
+      <h2 id="cg-goto-title" class="cg-section-title">Go to</h2>
+      <div class="cg-links">
+        <a class="cg-link" href="{{ url_for('case.index_view') }}">Cases <span aria-hidden="true">→</span></a>
+        <a class="cg-link" href="{{ url_for('sample.index_view') }}">Samples <span aria-hidden="true">→</span></a>
+        <a class="cg-link" href="{{ url_for('order.index_view') }}">Orders <span aria-hidden="true">→</span></a>
+        <a class="cg-link" href="{{ url_for('invoices.index') }}">Invoicing <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
   {% else %}
-    <a href="{{ url_for('google.login') }}">Login</a>
+    <main class="cg-signin">
+      <h1 style="font-weight: 700; letter-spacing: -0.02em">{{ admin_view.admin.name }}</h1>
+      <p class="cg-lead mb-4">Sign in with your Google account to continue.</p>
+      <a class="btn btn-lg btn-primary" href="{{ url_for('google.login') }}">Log in</a>
+    </main>
   {% endif %}
+{% endblock %}
+
+{% block tail %}
+  {{ super() }}
+  <script>
+    // Render the saved filters as cards, each with the live number of rows its list has
+    (function () {
+      const container = document.getElementById('cg-my-filters');
+      const emptyHint = document.getElementById('cg-my-filters-empty');
+      if (!container) return;
+
+      function render() {
+        const filters = cgSavedFilters.load();
+        container.replaceChildren();
+        container.hidden = filters.length === 0;
+        emptyHint.hidden = filters.length > 0;
+
+        filters.forEach(function (filter, index) {
+          const card = document.createElement('div');
+          card.className = 'cg-card cg-saved';
+
+          const link = document.createElement('a');
+          link.className = 'cg-saved-link';
+          link.href = filter.url;
+
+          const count = document.createElement('span');
+          count.className = 'cg-card-count';
+          count.textContent = '…';
+
+          const label = document.createElement('span');
+          label.className = 'cg-card-label';
+          label.textContent = filter.name;
+
+          link.append(count, label);
+
+          const removeButton = document.createElement('button');
+          removeButton.type = 'button';
+          removeButton.className = 'cg-saved-remove';
+          removeButton.setAttribute('aria-label', 'Remove ' + filter.name);
+          removeButton.textContent = '×';
+          removeButton.addEventListener('click', function () {
+            cgSavedFilters.remove(index);
+            render();
+          });
+
+          card.append(link, removeButton);
+          container.append(card);
+
+          fetch(cgSavedFilters.countUrl(filter.url), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
+            .then(function (data) { count.textContent = data.count ?? '–'; })
+            .catch(function () { count.textContent = '–'; });
+        });
+      }
+
+      render();
+    })();
+  </script>
 {% endblock %}

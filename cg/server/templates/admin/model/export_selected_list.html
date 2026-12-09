@@ -1,5 +1,16 @@
 {% extends 'admin/model/list.html' %}
 
+{# Save this list, with its current search and filters, as a card on the home page #}
+{% block model_menu_bar_after_filters %}
+    {{ super() }}
+    <li class="nav-item ml-auto">
+        <button type="button" class="nav-link cg-add-to-home" id="cg-add-to-home" data-default-name="{{ admin_view.name }}">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg>
+            Add to home
+        </button>
+    </li>
+{% endblock %}
+
 {% block tail %}
     {{ super() }}
     <script>
@@ -19,6 +30,20 @@
                 exportUrl.searchParams.append("selected_id", checkbox.value);
             }
             window.location = exportUrl;
+        });
+
+        // Save the list as it is now filtered on the home page. The page number is left out:
+        // the card shows the whole filtered list.
+        const addToHomeButton = document.getElementById("cg-add-to-home");
+        addToHomeButton.addEventListener("click", function () {
+            const name = window.prompt("Name of this filter on the home page", addToHomeButton.dataset.defaultName);
+            if (!name || !name.trim()) {
+                return;
+            }
+            const listUrl = new URL(window.location.href);
+            listUrl.searchParams.delete("page");
+            cgSavedFilters.add(name.trim(), listUrl.pathname + listUrl.search);
+            addToHomeButton.lastChild.textContent = " Added to home";
         });
     </script>
 {% endblock %}

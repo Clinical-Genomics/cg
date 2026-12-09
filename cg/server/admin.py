@@ -3,9 +3,13 @@
 from collections.abc import Callable
 from gettext import gettext
 
-from flask import flash, redirect, request, session, url_for
+from flask import flash, jsonify, redirect, request, session, url_for
+from flask_admin import AdminIndexView
+from flask_admin import BaseView as FlaskAdminBaseView
+from flask_admin import expose
 from flask_admin.actions import action
 from flask_admin.contrib.sqla import ModelView
+from flask_admin.contrib.sqla.filters import FilterEqual, FilterLike
 from flask_admin.contrib.sqla.tools import get_query_for_ids
 from flask_dance.contrib.google import google
 from markupsafe import Markup, escape
@@ -13,17 +17,29 @@ from sqlalchemy import inspect
 from wtforms.form import Form
 
 from cg.constants.constants import NG_UL_SUFFIX, CaseActions, DataDelivery, Workflow
+from cg.exc import OrderNotFoundError
 from cg.models.orders.constants import OrderType
 from cg.server.app_config import app_config
 from cg.server.ext import applications_service, db, sample_service
 from cg.server.utils import MultiCheckboxField
-from cg.store.models import Application
+from cg.store.models import Application, Order
 from cg.utils.flask.enum import SelectEnumField
 from cg.utils.number_formatter import Si
 
 
+def is_admin_user() -> bool:
+    """Return whether the logged in user is an admin."""
+    user = db.get_user_by_email(email=session.get("user_email"))
+    return bool(google.authorized and user and user.is_admin)
+
+
 class BaseView(ModelView):
     """Base for the specific views. The export button exports the selected rows, if any are selected."""
+
+    page_size = 35
+    can_set_page_size = True
+    # Flask-Admin rejects a page_size that is not in this list
+    page_size_options = (25, 35, 70, 100)
 
     can_export = True
     # Flask-Admin's descriptor for this attribute is untyped, declare the type it actually has
@@ -49,12 +65,29 @@ class BaseView(ModelView):
         return super().get_export_value(model, name)
 
     def is_accessible(self):
-        user = db.get_user_by_email(email=session.get("user_email"))
-        return bool(google.authorized and user and user.is_admin)
+        return is_admin_user()
 
     def inaccessible_callback(self, name, **kwargs):
         # redirect to login page if user doesn't have access
         return redirect(url_for("google.login", next=request.url))
+
+    @expose("/count/")
+    def count_view(self):
+        """Return how many rows the list has with the search and filters in the request.
+
+        Takes the list view's own query parameters, so the saved filters on the home page get the
+        count of a list URL by adding count/ to its path.
+        """
+        view_args = self._get_list_extra_args()
+        count, _ = self.get_list(
+            page=0,
+            sort_column=None,
+            sort_desc=False,
+            search=view_args.search,
+            filters=view_args.filters,
+            execute=False,
+        )
+        return jsonify(count=count)
 
 
 def view_hifi_yield_si_unit_formatted(unused1, unused2, model, unused3):
@@ -612,6 +645,13 @@ class CaseView(BaseView):
     def action_set_empty(self, ids: list[str]):
         self.set_action_for_cases(action=None, case_entry_ids=ids)
 
+    def get_list_url_for_action(self, case_action: CaseActions) -> str:
+        """Return the URL of the case list filtered on the given action."""
+        for filter_arg, (_, list_filter) in self._filter_args.items():
+            if list_filter.column.key == "action" and isinstance(list_filter, FilterEqual):
+                return url_for(f"{self.endpoint}.index_view", **{f"flt0_{filter_arg}": case_action})
+        return url_for(f"{self.endpoint}.index_view")
+
     def set_action_for_cases(self, action: CaseActions | None, case_entry_ids: list[str]):
         try:
             for entry_id in case_entry_ids:
@@ -1129,9 +1169,12 @@ class PacbioSmrtCellMetricsView(BaseView):
 
 class PacbioSampleRunMetricsView(BaseView):
 
+    # Dotted paths are resolved against the model and joined automatically.
+    # Filters sharing a name are grouped under one entry in the filter menu.
     column_filters = [
-        "instrument_run.plate",
-        "instrument_run.sequencing_run.run_id",
+        FilterEqual(column="instrument_run.plate", name="Plate"),
+        FilterEqual(column="instrument_run.sequencing_run.run_id", name="Run ID"),
+        FilterLike(column="instrument_run.sequencing_run.run_id", name="Run ID"),
     ]
     column_formatters = {
         "smrt_cell": PacbioSmrtCellMetricsView.view_smrt_cell_link,
@@ -1156,3 +1199,119 @@ class PacbioSampleRunMetricsView(BaseView):
         "instrument_run.device.internal_id",
         "instrument_run.sequencing_run.run_id",
     ]
+
+
+class SearchView(FlaskAdminBaseView):
+    """Global search from the navbar: jump to a case, sample or order by its id."""
+
+    def is_accessible(self):
+        return is_admin_user()
+
+    def inaccessible_callback(self, name, **kwargs):
+        return redirect(url_for("google.login", next=request.url))
+
+    def is_visible(self):
+        # Reached through the navbar search field, not through the menu
+        return False
+
+    @expose("/")
+    def index(self):
+        query: str = request.args.get("q", "").strip()
+        if not query:
+            return redirect(url_for("admin.index"))
+        matches: list[dict[str, str]] = self._get_exact_matches(query)
+        if len(matches) == 1:
+            return redirect(matches[0]["url"])
+        return self.render(
+            "admin/search.html",
+            query=query,
+            matches=matches,
+            search_links=[
+                {"label": "Cases", "url": url_for("case.index_view", search=query)},
+                {"label": "Samples", "url": url_for("sample.index_view", search=query)},
+                {"label": "Orders", "url": url_for("order.index_view", search=query)},
+            ],
+        )
+
+    @staticmethod
+    def _get_exact_matches(query: str) -> list[dict[str, str]]:
+        """Return the cases, samples and orders whose id is exactly the query."""
+        matches: list[dict[str, str]] = []
+        if case := db.get_case_by_internal_id(query):
+            matches.append(
+                {
+                    "kind": "Case",
+                    "label": f"{case.internal_id} ({case.name})",
+                    "url": url_for("case.index_view", search=case.internal_id),
+                }
+            )
+        if sample := db.get_sample_by_internal_id(query):
+            matches.append(
+                {
+                    "kind": "Sample",
+                    "label": f"{sample.internal_id} ({sample.name})",
+                    "url": url_for("sample.index_view", search=sample.internal_id),
+                }
+            )
+        if query.isdigit():
+            matches.extend(SearchView._get_order_matches(int(query)))
+        return matches
+
+    @staticmethod
+    def _get_order_matches(number: int) -> list[dict[str, str]]:
+        """Return orders whose order id or ticket id is the number."""
+        orders: dict[int, Order] = {}
+        try:
+            order: Order = db.get_order_by_id(number)
+            orders[order.id] = order
+        except OrderNotFoundError:
+            pass
+        if order := db.get_order_by_ticket_id(number):
+            orders[order.id] = order
+        return [
+            {
+                "kind": "Order",
+                "label": f"Order {order.id} (ticket {order.ticket_id})",
+                # The list search matches ids containing the number (1 matches 10, 21, ...),
+                # so open the order itself
+                "url": url_for("order.edit_view", id=order.id),
+            }
+            for order in orders.values()
+        ]
+
+
+class HomeView(AdminIndexView):
+    """Landing page: what needs attention and shortcuts to the most used views."""
+
+    def is_visible(self):
+        # The brand in the navbar links here, a menu entry would repeat it
+        return False
+
+    @expose("/")
+    def index(self):
+        attention: list[dict] = self._get_attention_items() if session.get("user_email") else []
+        return self.render("admin/index.html", attention=attention)
+
+    def _get_attention_items(self) -> list[dict]:
+        case_view: CaseView = next(view for view in self.admin._views if isinstance(view, CaseView))
+        items = [
+            (CaseActions.HOLD, "Cases on hold", "Waiting for a decision before analysis"),
+            (CaseActions.ANALYZE, "Cases to analyse", "Queued to start analysis"),
+            (CaseActions.RUNNING, "Cases running", "Analysis in progress"),
+        ]
+        return [
+            {
+                "count": self._count_cases(case_action),
+                "label": label,
+                "note": note,
+                "url": case_view.get_list_url_for_action(case_action),
+            }
+            for case_action, label, note in items
+        ]
+
+    @staticmethod
+    def _count_cases(case_action: CaseActions) -> int:
+        _, count = db.get_cases_by_customers_action_and_case_search(
+            customers=None, action=case_action, case_search=None, limit=1
+        )
+        return count

@@ -1,0 +1,21 @@
+{% extends 'admin/master.html' %}
+
+{% block body %}
+  {% if matches %}
+    <h2 class="cg-section-title">Matches for “{{ query }}”</h2>
+    <div class="cg-links mb-4">
+      {% for match in matches %}
+        <a class="cg-link" href="{{ match.url }}">{{ match.kind }}: {{ match.label }} <span aria-hidden="true">→</span></a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="cg-lead mb-4">No case, sample or order has the id “{{ query }}”.</p>
+  {% endif %}
+
+  <h2 class="cg-section-title">Search names and other fields</h2>
+  <div class="cg-links">
+    {% for link in search_links %}
+      <a class="cg-link" href="{{ link.url }}">{{ link.label }} matching “{{ query }}” <span aria-hidden="true">→</span></a>
+    {% endfor %}
+  </div>
+{% endblock %}

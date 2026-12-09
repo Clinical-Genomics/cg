@@ -3,6 +3,7 @@ from json import JSONEncoder
 from pathlib import Path
 
 from flask_admin import Admin
+from flask_admin.theme import Bootstrap4Theme
 from flask_cors import CORS
 from flask_wtf.csrf import CSRFProtect
 
@@ -96,7 +97,7 @@ cors = CORS(resources={r"/api/*": {"origins": "*"}}, supports_credentials=True)
 csrf = CSRFProtect()
 db = FlaskStore()
 
-admin = Admin(name="Clinical Genomics")
+admin = Admin(name="Clinical Genomics", theme=Bootstrap4Theme(fluid=True))
 lims = FlaskLims()
 applications_service = ApplicationsWebService(store=db)
 analysis_client = AnalysisClient()
