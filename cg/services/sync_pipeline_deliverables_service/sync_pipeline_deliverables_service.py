@@ -11,11 +11,13 @@ from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
 
+PIPELINES_TO_SYNC = [Workflow.TRANA_16S, Workflow.TRANA_ITS]
 
-def sync(config: CGConfig):
-    pipelines_to_sync = {Workflow.TRANA_16S: config.trana_16s, Workflow.TRANA_ITS: config.trana_its}
-    for workflow, pipeline_config in pipelines_to_sync.items():
-        pipeline_deliverables_path = pipeline_config.pipeline_deliverables
+
+def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC):
+    for workflow in pipelines_to_sync:
+        pipeline_config = config.get_pipeline_config(workflow)
+        pipeline_deliverables_path: Path = pipeline_config.pipeline_deliverables  # type: ignore will always be a nextflow config
         file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
         status_db: Store = config.status_db
         _archive_upload_keys(
