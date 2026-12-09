@@ -1,7 +1,7 @@
 import coloredlogs
 import requests
 from flask import Flask, redirect, session, url_for
-from flask_admin.base import AdminIndexView
+from flask_admin.menu import MenuDivider, MenuLink
 from flask_dance.consumer import oauth_authorized
 from flask_dance.contrib.google import google, make_google_blueprint
 from sqlalchemy.orm import scoped_session
@@ -52,6 +52,12 @@ from cg.store.models import (
     User,
 )
 
+ORDERS_CATEGORY = "Orders"
+SEQUENCING_CATEGORY = "Sequencing"
+CUSTOMERS_CATEGORY = "Customers"
+BILLING_CATEGORY = "Billing"
+SETTINGS_CATEGORY = "Settings"
+
 
 def create_app():
     """Generate a flask application."""
@@ -67,7 +73,6 @@ def create_app():
 def _load_config(app: Flask):
     app.config.update(app_config.model_dump())
     app.secret_key = app_config.cg_secret_key
-    app.config["FLASK_ADMIN_FLUID_LAYOUT"] = True
 
 
 def _configure_extensions(app: Flask):
@@ -80,7 +85,7 @@ def _configure_extensions(app: Flask):
     ext.db.init_app(app)
     ext.lims.init_app(app)
     ext.analysis_client.init_app(app)
-    ext.admin.init_app(app, index_view=AdminIndexView(endpoint="admin"))
+    ext.admin.init_app(app, index_view=admin.HomeView(name="Home", endpoint="admin"))
     app.json_provider_class = ext.CustomJSONEncoder
 
 
@@ -143,40 +148,81 @@ def _register_blueprints(app: Flask):
 
 
 def _register_admin_views():
-    # Base data views
-    ext.admin.add_view(admin.ApplicationView(Application, ext.db.session))
-    ext.admin.add_view(admin.ApplicationVersionView(ApplicationVersion, ext.db.session))
-    ext.admin.add_view(admin.ApplicationLimitationsView(ApplicationLimitations, ext.db.session))
-    ext.admin.add_view(admin.BedView(Bed, ext.db.session))
-    ext.admin.add_view(admin.BedVersionView(BedVersion, ext.db.session))
-    ext.admin.add_view(admin.CustomerView(Customer, ext.db.session))
-    ext.admin.add_view(admin.CollaborationView(Collaboration, ext.db.session))
-    ext.admin.add_view(admin.OrganismView(Organism, ext.db.session))
-    ext.admin.add_view(admin.OrderView(Order, ext.db.session))
-    ext.admin.add_view(admin.PanelView(Panel, ext.db.session))
-    ext.admin.add_view(admin.UserView(User, ext.db.session))
+    """Register the admin views. The order of the calls is the order of the menu."""
+    session = ext.db.session
 
-    # Business data views
-    ext.admin.add_view(admin.CaseView(Case, ext.db.session))
-    ext.admin.add_view(admin.CaseSampleView(CaseSample, ext.db.session))
-    ext.admin.add_view(admin.SampleView(Sample, ext.db.session))
-    ext.admin.add_view(admin.PoolView(Pool, ext.db.session))
-    ext.admin.add_view(admin.AnalysisView(Analysis, ext.db.session))
-    ext.admin.add_view(admin.InvoiceView(Invoice, ext.db.session))
+    # Orders: from order to cases and samples
+    ext.admin.add_view(admin.OrderView(Order, session, category=ORDERS_CATEGORY))
+    ext.admin.add_view(admin.CaseView(Case, session, category=ORDERS_CATEGORY))
+    ext.admin.add_view(admin.SampleView(Sample, session, category=ORDERS_CATEGORY))
+    ext.admin.add_view(admin.PoolView(Pool, session, category=ORDERS_CATEGORY))
+    ext.admin.add_menu_item(MenuDivider(), target_category=ORDERS_CATEGORY)
     ext.admin.add_view(
-        admin.IlluminaFlowCellView(IlluminaSequencingRun, ext.db.session, name="Illumina Flow Cell")
+        admin.CaseSampleView(
+            CaseSample, session, name="Case-sample links", category=ORDERS_CATEGORY
+        )
     )
+
+    # Sequencing: Illumina and PacBio separated by a divider
     ext.admin.add_view(
-        admin.IlluminaSampleSequencingMetricsView(IlluminaSampleSequencingMetrics, ext.db.session)
-    )
-    ext.admin.add_view(
-        admin.PacbioSmrtCellMetricsView(
-            PacbioSMRTCellMetrics, ext.db.session, "Pacbio SMRT Cell Metrics"
+        admin.IlluminaFlowCellView(
+            IlluminaSequencingRun, session, name="Illumina Flow Cell", category=SEQUENCING_CATEGORY
         )
     )
     ext.admin.add_view(
-        admin.PacbioSampleRunMetricsView(PacbioSampleSequencingMetrics, ext.db.session)
+        admin.IlluminaSampleSequencingMetricsView(
+            IlluminaSampleSequencingMetrics, session, category=SEQUENCING_CATEGORY
+        )
     )
+    ext.admin.add_menu_item(MenuDivider(), target_category=SEQUENCING_CATEGORY)
+    ext.admin.add_view(
+        admin.PacbioSmrtCellMetricsView(
+            PacbioSMRTCellMetrics, session, "Pacbio SMRT Cell Metrics", category=SEQUENCING_CATEGORY
+        )
+    )
+    ext.admin.add_view(
+        admin.PacbioSampleRunMetricsView(
+            PacbioSampleSequencingMetrics, session, category=SEQUENCING_CATEGORY
+        )
+    )
+
+    # Analyses: a single view, so a plain link rather than a menu
+    ext.admin.add_view(admin.AnalysisView(Analysis, session, name="Analyses"))
+
+    # Customers
+    ext.admin.add_view(admin.CustomerView(Customer, session, category=CUSTOMERS_CATEGORY))
+    ext.admin.add_view(admin.CollaborationView(Collaboration, session, category=CUSTOMERS_CATEGORY))
+    ext.admin.add_view(admin.UserView(User, session, category=CUSTOMERS_CATEGORY))
+
+    # Billing: the invoice records and the invoicing page
+    ext.admin.add_view(admin.InvoiceView(Invoice, session, category=BILLING_CATEGORY))
+    ext.admin.add_link(
+        MenuLink(name="Invoicing", endpoint="invoices.index", category=BILLING_CATEGORY)
+    )
+
+    # Settings: reference data that rarely changes
+    ext.admin.add_view(admin.ApplicationView(Application, session, category=SETTINGS_CATEGORY))
+    ext.admin.add_view(
+        admin.ApplicationVersionView(
+            ApplicationVersion, session, name="Application Versions", category=SETTINGS_CATEGORY
+        )
+    )
+    ext.admin.add_view(
+        admin.ApplicationLimitationsView(
+            ApplicationLimitations,
+            session,
+            name="Application Limitations",
+            category=SETTINGS_CATEGORY,
+        )
+    )
+    ext.admin.add_menu_item(MenuDivider(), target_category=SETTINGS_CATEGORY)
+    ext.admin.add_view(admin.PanelView(Panel, session, category=SETTINGS_CATEGORY))
+    ext.admin.add_view(admin.BedView(Bed, session, category=SETTINGS_CATEGORY))
+    ext.admin.add_view(admin.BedVersionView(BedVersion, session, category=SETTINGS_CATEGORY))
+    ext.admin.add_view(admin.OrganismView(Organism, session, category=SETTINGS_CATEGORY))
+
+    # Global search, reached from the navbar search field
+    ext.admin.add_view(admin.SearchView(name="Search", endpoint="search"))
 
 
 def _register_teardowns(app: Flask):

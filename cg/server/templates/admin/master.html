@@ -2,6 +2,7 @@
 
 {% block head_css %}
     {{ super() }}
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <style>
         /* Fluid width, capped on ultra-wide screens. Content sits flush left/right;
            the navbar's own inset comes from .navbar-inner's padding, not this. */
@@ -16,23 +17,488 @@
             max-height: 100vh;
         }
 
-        /* Bound the table's own box so it scrolls internally instead of overflowing past the navbar. */
-        #no-more-tables {
+        /* ==========================================================================
+           Light take on Bootstrap's "Cover" example: monochrome, plain text links
+           with an underline for the active one, no boxes, no shadows.
+           ========================================================================== */
+        :root {
+            --cg-text: #1f2328;
+            --cg-text-muted: #57606a; /* 6.4:1 on white, passes WCAG AA for small text */
+            --cg-text-hover: #32383f;
+            --cg-underline-hover: rgba(0, 0, 0, 0.15);
+            --cg-line: #e5e7eb;
+            --cg-surface: #f6f8fa;
+            --cg-link: #2c5d8f;
+        }
+
+        body {
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: var(--cg-text);
+            background-color: #fff;
+        }
+
+        a {
+            color: var(--cg-link);
+        }
+
+        /* --- Masthead: Flask-Admin hardcodes navbar-dark bg-dark, strip it back to text --- */
+        .navbar.bg-dark {
+            background-color: transparent !important;
+            border-bottom: 1px solid var(--cg-line);
+            padding: 0.75rem 0;
+            margin-bottom: 1.5rem !important;
+        }
+        .navbar-dark .navbar-brand,
+        .navbar-dark .navbar-brand:hover,
+        .navbar-dark .navbar-brand:focus {
+            color: var(--cg-text);
+            font-weight: 700;
+            margin-right: 2rem;
+        }
+        .navbar-dark .navbar-nav .nav-link {
+            padding: 0.25rem 0;
+            margin-right: 1.25rem;
+            font-weight: 600;
+            color: var(--cg-text-muted);
+            background-color: transparent;
+            border-bottom: 0.2rem solid transparent;
+        }
+        .navbar-dark .navbar-nav .nav-link:hover,
+        .navbar-dark .navbar-nav .nav-link:focus {
+            color: var(--cg-text-hover);
+            border-bottom-color: var(--cg-underline-hover);
+        }
+        .navbar-dark .navbar-nav .active > .nav-link,
+        .navbar-dark .navbar-nav .show > .nav-link {
+            color: var(--cg-text);
+            border-bottom-color: var(--cg-text);
+        }
+        .navbar-dark .navbar-toggler {
+            border-color: var(--cg-line);
+        }
+        .navbar-dark .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%280, 0, 0, 0.5%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
+        /* --- Dropdowns: flat panel, grey highlight instead of blue --- */
+        .dropdown-menu {
+            border: 1px solid var(--cg-line);
+            border-radius: 0.25rem;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.05);
+            padding: 0.25rem 0;
+        }
+        .dropdown-item {
+            color: var(--cg-text);
+            padding: 0.35rem 1.25rem;
+        }
+        .dropdown-item:hover,
+        .dropdown-item:focus,
+        .dropdown-item.active,
+        .dropdown-item:active {
+            color: var(--cg-text);
+            background-color: var(--cg-surface);
+        }
+        .dropdown-item.active {
+            font-weight: 600;
+        }
+        .dropdown-divider {
+            border-top-color: var(--cg-line);
+        }
+
+        /* --- Page title --- */
+        h4.mb-4 {
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin-bottom: 1rem !important;
+        }
+
+        /* --- List / Create / Export / Filter bar: same underline style as the masthead --- */
+        .nav-tabs {
+            border-bottom: 1px solid var(--cg-line);
+            margin-bottom: 0.75rem;
+            align-items: center;
+        }
+        .nav-tabs .nav-link {
+            border: 0;
+            border-bottom: 0.2rem solid transparent;
+            border-radius: 0;
+            padding: 0.5rem 0;
+            margin-right: 1.25rem;
+            color: var(--cg-text-muted);
+            font-weight: 600;
+            background-color: transparent;
+        }
+        .nav-tabs .nav-link:hover,
+        .nav-tabs .nav-link:focus {
+            color: var(--cg-text-hover);
+            border-bottom-color: var(--cg-underline-hover);
+        }
+        .nav-tabs .nav-link.active,
+        .nav-tabs .nav-item.show .nav-link {
+            color: var(--cg-text);
+            background-color: transparent;
+            border-bottom-color: var(--cg-text);
+        }
+
+        /* --- Tables: horizontal hairlines only --- */
+        .table-bordered,
+        .table-bordered td,
+        .table-bordered th {
+            border-left: 0;
+            border-right: 0;
+        }
+        .table-bordered {
+            border-top: 0;
+        }
+        .table td,
+        .table th {
+            border-top-color: var(--cg-line);
+            vertical-align: middle;
+        }
+        .table thead th {
+            font-weight: 600;
+            color: var(--cg-text-muted);
+            /* Headers wrap: unbreakable headers are what made wide tables overflow the window */
+            vertical-align: bottom;
+        }
+        /* Compact list tables: views like Sample show 30 columns */
+        .model-list {
+            font-size: 0.8125rem;
+        }
+        .model-list td,
+        .model-list th {
+            padding: 0.4rem 0.5rem;
+        }
+        .table thead th a {
+            color: inherit;
+        }
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(0, 0, 0, 0.015);
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.04);
+        }
+
+        /* --- Buttons: dark primary, white secondary, nothing that moves or glows --- */
+        .btn {
+            box-shadow: none !important;
+            font-weight: 600;
+        }
+        .btn-primary,
+        .btn-primary:not(:disabled):not(.disabled):active {
+            color: #fff;
+            background-color: var(--cg-text);
+            border-color: var(--cg-text);
+        }
+        .btn-primary:hover,
+        .btn-primary:focus {
+            color: #fff;
+            background-color: #000;
+            border-color: #000;
+        }
+        .btn-default,
+        .btn-secondary,
+        .btn-secondary:not(:disabled):not(.disabled):active {
+            color: var(--cg-text);
+            background-color: #fff;
+            border: 1px solid #ced4da;
+        }
+        .btn-default:hover,
+        .btn-secondary:hover,
+        .btn-secondary:focus {
+            color: var(--cg-text);
+            background-color: var(--cg-surface);
+            border-color: #adb5bd;
+        }
+
+        /* --- Form fields: quiet focus ring --- */
+        .form-control:focus,
+        .custom-select:focus {
+            border-color: #adb5bd;
+            box-shadow: 0 0 0 0.15rem rgba(0, 0, 0, 0.06);
+        }
+
+        /* --- Pagination: text with an underline for the current page --- */
+        .pagination .page-link {
+            border: 0;
+            color: var(--cg-text-muted);
+            background-color: transparent;
+            border-bottom: 0.2rem solid transparent;
+            border-radius: 0 !important;
+            font-weight: 600;
+        }
+        .pagination .page-link:hover {
+            color: var(--cg-text-hover);
+            background-color: transparent;
+            border-bottom-color: var(--cg-underline-hover);
+        }
+        .pagination .page-item.active .page-link {
+            color: var(--cg-text);
+            background-color: transparent;
+            border-bottom-color: var(--cg-text);
+        }
+
+        /* --- Navbar search field --- */
+        .cg-search {
+            position: relative;
+            display: flex;
+            align-items: center;
+            margin: 0;
+        }
+        .cg-search svg {
+            position: absolute;
+            left: 12px;
+            color: var(--cg-text-muted);
+            pointer-events: none;
+        }
+        .cg-search input {
+            width: 320px;
+            max-width: 100%;
+            height: 40px;
+            padding: 0 12px 0 36px;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            font-size: 14px;
+            color: var(--cg-text);
+            background-color: var(--cg-surface);
+        }
+        .cg-search input:focus {
+            outline: none;
+            background-color: #fff;
+            border-color: #adb5bd;
+            box-shadow: 0 0 0 0.15rem rgba(0, 0, 0, 0.06);
+        }
+        .cg-visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        /* --- Breadcrumb above the page title --- */
+        .cg-breadcrumb {
+            font-size: 13px;
+            color: var(--cg-text-muted);
+            margin-bottom: 0.25rem;
+        }
+        .cg-breadcrumb a {
+            color: var(--cg-link);
+        }
+
+        /* --- Home page and search results --- */
+        .cg-section-title {
+            margin: 0 0 0.9rem;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--cg-text-muted);
+        }
+        .cg-lead {
+            color: var(--cg-text-muted);
+            font-size: 15px;
+        }
+        .cg-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+        }
+        .cg-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            padding: 1.25rem;
+            border: 1px solid #d0d7de;
+            border-radius: 10px;
+            color: var(--cg-text);
+        }
+        .cg-card:hover,
+        .cg-card:focus {
+            color: var(--cg-text);
+            text-decoration: none;
+            border-color: #8c959f;
+        }
+        .cg-card-count {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+        .cg-card-label {
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .cg-card-note {
+            font-size: 13px;
+            color: var(--cg-text-muted);
+        }
+        /* Saved filter cards: the whole card is the link, with a remove button in the corner */
+        .cg-saved {
+            position: relative;
+            padding: 0;
+        }
+        .cg-saved-link {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            padding: 1.25rem 2.75rem 1.25rem 1.25rem;
+            color: var(--cg-text);
+        }
+        .cg-saved-link:hover,
+        .cg-saved-link:focus {
+            color: var(--cg-text);
+            text-decoration: none;
+        }
+        .cg-saved-remove {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 2rem;
+            height: 2rem;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--cg-text-muted);
+            font-size: 1.25rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .cg-saved-remove:hover,
+        .cg-saved-remove:focus {
+            background-color: var(--cg-surface);
+            color: var(--cg-text);
+        }
+
+        /* "Add to home" in the list toolbar looks like the other toolbar links */
+        .cg-add-to-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .cg-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.5rem;
+            max-width: 900px;
+        }
+        .cg-link {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0.9rem;
+            border: 1px solid var(--cg-line);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--cg-text);
+        }
+        .cg-link:hover,
+        .cg-link:focus {
+            color: var(--cg-text);
+            text-decoration: none;
+            border-color: #8c959f;
+        }
+        .cg-link span {
+            color: var(--cg-text-muted);
+        }
+        .cg-signin {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: calc(100vh - 160px);
+        }
+
+        /* Bound the table's own box so it scrolls internally instead of overflowing past the navbar.
+           Flask-Admin's Bootstrap 4 list template puts .table-responsive directly in the container:
+           on list pages the container is exactly the window's height and the table box takes the
+           space left after the navbar, title, toolbar and pager, whatever their heights. */
+        .table-responsive {
             width: 100%;
-            max-height: calc(100vh - 220px); /* room for navbar + toolbar above; tune if those change height */
             overflow: auto;
+        }
+        .container-fluid:has(> .table-responsive) {
+            height: 100vh;
+        }
+        .container-fluid:has(> .table-responsive) > * {
+            flex-shrink: 0;
+        }
+        .container-fluid:has(> .table-responsive) > .table-responsive {
+            flex: 1 1 auto;
+            min-height: 8rem;
+        }
+
+        /* With collapsed borders the header's top border belongs to the table, not to the sticky
+           cell, which leaves a strip above the frozen header where scrolled rows show through.
+           Separate borders keep each border on its own cell. */
+        .table-responsive > .model-list {
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 0; /* Flask-Admin pulls the table up 1px, under the top of the box */
         }
 
         /* Freeze the column header row at the top of that scroll box. */
-        #no-more-tables thead th {
+        .table-responsive thead th {
             position: sticky;
             top: 0;
+            border-top: 0;
             z-index: 2;
             background-color: #fff;
-            box-shadow: inset 0 -2px 0 #ddd;
+            box-shadow: inset 0 -1px 0 #dee2e6;
         }
     </style>
     <script>
+
+    // --- Saved filters for the home page, kept in this browser's local storage ---
+    // A saved filter is a list URL (path plus search and filter parameters) with a name.
+    const cgSavedFilters = {
+      storageKey: 'cg-admin-home-filters',
+
+      load() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(this.storageKey) || '[]');
+          return Array.isArray(saved) ? saved.filter(this.isValid) : [];
+        } catch (error) {
+          return [];
+        }
+      },
+
+      save(filters) {
+        localStorage.setItem(this.storageKey, JSON.stringify(filters));
+      },
+
+      // Only admin list URLs, so nothing else can end up as a link on the home page
+      isValid(filter) {
+        return Boolean(filter) && typeof filter.name === 'string' && typeof filter.url === 'string'
+          && filter.url.startsWith('/admin/');
+      },
+
+      add(name, url) {
+        const filters = this.load();
+        filters.push({ name: name, url: url });
+        this.save(filters);
+      },
+
+      remove(index) {
+        const filters = this.load();
+        filters.splice(index, 1);
+        this.save(filters);
+      },
+
+      // The list view answers count/ under its own path with the same parameters
+      countUrl(url) {
+        const countUrl = new URL(url, window.location.origin);
+        countUrl.pathname = countUrl.pathname.replace(/\/?$/, '/') + 'count/';
+        return countUrl;
+      },
+    };
 
     // --- Type directly in searchbar ---
     document.addEventListener('keydown', function (e) {
@@ -58,7 +524,7 @@
       let lastChecked = null;
 
       // Listen for clicks on the table body inside your scrolled box container
-      const tableBody = document.querySelector('#no-more-tables tbody');
+      const tableBody = document.querySelector('table.model-list tbody');
       if (!tableBody) return;
 
       tableBody.addEventListener('click', function (e) {
@@ -89,4 +555,29 @@
       });
     });
     </script>
+{% endblock %}
+
+{# Global search in the navbar, for admins. Its field is named "q" so type-to-search keeps using the list search. #}
+{% block menu_links %}
+    {{ super() }}
+    {% if session.user_email %}
+    <form class="cg-search" role="search" action="{{ url_for('search.index') }}" method="get">
+        <label for="cg-global-search" class="cg-visually-hidden">Find a case, sample or order by id</label>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+            <path d="m11 11 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+        </svg>
+        <input id="cg-global-search" type="search" name="q" placeholder="Find case, sample or order ID" autocomplete="off">
+    </form>
+    {% endif %}
+{% endblock %}
+
+{# Breadcrumb (Home › menu group › view) above the page title #}
+{% block page_title %}
+    <nav class="cg-breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ admin_view.admin.url }}">Home</a>
+        {% if admin_view.category %}<span aria-hidden="true">›</span> {{ admin_view.category }}{% endif %}
+        <span aria-hidden="true">›</span> {{ admin_view.name }}
+    </nav>
+    {{ super() }}
 {% endblock %}

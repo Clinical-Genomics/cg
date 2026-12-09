@@ -5,6 +5,7 @@ from flask import Flask
 from flask.testing import FlaskClient
 from pytest_mock import MockerFixture
 
+from cg.constants.constants import CaseActions
 from cg.constants.devices import DeviceType, RevioNames
 from cg.server.admin import BaseView
 from cg.server.ext import admin
@@ -15,6 +16,7 @@ from cg.services.run_devices.pacbio.data_transfer_service.dto import (
 )
 from cg.store.models import (
     Case,
+    Customer,
     IlluminaFlowCell,
     IlluminaSequencingRun,
     PacbioSequencingRun,
@@ -28,6 +30,7 @@ from tests.store_helpers import StoreHelpers
 def admin_client(app: Flask, mocker: MockerFixture) -> FlaskClient:
     # Bypass the Google login of the admin views
     mocker.patch.object(BaseView, "is_accessible", return_value=True)
+    mocker.patch("cg.server.admin.is_admin_user", return_value=True)
 
     # The admin views keep the database session from when they were created, use the test session
     for view in admin._views:
@@ -179,3 +182,110 @@ def test_export_illumina_sample_metrics_flow_cell_only_shown_through_formatter(
     # THEN the flow cell internal id is exported as plain text in the first column
     exported_row: str = response.get_data(as_text=True).splitlines()[1]
     assert exported_row.startswith("HVKJCDRXX,")
+
+
+def test_search_redirects_to_the_case_with_the_id(admin_client: FlaskClient, helpers: StoreHelpers):
+    # GIVEN a case in the database
+    helpers.add_case(store=store, internal_id="searchedcase", name="searched")
+
+    # WHEN searching for its internal id
+    response = admin_client.get("/admin/search/", query_string={"q": "searchedcase"})
+
+    # THEN the user is sent to the case list showing that case
+    assert response.status_code == HTTPStatus.FOUND
+    assert response.headers["Location"] == "/admin/case/?search=searchedcase"
+
+
+def test_search_redirects_to_the_order_with_the_ticket_id(
+    admin_client: FlaskClient, helpers: StoreHelpers, customer: Customer
+):
+    # GIVEN an order with a ticket
+    order = helpers.add_order(store=store, customer_id=customer.id, ticket_id=123456)
+
+    # WHEN searching for the ticket id
+    response = admin_client.get("/admin/search/", query_string={"q": "123456"})
+
+    # THEN the user is sent to that order
+    assert response.status_code == HTTPStatus.FOUND
+    assert response.headers["Location"] == f"/admin/order/edit/?id={order.id}"
+
+
+def test_search_without_exact_match_offers_list_searches(admin_client: FlaskClient):
+    # GIVEN no case, sample or order with the searched id
+
+    # WHEN searching
+    response = admin_client.get("/admin/search/", query_string={"q": "unknown"})
+
+    # THEN a page is shown that links to the list searches for the text
+    assert response.status_code == HTTPStatus.OK
+    page: str = response.get_data(as_text=True)
+    assert "/admin/case/?search=unknown" in page
+    assert "/admin/sample/?search=unknown" in page
+    assert "/admin/order/?search=unknown" in page
+
+
+def test_home_links_cases_on_hold_to_the_filtered_case_list(
+    admin_client: FlaskClient, helpers: StoreHelpers
+):
+    # GIVEN a case on hold and a case without action
+    held_case: Case = helpers.add_case(store=store, internal_id="heldcase", name="held")
+    held_case.action = CaseActions.HOLD
+    helpers.add_case(store=store, internal_id="othercase", name="other")
+    store.session.commit()
+
+    # GIVEN a signed in user
+    with admin_client.session_transaction() as session:
+        session["user_email"] = "user@example.com"
+
+    # WHEN opening the home page
+    home_page: str = admin_client.get("/admin/").get_data(as_text=True)
+
+    # THEN it links to the case list filtered on the hold action
+    on_hold_url: str = next(
+        url for url in _get_card_urls(home_page) if url.endswith(f"={CaseActions.HOLD}")
+    )
+    case_list: str = admin_client.get(on_hold_url).get_data(as_text=True)
+
+    # THEN that list shows only the case on hold
+    assert "heldcase" in case_list
+    assert "othercase" not in case_list
+
+
+def _get_card_urls(page: str) -> list[str]:
+    return [
+        part.split('"')[0].replace("&amp;", "&")
+        for part in page.split('class="cg-card" href="')[1:]
+    ]
+
+
+def test_count_uses_the_search_of_the_list(admin_client: FlaskClient, helpers: StoreHelpers):
+    # GIVEN two cases matching a search and one that does not
+    for internal_id in ["matchone", "matchtwo", "other"]:
+        helpers.add_case(store=store, internal_id=internal_id, name=internal_id)
+
+    # WHEN counting the case list with that search
+    response = admin_client.get("/admin/case/count/", query_string={"search": "match"})
+
+    # THEN the count is that of the searched list
+    assert response.status_code == HTTPStatus.OK
+    assert response.get_json() == {"count": 2}
+
+
+def test_count_uses_the_filters_of_the_list(admin_client: FlaskClient, helpers: StoreHelpers):
+    # GIVEN a case on hold and a case without action
+    held_case: Case = helpers.add_case(store=store, internal_id="heldcase", name="held")
+    held_case.action = CaseActions.HOLD
+    helpers.add_case(store=store, internal_id="othercase", name="other")
+    store.session.commit()
+
+    # GIVEN the case list URL filtered on the hold action
+    case_view = next(view for view in admin._views if view.endpoint == "case")
+    with admin_client.application.test_request_context():
+        on_hold_url: str = case_view.get_list_url_for_action(CaseActions.HOLD)
+
+    # WHEN counting that list
+    path, query = on_hold_url.split("?")
+    response = admin_client.get(f"{path}count/?{query}")
+
+    # THEN only the case on hold is counted
+    assert response.get_json() == {"count": 1}
