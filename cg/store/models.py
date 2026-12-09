@@ -1468,7 +1468,7 @@ class UploadKeys(Base):
     )
     is_archived: Mapped[bool]
     scout_key: Mapped[str | None]
-    scout_level: Mapped[ScoutLevel] = mapped_column(
+    scout_level: Mapped[ScoutLevel | None] = mapped_column(
         types.Enum(*(level.value for level in ScoutLevel))
     )
     loqusdb_key: Mapped[str | None]
