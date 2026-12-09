@@ -162,7 +162,7 @@ class UpdateMixin(ReadHandler):
         external_sample.transferred_at = transferred_at
         return external_sample
 
-    # TODO add test
+    # TODO update scout stuff, add test
     def update_upload_keys(
         self, db_upload_keys: UploadKeys, upload_keys_dto: UploadKeysEntry
     ) -> UploadKeys:
@@ -172,6 +172,7 @@ class UpdateMixin(ReadHandler):
         db_upload_keys.chanjo_key = upload_keys_dto.chanjo_key
         return db_upload_keys
 
-    # TODO implement
+    # TODO add test
     def update_archived_upload_keys(self, upload_keys: UploadKeys, archived: bool) -> UploadKeys:
-        pass
+        upload_keys.is_archived = archived
+        return upload_keys

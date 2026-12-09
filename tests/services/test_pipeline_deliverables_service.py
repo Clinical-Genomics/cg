@@ -347,7 +347,7 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
     )
 
     # THEN entries for both pipelines were added to the database
-    status_db.as_mock.add_upload_keys.assert_called_once_with(
+    status_db.as_mock.add_upload_keys.assert_any_call(
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
@@ -357,5 +357,11 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
         workflow=Workflow.TRANA_16S,
     )
     status_db.as_mock.add_upload_keys.assert_any_call(
-        file_type="krona_report", workflow=Workflow.TRANA_ITS, upload_to_customer_inbox=True
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
+            scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
+        ),
+        workflow=Workflow.TRANA_ITS,
     )
