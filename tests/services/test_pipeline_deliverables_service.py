@@ -4,6 +4,7 @@ from unittest.mock import create_autospec
 
 import pytest
 from mock import Mock
+from pydantic import ValidationError
 from pyfakefs.fake_filesystem import FakeFilesystem
 
 from cg.constants.constants import Workflow
@@ -127,7 +128,7 @@ def test_sync_add_new_file_type_with_invalid_rule(
     )
 
     # WHEN calling the sync function
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         sync_pipeline_deliverables_service.sync(config)
 
     # THEN add_upload_keys should not have been called
