@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 LOG = logging.getLogger(__name__)
 
 
+# TODO use these when create case deliverables
 class MandatoryCondition(StrEnum):
     """Conditions under which a deliverable file is mandatory."""
 
