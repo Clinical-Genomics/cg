@@ -36,6 +36,7 @@ class OncoflowSampleSheetCreator(NextflowFastqSampleSheetCreator):
             self._get_paired_fastq_metadata(case_sample.sample)
         )
         for forward_metadata, reverse_metadata in paired_fastq_metadata:
+
             content.append(
                 [
                     case_sample.case.internal_id,
@@ -44,7 +45,7 @@ class OncoflowSampleSheetCreator(NextflowFastqSampleSheetCreator):
                     "tumor" if case_sample.sample.is_tumour else "normal",
                     "dna",
                     "fastq",
-                    f"library_id:{forward_metadata.flow_cell_id};lane:{forward_metadata.lane}",
+                    f"library_id:{case_sample.sample.internal_id};flowcell:{forward_metadata.flow_cell_id};lane:{forward_metadata.lane}",
                     f"{forward_metadata.path};{reverse_metadata.path}",
                 ]
             )

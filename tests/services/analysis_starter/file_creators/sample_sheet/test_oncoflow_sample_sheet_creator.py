@@ -26,7 +26,7 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
         "normal",
         "dna",
         "fastq",
-        "library_id:HCLCGALXX;lane:1",
+        "library_id:norman;flowcell:HCLCGALXX;lane:1",
         "normal_forward_read.fastq.gz;normal_reverse_read.fastq.gz",
     ]
     entry_2: list[str] = [
@@ -36,7 +36,7 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
         "tumor",
         "dna",
         "fastq",
-        "library_id:HCLCGALXX;lane:1",
+        "library_id:truman;flowcell:HCLCGALXX;lane:1",
         "tumour_forward_read.fastq.gz;tumour_reverse_read.fastq.gz",
     ]
     return [
