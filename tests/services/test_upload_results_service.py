@@ -211,7 +211,7 @@ def test_upload_results_analysis(
 def test_upload_results_raw_data_fastq(
     fs: FakeFilesystem, data_delivery_type: DataDelivery
 ) -> None:
-    # TODO: Validate the greenes of this test
+    # TODO: Should we raise and error when DataDelivery is BAM but no bam files were found?
     # GIVEN an analysis ready to be uploaded
     sample_1: Sample = create_autospec(Sample, internal_id="sample_1_internal_id")
     sample_1.name = "sample-1-name"

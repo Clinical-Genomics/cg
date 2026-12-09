@@ -182,6 +182,7 @@ def _link_raw_data_files(
             analysis=analysis, base_delivery_path=base_delivery_path, sample=sample
         )
         sample_delivery_directories.add(sample_delivery_directory)
+        # TODO: implement raising of error if expected files BAM or FASTQ are missing.
         sample_files: list[File] = housekeeper_api.get_files(
             bundle=sample.internal_id, tags=[SequencingFileTag.FASTQ]
         ).all()
