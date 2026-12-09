@@ -161,7 +161,7 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
             is_archived=False,
-            scout_key=None,
+            scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
             loqusdb_key=None,
             chanjo_key=None,
         ),
@@ -208,7 +208,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
             is_archived=False,
-            scout_key=None,
+            scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
             loqusdb_key=None,
             chanjo_key=None,
         ),
@@ -248,9 +248,13 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
 
     # THEN the new entry in the pipeline deliverables file has been added to StatusDB
     status_db.as_mock.add_upload_keys.assert_called_once_with(
-        file_type="krona_report",
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
+            scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
+        ),
         workflow=Workflow.TRANA_16S,
-        upload_to_customer_inbox=True,
     )
 
     # THEN the existing entry was archived
@@ -306,7 +310,7 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
             is_archived=False,
-            scout_key=None,
+            scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
             loqusdb_key=None,
             chanjo_key=None,
         ),
@@ -343,8 +347,14 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
     )
 
     # THEN entries for both pipelines were added to the database
-    status_db.as_mock.add_upload_keys.assert_any_call(
-        file_type="krona_report", workflow=Workflow.TRANA_16S, upload_to_customer_inbox=True
+    status_db.as_mock.add_upload_keys.assert_called_once_with(
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
+            scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
+        ),
+        workflow=Workflow.TRANA_16S,
     )
     status_db.as_mock.add_upload_keys.assert_any_call(
         file_type="krona_report", workflow=Workflow.TRANA_ITS, upload_to_customer_inbox=True

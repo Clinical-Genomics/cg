@@ -31,7 +31,7 @@ class UploadKeysEntry(BaseModel):
 
     file_type: str
     upload_to_customer_inbox: bool
-    mandatory: list[MandatoryCondition]
+    mandatory: list[MandatoryCondition]  # TODO Add validation for empty list fail
     is_archived: bool = False
     scout: ScoutKey | None = None
     loqusdb_key: str | None = None
