@@ -14,6 +14,16 @@ class MandatoryCondition(StrEnum):
     NEVER = "NEVER"
 
 
+class ScoutLevel(StrEnum):
+    CASE = "CASE"
+    SAMPLE = "SAMPLE"
+
+
+class ScoutKey(BaseModel):
+    key: str
+    level: ScoutLevel
+
+
 class UploadKeysEntry(BaseModel):
     """A single item in an upload keys YAML file, mapping to a row in the UploadKeys table."""
 
@@ -23,7 +33,7 @@ class UploadKeysEntry(BaseModel):
     upload_to_customer_inbox: bool
     mandatory: list[MandatoryCondition]
     is_archived: bool = False
-    scout_key: str | None = None
+    scout: ScoutKey | None = None
     loqusdb_key: str | None = None
     chanjo_key: str | None = None
 

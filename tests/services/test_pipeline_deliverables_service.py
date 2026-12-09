@@ -12,6 +12,8 @@ from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
 from cg.services.sync_pipeline_deliverables_service.models import (
     MandatoryCondition,
+    ScoutKey,
+    ScoutLevel,
     UploadKeysEntry,
 )
 from cg.store.models import UploadKeys
@@ -74,9 +76,13 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
 
     # THEN the new file types have been added to StatusDB
     status_db.as_mock.add_upload_keys.assert_called_once_with(
-        file_type="krona_report",
+        upload_keys_dto=UploadKeysEntry(
+            file_type="krona_report",
+            upload_to_customer_inbox=True,
+            mandatory=[MandatoryCondition.NEVER],
+            scout=ScoutKey(key="multiqc", level=ScoutLevel.CASE),
+        ),
         workflow=Workflow.TRANA_16S,
-        upload_to_customer_inbox=True,
     )
 
 

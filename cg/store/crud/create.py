@@ -22,6 +22,7 @@ from cg.services.run_devices.pacbio.data_transfer_service.dto import (
     PacBioSMRTCellDTO,
     PacBioSMRTCellMetricsDTO,
 )
+from cg.services.sync_pipeline_deliverables_service.models import UploadKeysEntry
 from cg.store.crud.read import ReadHandler
 from cg.store.database import get_session
 from cg.store.exc import EntryAlreadyExistsError, EntryNotFoundError
@@ -608,13 +609,11 @@ class CreateMixin(ReadHandler):
         self.add_item_to_store(external_sample)
         return external_sample
 
-    def add_upload_keys(
-        self, file_type: str, workflow: Workflow, upload_to_customer_inbox: bool
-    ) -> UploadKeys:
+    def add_upload_keys(self, workflow: Workflow, upload_keys_dto: UploadKeysEntry) -> UploadKeys:
         upload_keys = UploadKeys(
-            file_type=file_type,
+            file_type=upload_keys_dto.file_type,
             workflow=workflow,
-            upload_to_customer_inbox=upload_to_customer_inbox,
+            upload_to_customer_inbox=upload_keys_dto.upload_to_customer_inbox,
         )
 
         self.add_item_to_store(item=upload_keys)
