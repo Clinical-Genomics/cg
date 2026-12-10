@@ -28,6 +28,9 @@ def pipeline_deliverables_content() -> str:
       paths:
         - PATHTOCASE/output1/CASEID.json
         - PATHTOCASE/output2/CASEID.json
+      scout:
+        key: mandatory_file_section
+        level: CASE
     """)
 
 

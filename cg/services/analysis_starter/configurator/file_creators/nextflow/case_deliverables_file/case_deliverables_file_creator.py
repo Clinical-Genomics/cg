@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 
 from typing_extensions import Any
@@ -92,14 +93,17 @@ class CaseDeliverablesFileCreator:
         return string
 
     def _apply_mandatoriness_rules(self, content: list[dict]) -> list[dict]:
+        updated_list = []
         for entry in content:
             rule_results: list[bool] = []
+            new_entry = deepcopy(entry)
             for rule in entry["mandatory"]:
                 match rule:
                     case MandatoryCondition.NEVER:
                         rule_results.append(never_mandatory(entry=entry, status_db=self.status_db))
                     case MandatoryCondition.ALWAYS:
                         rule_results.append(always_mandatory(entry=entry, status_db=self.status_db))
-            entry["mandatory"] = all(rule_results)
+            new_entry["mandatory"] = all(rule_results)
+            updated_list.append(new_entry)
 
-        return content
+        return updated_list
