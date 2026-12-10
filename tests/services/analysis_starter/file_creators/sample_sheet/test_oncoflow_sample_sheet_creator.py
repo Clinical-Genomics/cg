@@ -26,7 +26,7 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
         "normal",
         "dna",
         "fastq",
-        "library_id:HCLCGALXX;lane:1",
+        "library_id:norman;flowcell:HCLCGALXX;lane:1",
         "normal_forward_read.fastq.gz;normal_reverse_read.fastq.gz",
     ]
     entry_2: list[str] = [
@@ -36,7 +36,7 @@ def oncoflow_sample_sheet_expected_content() -> list[list[str]]:
         "tumor",
         "dna",
         "fastq",
-        "library_id:HCLCGALXX;lane:1",
+        "library_id:truman;flowcell:HCLCGALXX;lane:1",
         "tumour_forward_read.fastq.gz;tumour_reverse_read.fastq.gz",
     ]
     return [
@@ -64,10 +64,8 @@ def test_create_success(
     status_db: Store = create_autospec(Store)
 
     # GIVEN a tumour-normal case
-    tumour_sample: Sample = create_autospec(Sample, is_tumour=True)
-    tumour_sample.name = "truman"
-    normal_sample: Sample = create_autospec(Sample, is_tumour=False)
-    normal_sample.name = "norman"
+    tumour_sample: Sample = create_autospec(Sample, internal_id="truman", is_tumour=True)
+    normal_sample: Sample = create_autospec(Sample, internal_id="norman", is_tumour=False)
     case_sample_tumour: CaseSample = create_autospec(CaseSample, sample=tumour_sample)
     case_sample_normal: CaseSample = create_autospec(CaseSample, sample=normal_sample)
     case: Case = create_autospec(
