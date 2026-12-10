@@ -6,7 +6,6 @@ from typing_extensions import Any
 from cg.io.yaml import read_yaml, write_yaml
 from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file.mandatoriness_rules import (
-    RULES,
     always_mandatory,
     never_mandatory,
 )
@@ -96,17 +95,14 @@ class CaseDeliverablesFileCreator:
     def _apply_mandatoriness_rules(self, content: list[dict]) -> list[dict]:
         updated_list = []
         for entry in content:
-            # rule_results: list[bool] = []
-            rule_results: list[bool] = [
-                RULES[rule](entry, self.status_db) for rule in entry["mandatory"]
-            ]
+            rule_results: list[bool] = []
             new_entry = deepcopy(entry)
-            # for rule in entry["mandatory"]:
-            #     match rule:
-            #         case MandatoryCondition.NEVER:
-            #             rule_results.append(never_mandatory(entry=entry, status_db=self.status_db))
-            #         case MandatoryCondition.ALWAYS:
-            #             rule_results.append(always_mandatory(entry=entry, status_db=self.status_db))
+            for rule in entry["mandatory"]:
+                match rule:
+                    case MandatoryCondition.NEVER:
+                        rule_results.append(never_mandatory(entry=entry, status_db=self.status_db))
+                    case MandatoryCondition.ALWAYS:
+                        rule_results.append(always_mandatory(entry=entry, status_db=self.status_db))
             new_entry["mandatory"] = all(rule_results)
             updated_list.append(new_entry)
 
