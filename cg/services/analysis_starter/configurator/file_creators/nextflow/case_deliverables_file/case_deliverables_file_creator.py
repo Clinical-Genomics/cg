@@ -4,6 +4,10 @@ from typing_extensions import Any
 
 from cg.io.yaml import read_yaml, write_yaml
 from cg.models.deliverables_mandatory_conditions import MandatoryCondition
+from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file.mandatoriness_rules import (
+    always_mandatory,
+    never_mandatory,
+)
 from cg.store.models import Case, Sample
 from cg.store.store import Store
 
@@ -45,7 +49,7 @@ class CaseDeliverablesFileCreator:
                 content.append(
                     self._transform_dict(old_dict=file_type_dict, replacements=case_replacements)
                 )
-        new_content: list[dict] = self._apply_rules(content=content, template=template)
+        new_content: list[dict] = self._apply_mandatoriness_rules(content)
         write_yaml(content=new_content, file_path=file_path)
 
     def _create_transformed_sample_dicts(
@@ -87,23 +91,15 @@ class CaseDeliverablesFileCreator:
             string = string.replace(placeholder, value)
         return string
 
-    def _apply_rules(self, content: list[dict], template: list[dict]) -> list[dict]:
+    def _apply_mandatoriness_rules(self, content: list[dict]) -> list[dict]:
         for entry in content:
             rule_results: list[bool] = []
             for rule in entry["mandatory"]:
                 match rule:
                     case MandatoryCondition.NEVER:
-                        rule_results.append(_never(entry=entry, status_db=self.status_db))
+                        rule_results.append(never_mandatory(entry=entry, status_db=self.status_db))
                     case MandatoryCondition.ALWAYS:
-                        rule_results.append(_always(entry=entry, status_db=self.status_db))
+                        rule_results.append(always_mandatory(entry=entry, status_db=self.status_db))
             entry["mandatory"] = all(rule_results)
 
         return content
-
-
-def _never(entry: dict, status_db: Store) -> bool:
-    return False
-
-
-def _always(entry: dict, status_db: Store) -> bool:
-    return True

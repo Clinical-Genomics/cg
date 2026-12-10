@@ -5,7 +5,7 @@ import pytest
 from mock import Mock, create_autospec
 from pyfakefs.fake_filesystem import FakeFilesystem
 
-from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file_creator import (
+from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file.case_deliverables_file_creator import (
     CaseDeliverablesFileCreator,
 )
 from cg.store.models import Case, Sample
