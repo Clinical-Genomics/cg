@@ -26,6 +26,7 @@ from cg.store.models import (
     PacbioSequencingRun,
     Pool,
     Sample,
+    UploadKeys,
     User,
 )
 from cg.store.store import Store
@@ -268,6 +269,15 @@ def test_add_upload_keys(store: Store):
     )
 
     # WHEN adding the upload key to the database
-    store.add_upload_keys(workflow=Workflow.TRANA_16S, upload_keys_dto=upload_keys_dto)
+    added_key: UploadKeys = store.add_upload_keys(
+        workflow=Workflow.TRANA_16S, upload_keys_dto=upload_keys_dto
+    )
 
-    assert False
+    # THEN the upload keys should be stored in the database
+    assert added_key.file_type == upload_keys_dto.file_type
+    assert added_key.workflow == Workflow.TRANA_16S
+    assert added_key.scout_key == upload_keys_dto.scout.key  # type: ignore
+    assert added_key.scout_level == upload_keys_dto.scout.level  # type: ignore
+    assert added_key.chanjo_key == upload_keys_dto.chanjo_key
+    assert added_key.loqusdb_key == upload_keys_dto.loqusdb_key
+    assert added_key.upload_to_customer_inbox == upload_keys_dto.upload_to_customer_inbox
