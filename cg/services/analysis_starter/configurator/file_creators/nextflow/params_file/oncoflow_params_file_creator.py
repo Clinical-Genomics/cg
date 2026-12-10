@@ -16,10 +16,8 @@ from cg.store.store import Store
 class OncoflowParameters(BaseModel):
     case_id: str
     oncoanalyser_config: Path
-    oncoanalyser_nextflow_opts: str
     oncoanalyser_samplesheet: Path
     oncorefiner_config: Path
-    oncorefiner_nextflow_opts: str
     outdir: Path
     sample_id_normal: str | None = None
     sample_id_tumor: str
@@ -60,20 +58,10 @@ class OncoflowParamsFileCreator(ParamsFileCreator):
         return OncoflowParameters(
             case_id=case_id,
             oncoanalyser_config=case.get_nextflow_config_file_path(self.root),
-            oncoanalyser_nextflow_opts=self._get_oncoanalyser_nextflow_opts(case_id),
             oncoanalyser_samplesheet=sample_sheet_path,
             oncorefiner_config=case.get_nextflow_config_file_path(self.root),
-            oncorefiner_nextflow_opts=self._get_oncorefiner_nextflow_opts(case_id),
             outdir=case.get_nextflow_analysis_directory(self.root),
             sample_id_normal=sample_id_normal[0] if sample_id_normal else None,
             sample_id_tumor=sample_id_tumor[0],
             sex=case.samples[0].sex,
         )
-
-    @staticmethod
-    def _get_oncoanalyser_nextflow_opts(case_id: str) -> str:
-        return f'"-resume -revision 3.0.0-with-linx-cobalt-amber-stub-fix  -profile singularity -with-tower https://cg-tower-stage.scilifelab.se/api -name {case_id}_oncoanalyser " Semi Fixed'
-
-    @staticmethod
-    def _get_oncorefiner_nextflow_opts(case_id: str) -> str:
-        return f'"-resume -revision d876cc0b576892210bc52c1486c3eec3d3aaa1de -profile singularity -with-tower https://cg-tower-stage.scilifelab.se/api -name {case_id}_oncorefiner " Semi Fixed'
