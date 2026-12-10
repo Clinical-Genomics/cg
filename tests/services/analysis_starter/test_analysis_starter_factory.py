@@ -15,6 +15,7 @@ from cg.models.cg_config import (
     IlluminaConfig,
     MipConfig,
     NalloConfig,
+    OncoflowConfig,
     RarediseaseConfig,
     RnafusionConfig,
     RunInstruments,
@@ -145,6 +146,7 @@ def test_analysis_starter_factory_mip_dna():
 @pytest.mark.parametrize(
     "workflow",
     [
+        Workflow.ONCOFLOW,
         Workflow.RAREDISEASE,
         Workflow.RNAFUSION,
         Workflow.TAXPROFILER,
@@ -153,6 +155,7 @@ def test_analysis_starter_factory_mip_dna():
 )
 def test_get_analysis_starter_for_workflow_nextflow_fastq(
     nextflow_root: str,
+    oncoflow_config_object: OncoflowConfig,
     raredisease_config_object: RarediseaseConfig,
     rnafusion_config_object: RnafusionConfig,
     seqera_platform_config: SeqeraPlatformConfig,
@@ -176,6 +179,7 @@ def test_get_analysis_starter_for_workflow_nextflow_fastq(
         data_flow=Mock(),
         encryption=create_autospec(Encryption, binary_path="encryption.bin"),
         pdc=create_autospec(CommonAppConfig, binary_path="pdc.bin"),
+        oncoflow=oncoflow_config_object,
         raredisease=raredisease_config_object,
         rnafusion=rnafusion_config_object,
         run_instruments=create_autospec(
@@ -189,6 +193,7 @@ def test_get_analysis_starter_for_workflow_nextflow_fastq(
     # GIVEN
 
     configs = {
+        Workflow.ONCOFLOW: oncoflow_config_object,
         Workflow.RAREDISEASE: raredisease_config_object,
         Workflow.RNAFUSION: rnafusion_config_object,
         Workflow.TAXPROFILER: taxprofiler_config_object,

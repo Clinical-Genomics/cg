@@ -597,6 +597,12 @@ class Case(Base, PriorityMixin):
     def get_nextflow_deliverables_file(self, root_directory: Path) -> Path:
         return Path(root_directory, self.internal_id, f"{self.internal_id}_deliverables.yaml")
 
+    def get_nextflow_analysis_directory(self, root_directory: str | Path) -> Path:
+        return Path(root_directory, self.internal_id)
+
+    def get_nextflow_config_file_path(self, root_directory: str | Path) -> Path:
+        return Path(root_directory, self.internal_id, f"{self.internal_id}_nextflow_config.json")
+
     def are_all_samples_control(self) -> bool:
         """Return True if all case samples are controls."""
         return all(
@@ -836,7 +842,7 @@ class Sample(Base, PriorityMixin):
     last_sequenced_at: Mapped[datetime | None]
     received_at: Mapped[datetime | None]
     reference_genome: Mapped[Str255 | None]
-    sex: Mapped[str] = mapped_column(types.Enum(*(option.value for option in SexOptions)))
+    sex: Mapped[SexOptions] = mapped_column(types.Enum(*(option.value for option in SexOptions)))
     subject_id: Mapped[Str128 | None]
 
     links: Mapped[list[CaseSample]] = orm.relationship(

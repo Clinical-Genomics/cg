@@ -9,6 +9,7 @@ from cg.services.analysis_starter.configurator.file_creators.gene_panel import G
 from cg.services.analysis_starter.configurator.file_creators.managed_variants import (
     ManagedVariantsFileCreator,
 )
+from cg.store.models import Case
 
 
 class RarediseaseExtension(PipelineExtension):
@@ -22,17 +23,19 @@ class RarediseaseExtension(PipelineExtension):
     ):
         self.gene_panel_file_creator = gene_panel_file_creator
         self.managed_variants_file_creator = managed_variants_file_creator
+        self.raredisease_root_directory = raredisease_config.root
         self.source_snv_rank_model_path = Path(raredisease_config.rank_model_snv)
         self.source_sv_rank_model_path = Path(raredisease_config.rank_model_sv)
         self.source_variant_catalog: Path = raredisease_config.variant_catalog
 
-    def configure(self, case_id: str, case_run_directory: Path) -> None:
+    def configure(self, case: Case) -> None:
         """Create or copy to the case directory exclusive files required for running raredisease."""
+        case_run_directory = case.get_nextflow_analysis_directory(self.raredisease_root_directory)
         self.gene_panel_file_creator.create(
-            case_id=case_id, file_path=_get_gene_panel_file_path(case_run_directory)
+            case_id=case.internal_id, file_path=_get_gene_panel_file_path(case_run_directory)
         )
         self.managed_variants_file_creator.create(
-            case_id=case_id, file_path=_get_managed_variants(case_run_directory)
+            case_id=case.internal_id, file_path=_get_managed_variants(case_run_directory)
         )
         self._copy_file_to_case_directory(
             source_file_path=self.source_snv_rank_model_path, case_run_directory=case_run_directory

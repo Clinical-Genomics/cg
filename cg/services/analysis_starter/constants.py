@@ -5,6 +5,7 @@ IMPLEMENTED_WORKFLOWS_WITH_COMPRESSION = [
     Workflow.BALSAMIC_UMI,
     Workflow.MICROSALT,
     Workflow.MIP_DNA,
+    Workflow.ONCOFLOW,
     Workflow.RAREDISEASE,
     Workflow.RNAFUSION,
     Workflow.TAXPROFILER,
