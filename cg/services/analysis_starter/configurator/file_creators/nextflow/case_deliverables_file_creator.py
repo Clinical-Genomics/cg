@@ -93,17 +93,17 @@ class CaseDeliverablesFileCreator:
             for rule in entry["mandatory"]:
                 match rule:
                     case MandatoryCondition.NEVER:
-                        rule_results.append(_never())
+                        rule_results.append(_never(entry=entry, status_db=self.status_db))
                     case MandatoryCondition.ALWAYS:
-                        rule_results.append(_always())
+                        rule_results.append(_always(entry=entry, status_db=self.status_db))
             entry["mandatory"] = all(rule_results)
 
         return content
 
 
-def _never() -> bool:
+def _never(entry: dict, status_db: Store) -> bool:
     return False
 
 
-def _always() -> bool:
+def _always(entry: dict, status_db: Store) -> bool:
     return True
