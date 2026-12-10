@@ -89,12 +89,14 @@ class CaseDeliverablesFileCreator:
 
     def _apply_rules(self, content: list[dict], template: list[dict]) -> list[dict]:
         for entry in content:
+            rule_results: list[bool] = []
             for rule in entry["mandatory"]:
                 match rule:
                     case MandatoryCondition.NEVER:
-                        entry["mandatory"] = _never()
+                        rule_results.append(_never())
                     case MandatoryCondition.ALWAYS:
-                        entry["mandatory"] = _always()
+                        rule_results.append(_always())
+            entry["mandatory"] = all(rule_results)
 
         return content
 
