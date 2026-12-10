@@ -25,6 +25,7 @@ from cg.cli.receive_event import receive_event
 from cg.cli.sequencing_qc.sequencing_qc import sequencing_qc
 from cg.cli.set.base import set_cmd
 from cg.cli.store.base import store as store_cmd
+from cg.cli.sync_pipeline_deliverables import sync_pipeline_deliverables
 from cg.cli.transfer import transfer_group
 from cg.cli.upload.base import upload
 from cg.cli.utils import CLICK_CONTEXT_SETTINGS, LOG_LEVELS
@@ -132,3 +133,4 @@ base.add_command(downsample)
 base.add_command(post_processing)
 base.add_command(sequencing_qc)
 base.add_command(receive_event)
+base.add_command(sync_pipeline_deliverables)

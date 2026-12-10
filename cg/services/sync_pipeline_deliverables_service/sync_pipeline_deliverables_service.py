@@ -16,11 +16,11 @@ PIPELINES_TO_SYNC = [Workflow.TRANA_16S, Workflow.TRANA_ITS]
 
 
 def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC):
+    status_db: Store = config.status_db
     for workflow in pipelines_to_sync:
         pipeline_config = config.get_pipeline_config(workflow)
         pipeline_deliverables_path: Path = pipeline_config.pipeline_deliverables  # type: ignore will always be a nextflow config
         file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
-        status_db: Store = config.status_db
         _archive_upload_keys(
             file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
         )
@@ -35,9 +35,16 @@ def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store, wo
     for db_upload_key in db_upload_keys:
         db_file_type = db_upload_key.file_type
         if db_file_type not in deliverables_file_types:
-            status_db.update_archived_upload_keys(upload_keys=db_upload_key, archived=True)
+            updated_upload_key: UploadKeys = status_db.update_archived_upload_keys(
+                upload_keys=db_upload_key, archived=True
+            )
         elif db_upload_key.is_archived:
-            status_db.update_archived_upload_keys(upload_keys=db_upload_key, archived=False)
+            updated_upload_key: UploadKeys = status_db.update_archived_upload_keys(
+                upload_keys=db_upload_key, archived=False
+            )
+        else:
+            return
+        status_db.add_item_to_store(updated_upload_key)
 
 
 def _add_or_update_upload_keys(
@@ -47,7 +54,12 @@ def _add_or_update_upload_keys(
         if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
             file_type=entry.file_type, workflow=workflow
         ):
-            status_db.update_upload_keys(db_upload_keys=db_upload_keys, upload_keys_dto=entry)
+            new_upload_key: UploadKeys = status_db.update_upload_keys(
+                db_upload_keys=db_upload_keys, upload_keys_dto=entry
+            )
 
         else:
-            status_db.add_upload_keys(workflow=workflow, upload_keys_dto=entry)
+            new_upload_key: UploadKeys = status_db.add_upload_keys(
+                workflow=workflow, upload_keys_dto=entry
+            )
+        status_db.add_item_to_store(new_upload_key)

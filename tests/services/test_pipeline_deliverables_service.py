@@ -85,6 +85,7 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
         ),
         workflow=Workflow.TRANA_16S,
     )
+    # TODO see if we will assert adding to the session
 
 
 def test_sync_add_new_file_type_with_invalid_rule(
