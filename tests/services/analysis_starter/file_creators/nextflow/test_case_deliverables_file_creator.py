@@ -17,12 +17,14 @@ def pipeline_deliverables_content() -> str:
     return dedent("""
     - file_type: non-mandatory-sample-type
       id: SAMPLEID
-      mandatory: false
+      mandatory:
+      - NEVER
       paths:
         - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
     - file_type: mandatory-case-multipath-type
       id: CASEID
-      mandatory: true
+      mandatory:
+      - ALWAYS
       paths:
         - PATHTOCASE/output1/CASEID.json
         - PATHTOCASE/output2/CASEID.json

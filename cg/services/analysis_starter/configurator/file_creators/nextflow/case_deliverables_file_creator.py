@@ -3,6 +3,7 @@ from pathlib import Path
 from typing_extensions import Any
 
 from cg.io.yaml import read_yaml, write_yaml
+from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 from cg.store.models import Case, Sample
 from cg.store.store import Store
 
@@ -44,7 +45,8 @@ class CaseDeliverablesFileCreator:
                 content.append(
                     self._transform_dict(old_dict=file_type_dict, replacements=case_replacements)
                 )
-        write_yaml(content=content, file_path=file_path)
+        new_content: list[dict] = self._apply_rules(content=content, template=template)
+        write_yaml(content=new_content, file_path=file_path)
 
     def _create_transformed_sample_dicts(
         self, samples: list[Sample], file_type_dict: dict, case_replacements: dict
@@ -84,3 +86,22 @@ class CaseDeliverablesFileCreator:
         for placeholder, value in replacements.items():
             string = string.replace(placeholder, value)
         return string
+
+    def _apply_rules(self, content: list[dict], template: list[dict]) -> list[dict]:
+        for entry in content:
+            for rule in entry["mandatory"]:
+                match rule:
+                    case MandatoryCondition.NEVER:
+                        entry["mandatory"] = _never()
+                    case MandatoryCondition.ALWAYS:
+                        entry["mandatory"] = _always()
+
+        return content
+
+
+def _never() -> bool:
+    return False
+
+
+def _always() -> bool:
+    return True
