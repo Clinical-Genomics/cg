@@ -2,6 +2,7 @@ import logging
 from datetime import datetime
 
 import pytest
+from pytest import param
 from sqlalchemy.exc import MultipleResultsFound
 from sqlalchemy.orm import Query
 
@@ -1420,15 +1421,16 @@ def test_get_upload_keys_empty_store(store: Store):
 @pytest.mark.parametrize(
     "filters, expected_indices",
     [
-        pytest.param({}, [0, 1, 2, 3], id="no_filters"),
-        pytest.param({"file_type": "multiqc"}, [0, 1], id="file_type"),
-        pytest.param({"is_archived": True}, [1, 3], id="archived"),
-        pytest.param({"scout_key": "multiqc"}, [0, 1], id="scout_key"),
-        pytest.param({"scout_level": ScoutLevel.CASE}, [0], id="case_level"),
-        pytest.param({"upload_to_customer_inbox": True}, [0, 3], id="customer_inbox"),
-        pytest.param({"workflow": Workflow.TRANA_16S}, [0, 2, 3], id="workflow"),
-        pytest.param({"file_type": "multiqc", "is_archived": False}, [0], id="no_match"),
-        pytest.param(
+        param({}, [0, 1, 2, 3], id="no_filters"),
+        param({"file_type": "multiqc"}, [0, 1], id="file_type"),
+        param({"is_archived": True}, [1, 3], id="archived"),
+        param({"scout_key": "multiqc"}, [0, 1], id="scout_key"),
+        param({"scout_level": ScoutLevel.CASE}, [0], id="case_level"),
+        param({"upload_to_customer_inbox": True}, [0, 3], id="customer_inbox"),
+        param({"workflow": Workflow.TRANA_16S}, [0, 2, 3], id="workflow"),
+        param({"scout_key": "multiqc", "scout_level": ScoutLevel.CASE}, [0], id="two fields"),
+        param({"file_type": "multiqc", "is_archived": False}, [0], id="no_match"),
+        param(
             {
                 "file_type": "multiqc",
                 "is_archived": False,
