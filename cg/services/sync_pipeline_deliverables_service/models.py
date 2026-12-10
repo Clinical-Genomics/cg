@@ -4,15 +4,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 
+from cg.models.deliverables_mandatory_conditions import MandatoryCondition
+
 LOG = logging.getLogger(__name__)
-
-
-# TODO use these when create case deliverables
-class MandatoryCondition(StrEnum):
-    """Conditions under which a deliverable file is mandatory."""
-
-    ALWAYS = "ALWAYS"
-    NEVER = "NEVER"
 
 
 class ScoutLevel(StrEnum):
