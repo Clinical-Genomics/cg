@@ -33,7 +33,7 @@ def pipeline_deliverables_content() -> str:
       upload_to_customer_inbox: true
       scout:
         key: multiqc
-        level: CASE
+        level: case
     """)
 
 

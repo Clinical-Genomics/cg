@@ -30,7 +30,7 @@ def pipeline_deliverables_content() -> str:
         - PATHTOCASE/output2/CASEID.json
       scout:
         key: mandatory_file_section
-        level: CASE
+        level: case
     """)
 
 
@@ -53,6 +53,9 @@ def expected_case_deliverables_content() -> str:
       paths:
       - path/to/case/output1/case_id.json
       - path/to/case/output2/case_id.json
+      scout:
+        key: mandatory_file_section
+        level: case
     """)
 
 

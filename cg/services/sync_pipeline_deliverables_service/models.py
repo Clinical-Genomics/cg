@@ -10,8 +10,8 @@ LOG = logging.getLogger(__name__)
 
 
 class ScoutLevel(StrEnum):
-    CASE = "CASE"
-    SAMPLE = "SAMPLE"
+    CASE = "case"
+    SAMPLE = "sample"
 
 
 class ScoutKey(BaseModel):
