@@ -23,8 +23,10 @@ def expected_tumor_normal_contents(fs: FakeFilesystem) -> dict:
     return {
         "case_id": "updog",
         "oncoanalyser_config": Path("some", "config", "file", "path"),
+        "oncoanalyser_nextflow_opts": '"-resume -revision 3.0.0-with-linx-cobalt-amber-stub-fix  -profile singularity -with-tower https://cg-tower-stage.scilifelab.se/api -name updog_oncoanalyser " Semi Fixed',
         "oncoanalyser_samplesheet": Path("some", "sample", "sheet", "path"),
         "oncorefiner_config": Path("some", "config", "file", "path"),
+        "oncorefiner_nextflow_opts": '"-resume -revision d876cc0b576892210bc52c1486c3eec3d3aaa1de -profile singularity -with-tower https://cg-tower-stage.scilifelab.se/api -name updog_oncorefiner " Semi Fixed',
         "outdir": Path("path", "to", "analysis", "directory"),
         "sample_id_normal": "norman",
         "sample_id_tumor": "truman",
@@ -38,8 +40,10 @@ def expected_tumor_only_contents(fs: FakeFilesystem) -> dict:
     return {
         "case_id": "updog",
         "oncoanalyser_config": Path("some", "config", "file", "path"),
+        "oncoanalyser_nextflow_opts": '"-resume -revision 3.0.0-with-linx-cobalt-amber-stub-fix  -profile singularity -with-tower https://cg-tower-stage.scilifelab.se/api -name updog_oncoanalyser " Semi Fixed',
         "oncoanalyser_samplesheet": Path("some", "sample", "sheet", "path"),
         "oncorefiner_config": Path("some", "config", "file", "path"),
+        "oncorefiner_nextflow_opts": '"-resume -revision d876cc0b576892210bc52c1486c3eec3d3aaa1de -profile singularity -with-tower https://cg-tower-stage.scilifelab.se/api -name updog_oncorefiner " Semi Fixed',
         "outdir": Path("path", "to", "analysis", "directory"),
         "sample_id_tumor": "truman",
         "sex": SexOptions.FEMALE,
