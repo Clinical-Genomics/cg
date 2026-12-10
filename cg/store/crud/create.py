@@ -609,6 +609,7 @@ class CreateMixin(ReadHandler):
         self.add_item_to_store(external_sample)
         return external_sample
 
+    # TODO save all fields and add tests!
     def add_upload_keys(self, workflow: Workflow, upload_keys_dto: UploadKeysEntry) -> UploadKeys:
         upload_keys = UploadKeys(
             file_type=upload_keys_dto.file_type,
