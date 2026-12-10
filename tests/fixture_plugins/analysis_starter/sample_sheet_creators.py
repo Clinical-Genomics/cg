@@ -3,6 +3,7 @@ from unittest.mock import Mock, create_autospec
 import pytest
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
+from cg.constants.constants import ControlOptions
 from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_sheet.raredisease_sample_sheet_creator import (
     RarediseaseSampleSheetCreator,
 )
@@ -80,10 +81,13 @@ def trana_sample_sheet_creator(
 ) -> TranaSampleSheetCreator:
     store: Store = create_autospec(Store)
     sample: Sample = create_autospec(
-        Sample, internal_id=nextflow_sample_id, is_negative_control=False
+        Sample, internal_id=nextflow_sample_id, is_negative_control=False, control=None
     )
     control_sample: Sample = create_autospec(
-        Sample, internal_id=trana_control_sample_id, is_negative_control=True
+        Sample,
+        internal_id=trana_control_sample_id,
+        is_negative_control=True,
+        control=ControlOptions.NEGATIVE,
     )
     sample.name = nextflow_sample_id
     control_sample.name = "control_sample"

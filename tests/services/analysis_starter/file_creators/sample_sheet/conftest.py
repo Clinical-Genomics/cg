@@ -162,11 +162,17 @@ def tomte_sample_sheet_expected_content(
 def trana_sample_sheet_expected_content(
     fastq_path_1: Path, fastq_path_2: Path, nextflow_sample_id: str
 ) -> list[list[str]]:
-    row1: list[str] = [nextflow_sample_id, fastq_path_1.as_posix(), "", "control_sample"]
-    row2: list[str] = [nextflow_sample_id, fastq_path_2.as_posix(), "", "control_sample"]
-    control_row1: list[str] = ["control_sample", fastq_path_1.as_posix(), "", ""]
-    control_row2: list[str] = ["control_sample", fastq_path_2.as_posix(), "", ""]
-    return [["sample", "fastq_1", "fastq_2", "neg_control"], row1, row2, control_row1, control_row2]
+    row1: list[str] = [nextflow_sample_id, fastq_path_1.as_posix(), "", ""]
+    row2: list[str] = [nextflow_sample_id, fastq_path_2.as_posix(), "", ""]
+    control_row1: list[str] = ["control_sample", fastq_path_1.as_posix(), "", "negative"]
+    control_row2: list[str] = ["control_sample", fastq_path_2.as_posix(), "", "negative"]
+    return [
+        ["sample", "fastq_1", "fastq_2", "control_type"],
+        row1,
+        row2,
+        control_row1,
+        control_row2,
+    ]
 
 
 @pytest.fixture
