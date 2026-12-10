@@ -699,3 +699,28 @@ def test_upload_results_raw_data_and_analysis(
 
     # THEN the upload job was added to the case analysis in Trailblazer
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_any_call(analysis_id=53, slurm_id=93)
+
+
+def test_upload_results_not_implemented_error():
+    # GIVEN an analysis with data delivery type that is not implemented
+    analysis: Analysis = create_autospec(Analysis, data_delivery=DataDelivery.FASTQ_QC)
+
+    # GIVEN an DeliveryRsyncService
+    rsync_service: TypedMock[DeliveryRsyncService] = create_typed_mock(
+        DeliveryRsyncService, log_dir=Path("/path/to/rsync/log/dir")
+    )
+
+    # WHEN uploading the results
+    # THEN a NotImplementedError is raised
+    with pytest.raises(NotImplementedError):
+        upload_results_service.upload_results(
+            analysis=analysis,
+            base_delivery_path=Path("base/delivery/path"),
+            housekeeper_api=create_autospec(HousekeeperAPI),
+            rsync_service=rsync_service.as_type,
+            status_db=create_autospec(Store),
+            trailblazer_api=create_autospec(TrailblazerAPI),
+        )
+
+    # THEN the rsync service should not have been called
+    rsync_service.as_mock.run_rsync_for_analysis.assert_not_called()
