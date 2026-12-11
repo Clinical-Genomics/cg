@@ -205,6 +205,7 @@ def test_upload_results_analysis(
         DataDelivery.FASTQ,
         DataDelivery.BAM,
         DataDelivery.RAW_DATA_SCOUT,
+        DataDelivery.FASTQ_SCOUT,
     ],
 )
 @pytest.mark.freeze_time

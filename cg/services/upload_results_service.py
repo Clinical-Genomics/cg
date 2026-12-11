@@ -55,7 +55,12 @@ def _upload_to_customer_inbox(
         return
     folders_to_deliver = set()
     match analysis.case.data_delivery:
-        case DataDelivery.FASTQ | DataDelivery.BAM | DataDelivery.RAW_DATA_SCOUT:
+        case (
+            DataDelivery.FASTQ
+            | DataDelivery.BAM
+            | DataDelivery.RAW_DATA_SCOUT
+            | DataDelivery.FASTQ_SCOUT
+        ):
             sample_delivery_directories = _link_raw_data_files(
                 analysis=analysis,
                 base_delivery_path=base_delivery_path,
