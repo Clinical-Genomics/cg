@@ -22,7 +22,9 @@ class ScoutKey(BaseModel):
 def _validate_not_empty(mandatory: list[MandatoryCondition]) -> list[MandatoryCondition]:
     """Raise an error if no mandatory conditions are given."""
     if not mandatory:
-        raise ValueError("At least one mandatory condition must be provided")
+        raise ValueError(
+            "At least one mandatory condition must be provided. For not mandatory add NEVER"
+        )
     return mandatory
 
 

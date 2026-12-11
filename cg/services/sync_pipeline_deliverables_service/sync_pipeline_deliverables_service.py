@@ -46,8 +46,7 @@ def _archive_upload_keys(
     db_upload_keys: list[UploadKeys] = status_db.get_upload_keys(workflow=workflow)
     deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
     for db_upload_key in db_upload_keys:
-        db_file_type = db_upload_key.file_type
-        if db_file_type not in deliverables_file_types:
+        if db_upload_key.file_type not in deliverables_file_types:
             status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=True)
         elif db_upload_key.is_archived:
             status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=False)
