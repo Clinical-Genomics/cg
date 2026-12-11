@@ -31,14 +31,17 @@ def upload_results(
     status_db.update_analysis_upload_started_at(
         analysis_id=analysis.id, upload_started_at=datetime.now()
     )
-    _upload_to_customer_inbox(
-        analysis=analysis,
-        base_delivery_path=base_delivery_path,
-        housekeeper_api=housekeeper_api,
-        rsync_service=rsync_service,
-        status_db=status_db,
-        trailblazer_api=trailblazer_api,
-    )
+    # TODO: should this always be called? Match statment?
+
+    if not analysis.data_delivery.excludes_customer_inbox_delivery:
+        _upload_to_customer_inbox(
+            analysis=analysis,
+            base_delivery_path=base_delivery_path,
+            housekeeper_api=housekeeper_api,
+            rsync_service=rsync_service,
+            status_db=status_db,
+            trailblazer_api=trailblazer_api,
+        )
 
 
 def _upload_to_customer_inbox(

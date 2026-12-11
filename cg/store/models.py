@@ -324,6 +324,10 @@ class Analysis(Base):
     order_id: Mapped[int | None] = mapped_column(ForeignKey("order.id"))
     order: Mapped["Order"] = orm.relationship(back_populates="analyses")
 
+    @property
+    def data_delivery(self) -> DataDelivery:
+        return self.case.data_delivery
+
     @hybrid_property
     def case_internal_id(self) -> str:
         return self.case.internal_id
