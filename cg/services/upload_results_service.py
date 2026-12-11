@@ -227,3 +227,8 @@ def _create_sample_delivery_directory(
     sample_delivery_directory.mkdir(parents=True, exist_ok=True)
 
     return sample_delivery_directory
+
+
+def _upload_to_scout(analysis: Analysis):
+    # TODO: Implement
+    pass
