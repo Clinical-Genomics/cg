@@ -1,0 +1,55 @@
+"""Models for parsing upload keys from a YAML file."""
+
+import logging
+from pathlib import Path
+
+from cg.constants.constants import Workflow
+from cg.io.yaml import read_yaml
+from cg.models.cg_config import CGConfig
+from cg.services.sync_pipeline_deliverables_service.models import UploadKeysFile
+from cg.store.models import UploadKeys
+from cg.store.store import Store
+
+LOG = logging.getLogger(__name__)
+
+PIPELINES_TO_SYNC = [Workflow.TRANA_16S, Workflow.TRANA_ITS]
+
+
+def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC):
+    status_db: Store = config.status_db
+    for workflow in pipelines_to_sync:
+        pipeline_config = config.get_pipeline_config(workflow)
+        pipeline_deliverables_path: Path = pipeline_config.pipeline_deliverables  # type: ignore will always be a nextflow config
+        file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
+        _archive_upload_keys(
+            file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
+        )
+        _add_or_update_upload_keys(
+            file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
+        )
+
+
+def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow):
+    db_upload_keys: list[UploadKeys] = status_db.get_upload_keys(workflow=workflow)
+    deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
+    for db_upload_key in db_upload_keys:
+        db_file_type = db_upload_key.file_type
+        if db_file_type not in deliverables_file_types:
+            status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=True)
+        elif db_upload_key.is_archived:
+            status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=False)
+        else:
+            return
+
+
+def _add_or_update_upload_keys(
+    file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow
+):
+    for entry in file_type_entries.root:
+        if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
+            file_type=entry.file_type, workflow=workflow
+        ):
+            status_db.update_upload_keys(upload_keys_id=db_upload_keys.id, upload_keys_dto=entry)
+
+        else:
+            status_db.add_upload_keys(workflow=workflow, upload_keys_dto=entry)

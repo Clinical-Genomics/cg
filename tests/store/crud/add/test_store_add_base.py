@@ -3,11 +3,18 @@ from datetime import datetime as dt
 import pytest
 
 from cg.constants import Priority
+from cg.constants.constants import Workflow
 from cg.constants.devices import RevioNames
 from cg.constants.subject import Sex
 from cg.exc import PacbioSequencingRunAlreadyExistsError
+from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 from cg.services.illumina.data_transfer.models import IlluminaFlowCellDTO
 from cg.services.run_devices.pacbio.data_transfer_service.dto import PacBioSequencingRunDTO
+from cg.services.sync_pipeline_deliverables_service.models import (
+    ScoutKey,
+    ScoutLevel,
+    UploadKeysEntry,
+)
 from cg.store.exc import EntryAlreadyExistsError, EntryNotFoundError
 from cg.store.models import (
     ApplicationVersion,
@@ -19,6 +26,7 @@ from cg.store.models import (
     PacbioSequencingRun,
     Pool,
     Sample,
+    UploadKeys,
     User,
 )
 from cg.store.store import Store
@@ -246,3 +254,30 @@ def test_add_external_sample(store: Store):
 
     # THEN an external sample should have been added to the session
     assert external_sample in store.session
+
+
+def test_add_upload_keys(store: Store):
+    # GIVEN an empty store
+    # GIVEN an UploadKeys dto
+    upload_keys_dto = UploadKeysEntry(
+        file_type="multiqc",
+        upload_to_customer_inbox=True,
+        mandatory=[MandatoryCondition.ALWAYS],
+        scout=ScoutKey(key="multiqc_key", level=ScoutLevel.CASE),
+        loqusdb_key="loqusdb_key",
+        chanjo_key="chanjo_key",
+    )
+
+    # WHEN adding the upload key to the database
+    added_key: UploadKeys = store.add_upload_keys(
+        workflow=Workflow.TRANA_16S, upload_keys_dto=upload_keys_dto
+    )
+
+    # THEN the upload keys should be stored in the database
+    assert added_key.file_type == upload_keys_dto.file_type
+    assert added_key.workflow == Workflow.TRANA_16S
+    assert added_key.scout_key == upload_keys_dto.scout.key  # type: ignore
+    assert added_key.scout_level == upload_keys_dto.scout.level  # type: ignore
+    assert added_key.chanjo_key == upload_keys_dto.chanjo_key
+    assert added_key.loqusdb_key == upload_keys_dto.loqusdb_key
+    assert added_key.upload_to_customer_inbox == upload_keys_dto.upload_to_customer_inbox

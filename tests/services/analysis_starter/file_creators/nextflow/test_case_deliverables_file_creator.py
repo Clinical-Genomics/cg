@@ -5,7 +5,7 @@ import pytest
 from mock import Mock, create_autospec
 from pyfakefs.fake_filesystem import FakeFilesystem
 
-from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file_creator import (
+from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file.case_deliverables_file_creator import (
     CaseDeliverablesFileCreator,
 )
 from cg.store.models import Case, Sample
@@ -17,15 +17,20 @@ def pipeline_deliverables_content() -> str:
     return dedent("""
     - file_type: non-mandatory-sample-type
       id: SAMPLEID
-      mandatory: false
+      mandatory:
+      - NEVER
       paths:
         - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
     - file_type: mandatory-case-multipath-type
       id: CASEID
-      mandatory: true
+      mandatory:
+      - ALWAYS
       paths:
         - PATHTOCASE/output1/CASEID.json
         - PATHTOCASE/output2/CASEID.json
+      scout:
+        key: mandatory_file_section
+        level: case
     """)
 
 
@@ -48,6 +53,9 @@ def expected_case_deliverables_content() -> str:
       paths:
       - path/to/case/output1/case_id.json
       - path/to/case/output2/case_id.json
+      scout:
+        key: mandatory_file_section
+        level: case
     """)
 
 
