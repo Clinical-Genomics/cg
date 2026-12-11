@@ -15,7 +15,18 @@ LOG = logging.getLogger(__name__)
 PIPELINES_TO_SYNC = [Workflow.TRANA_16S, Workflow.TRANA_ITS]
 
 
-def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC):
+def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC) -> None:
+    """Sync the UploadKeys table with the pipeline deliverables files of the given workflows.
+
+    For each workflow, the pipeline deliverables YAML file is parsed and validated. UploadKeys
+    whose file type is no longer in the file are archived, previously archived ones that are
+    back in the file are unarchived, and every entry in the file is added or updated.
+
+    Raises:
+        pydantic.ValidationError:
+            - The mandatory list is empty or contains a value that is not a MandatoryCondition.
+            - The scout field is missing its key or level.
+    """
     status_db: Store = config.status_db
     for workflow in pipelines_to_sync:
         pipeline_config = config.get_pipeline_config(workflow)
@@ -29,7 +40,9 @@ def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC
         )
 
 
-def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow):
+def _archive_upload_keys(
+    file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow
+) -> None:
     db_upload_keys: list[UploadKeys] = status_db.get_upload_keys(workflow=workflow)
     deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
     for db_upload_key in db_upload_keys:
@@ -44,7 +57,7 @@ def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store, wo
 
 def _add_or_update_upload_keys(
     file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow
-):
+) -> None:
     for entry in file_type_entries.root:
         if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
             file_type=entry.file_type, workflow=workflow
