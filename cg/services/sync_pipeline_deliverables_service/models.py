@@ -1,8 +1,8 @@
 import logging
 from enum import StrEnum
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, RootModel, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, RootModel, model_validator
 
 from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 
@@ -19,6 +19,13 @@ class ScoutKey(BaseModel):
     level: ScoutLevel
 
 
+def _validate_not_empty(mandatory: list[MandatoryCondition]) -> list[MandatoryCondition]:
+    """Raise an error if no mandatory conditions are given."""
+    if not mandatory:
+        raise ValueError("At least one mandatory condition must be provided")
+    return mandatory
+
+
 class UploadKeysEntry(BaseModel):
     """A single item in an upload keys YAML file, mapping to a row in the UploadKeys table."""
 
@@ -26,7 +33,7 @@ class UploadKeysEntry(BaseModel):
 
     file_type: str
     upload_to_customer_inbox: bool
-    mandatory: list[MandatoryCondition]  # TODO Add validation for empty list fail
+    mandatory: Annotated[list[MandatoryCondition], AfterValidator(_validate_not_empty)]
     scout: ScoutKey | None = None
     loqusdb_key: str | None = None
     chanjo_key: str | None = None
