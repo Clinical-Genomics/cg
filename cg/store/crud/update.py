@@ -162,6 +162,7 @@ class UpdateMixin(ReadHandler):
         external_sample.transferred_at = transferred_at
         return external_sample
 
+    # TODO make this method receive DB upload keys ID instead of the whole object
     def update_upload_keys(
         self, db_upload_keys: UploadKeys, upload_keys_dto: UploadKeysEntry
     ) -> UploadKeys:
