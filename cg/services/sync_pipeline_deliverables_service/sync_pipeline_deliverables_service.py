@@ -52,7 +52,4 @@ def _add_or_update_upload_keys(
             status_db.update_upload_keys(db_upload_keys=db_upload_keys, upload_keys_dto=entry)
 
         else:
-            new_upload_key: UploadKeys = status_db.add_upload_keys(
-                workflow=workflow, upload_keys_dto=entry
-            )
-            status_db.add_item_to_store(new_upload_key)
+            status_db.add_upload_keys(workflow=workflow, upload_keys_dto=entry)

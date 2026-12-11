@@ -57,15 +57,6 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
     status_db: TypedMock[Store] = create_typed_mock(Store)
     status_db.as_type.get_upload_keys = Mock(return_value=[])
     status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(return_value=None)
-    new_upload_keys = UploadKeys(
-        id=1,
-        file_type="krona_report",
-        workflow=Workflow.TRANA_16S,
-        upload_to_customer_inbox=True,
-        scout_key="multiqc",
-        scout_level=ScoutLevel.CASE,
-    )
-    status_db.as_type.add_upload_keys = Mock(return_value=new_upload_keys)
 
     # GIVEN a CGConfig
     config: CGConfig = create_autospec(
@@ -94,9 +85,6 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
         ),
         workflow=Workflow.TRANA_16S,
     )
-
-    # THEN the upload keys object has been added to the session
-    status_db.as_mock.add_item_to_store.assert_called_once_with(new_upload_keys)
 
 
 def test_sync_add_new_file_type_with_invalid_rule(
