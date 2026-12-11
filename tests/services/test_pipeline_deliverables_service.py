@@ -205,7 +205,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
 
     # THEN the existing entry was updated anyway
     status_db.as_mock.update_upload_keys.assert_called_once_with(
-        db_upload_keys=existing_upload_keys,
+        upload_keys_id=existing_upload_keys.id,
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
@@ -224,6 +224,7 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
     status_db: TypedMock[Store] = create_typed_mock(Store)
     existing_upload_keys: UploadKeys = create_autospec(
         UploadKeys,
+        id=13,
         file_type="multiqc_json",
         workflow=Workflow.TRANA_16S,
         upload_to_customer_inbox=True,
@@ -250,7 +251,7 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
 
     # THEN the existing entry was archived
     status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
-        upload_keys=existing_upload_keys, archived=True
+        upload_keys_id=existing_upload_keys.id, archived=True
     )
 
     # THEN the new entry in the pipeline deliverables file has been added to StatusDB

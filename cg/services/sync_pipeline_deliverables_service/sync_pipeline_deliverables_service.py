@@ -35,9 +35,9 @@ def _archive_upload_keys(file_type_entries: UploadKeysFile, status_db: Store, wo
     for db_upload_key in db_upload_keys:
         db_file_type = db_upload_key.file_type
         if db_file_type not in deliverables_file_types:
-            status_db.update_archived_upload_keys(upload_keys=db_upload_key, archived=True)
+            status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=True)
         elif db_upload_key.is_archived:
-            status_db.update_archived_upload_keys(upload_keys=db_upload_key, archived=False)
+            status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=False)
         else:
             return
 
@@ -49,7 +49,7 @@ def _add_or_update_upload_keys(
         if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
             file_type=entry.file_type, workflow=workflow
         ):
-            status_db.update_upload_keys(db_upload_keys=db_upload_keys, upload_keys_dto=entry)
+            status_db.update_upload_keys(upload_keys_id=db_upload_keys.id, upload_keys_dto=entry)
 
         else:
             status_db.add_upload_keys(workflow=workflow, upload_keys_dto=entry)

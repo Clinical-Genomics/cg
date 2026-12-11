@@ -2211,6 +2211,11 @@ class ReadHandler(BaseHandler):
             query = query.where(UploadKeys.workflow == workflow)
         return list(self.session.scalars(query).all())
 
+    def get_upload_keys_by_id_strict(self, upload_keys_id: int) -> UploadKeys:
+        return self.session.scalars(
+            select(UploadKeys).where(and_(UploadKeys.id == upload_keys_id))
+        ).one()
+
 
 def _paginate(query: Query, page: int, page_size: int) -> tuple[list, int]:
     total: int = query.count()
