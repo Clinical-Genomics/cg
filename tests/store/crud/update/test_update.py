@@ -395,12 +395,12 @@ def test_update_upload_keys(store: Store):
         chanjo_key="old_chanjo",
     )
     store.add_item_to_store(db_upload_keys)
+    store.commit_to_store()
 
     # GIVEN a file deliverables entry DTO that will update the database entry
     upload_keys_dto = UploadKeysEntry(
         file_type="vcf",
         mandatory=[MandatoryCondition.NEVER],
-        is_archived=False,
         upload_to_customer_inbox=True,
         scout=ScoutKey(key="new_scout", level=ScoutLevel.CASE),
         loqusdb_key="new_loqusdb",
@@ -409,14 +409,14 @@ def test_update_upload_keys(store: Store):
 
     # WHEN updating the upload key from the DTO
     updated_upload_keys: UploadKeys = store.update_upload_keys(
-        db_upload_keys=db_upload_keys, upload_keys_dto=upload_keys_dto
+        upload_keys_id=db_upload_keys.id, upload_keys_dto=upload_keys_dto
     )
 
     # THEN the same record is returned with its upload fields updated
     assert updated_upload_keys is db_upload_keys
     assert updated_upload_keys.upload_to_customer_inbox is upload_keys_dto.upload_to_customer_inbox
-    assert updated_upload_keys.scout_key == upload_keys_dto.scout.key
-    assert updated_upload_keys.scout_level == upload_keys_dto.scout.level
+    assert updated_upload_keys.scout_key == upload_keys_dto.scout.key  # type: ignore
+    assert updated_upload_keys.scout_level == upload_keys_dto.scout.level  # type: ignore
     assert updated_upload_keys.loqusdb_key == upload_keys_dto.loqusdb_key
     assert updated_upload_keys.chanjo_key == upload_keys_dto.chanjo_key
 
@@ -435,10 +435,11 @@ def test_update_archived_upload_keys(store: Store):
         upload_to_customer_inbox=True,
     )
     store.add_item_to_store(upload_keys)
+    store.commit_to_store()
 
     # WHEN unarchiving the entry
     updated_upload_keys: UploadKeys = store.update_archived_upload_keys(
-        upload_keys=upload_keys, archived=False
+        upload_keys_id=upload_keys.id, archived=False
     )
 
     # THEN the same record is returned with only its archive status changed

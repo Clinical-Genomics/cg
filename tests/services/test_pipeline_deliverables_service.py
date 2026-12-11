@@ -130,6 +130,7 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
     status_db: TypedMock[Store] = create_typed_mock(Store)
     existing_upload_keys: UploadKeys = create_autospec(
         UploadKeys,
+        id=13,
         file_type="krona_report",
         workflow=Workflow.TRANA_16S,
         upload_to_customer_inbox=False,
@@ -158,7 +159,7 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
 
     # THEN the existing entry was updated
     status_db.as_mock.update_upload_keys.assert_called_once_with(
-        db_upload_keys=existing_upload_keys,
+        upload_keys_id=13,
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
@@ -177,6 +178,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
     status_db: TypedMock[Store] = create_typed_mock(Store)
     existing_upload_keys: UploadKeys = create_autospec(
         UploadKeys,
+        id=13,
         file_type="krona_report",
         workflow=Workflow.TRANA_16S,
         upload_to_customer_inbox=True,
@@ -205,7 +207,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
 
     # THEN the existing entry was updated anyway
     status_db.as_mock.update_upload_keys.assert_called_once_with(
-        upload_keys_id=existing_upload_keys.id,
+        upload_keys_id=13,
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
@@ -273,6 +275,7 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
     status_db: TypedMock[Store] = create_typed_mock(Store)
     archived_upload_keys: UploadKeys = create_autospec(
         UploadKeys,
+        id=13,
         archived=True,
         file_type="krona_report",
         workflow=Workflow.TRANA_16S,
@@ -302,12 +305,12 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
 
     # THEN the existing entry was unarchived
     status_db.as_mock.update_archived_upload_keys.assert_called_once_with(
-        upload_keys=archived_upload_keys, archived=False
+        upload_keys_id=13, archived=False
     )
 
     # THEN the existing entry was updated
     status_db.as_mock.update_upload_keys.assert_called_once_with(
-        db_upload_keys=archived_upload_keys,
+        upload_keys_id=13,
         upload_keys_dto=UploadKeysEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
