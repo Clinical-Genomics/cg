@@ -28,10 +28,12 @@ def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC
             - The scout field is missing its key or level.
     """
     status_db: Store = config.status_db
+    LOG.info(f"Syncing pipeline deliverables files for workflows {pipelines_to_sync}")
     for workflow in pipelines_to_sync:
         pipeline_config = config.get_pipeline_config(workflow)
         pipeline_deliverables_path: Path = pipeline_config.pipeline_deliverables  # type: ignore will always be a nextflow config
         file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
+        LOG.debug(f"Parsed {workflow} pipeline deliverables file successfully")
         _archive_upload_keys(
             file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
         )
@@ -47,8 +49,16 @@ def _archive_upload_keys(
     deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
     for db_upload_key in db_upload_keys:
         if db_upload_key.file_type not in deliverables_file_types:
+            LOG.debug(
+                f"Archiving existing upload keys for file type {db_upload_key.file_type} "
+                f"in workflow {workflow}"
+            )
             status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=True)
         elif db_upload_key.is_archived:
+            LOG.debug(
+                f"Unarchiving existing upload keys for file type {db_upload_key.file_type} "
+                f"in workflow {workflow}"
+            )
             status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=False)
         else:
             return
@@ -61,7 +71,15 @@ def _add_or_update_upload_keys(
         if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
             file_type=entry.file_type, workflow=workflow
         ):
+            LOG.debug(
+                f"Updating existing upload keys for file type {entry.file_type} "
+                f"in workflow {workflow} with {entry}"
+            )
             status_db.update_upload_keys(upload_keys_id=db_upload_keys.id, upload_keys_dto=entry)
 
         else:
+            LOG.debug(
+                f"Adding new upload keys entry {entry} for file type {entry.file_type} "
+                f"in workflow {workflow}"
+            )
             status_db.add_upload_keys(workflow=workflow, upload_keys_dto=entry)
