@@ -31,7 +31,6 @@ def upload_results(
     status_db.update_analysis_upload_started_at(
         analysis_id=analysis.id, upload_started_at=datetime.now()
     )
-    # TODO: should this always be called? Match statment?
 
     if not analysis.data_delivery.excludes_customer_inbox_delivery:
         _upload_to_customer_inbox(
