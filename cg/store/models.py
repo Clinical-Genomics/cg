@@ -1458,7 +1458,6 @@ class OrderTypeApplication(Base):
     )
 
 
-# TODO alembic migration to reflect this structure
 class UploadKeys(Base):
     __tablename__ = "upload_keys"
     id: Mapped[PrimaryKeyInt]
