@@ -28,7 +28,7 @@ from cg.services.analysis_starter.configurator.file_creators.microsalt_config im
 from cg.services.analysis_starter.configurator.file_creators.mip_dna_config import (
     MIPDNAConfigFileCreator,
 )
-from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file_creator import (
+from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file.case_deliverables_file_creator import (
     CaseDeliverablesFileCreator,
 )
 from cg.services.analysis_starter.configurator.file_creators.nextflow.config_file import (
