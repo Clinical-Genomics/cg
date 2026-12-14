@@ -727,14 +727,28 @@ def test_upload_results_not_implemented_error():
     rsync_service.as_mock.run_rsync_for_analysis.assert_not_called()
 
 
-def test_upload_results_scout_upload():
+def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     # GIVEN an analysis tied to a case with Scout delivery
     status_db: TypedMock[Store] = create_typed_mock(Store)
+
+    # GIVEN upload keys
+    status_db.as_type.get_upload_keys = Mock(
+        side_effect=[
+            [
+                create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key"),
+            ],
+            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
+        ]
+    )
+
     analysis: Analysis = create_autospec(
         Analysis,
         data_delivery=DataDelivery.SCOUT,
         workflow=Workflow.ONCOFLOW,
     )
+
+    # GIVEN write yaml spy
+    write_yaml_spy = mocker.spy(upload_results_service, "write_yaml")
 
     # WHEN uploading results
     upload_results_service.upload_results(
@@ -751,4 +765,5 @@ def test_upload_results_scout_upload():
         workflow=analysis.workflow, scout_level=ScoutLevel.CASE
     )
 
-    # THEN Scout should have been called
+    # THEN a Scout upload config should have been created
+    write_yaml_spy.assert_called_once_with("?")

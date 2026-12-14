@@ -12,6 +12,7 @@ from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery, SequencingFileTag, Workflow
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
+from cg.io.yaml import write_yaml
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.store.models import Analysis, Case, Sample, ScoutLevel, UploadKeys
@@ -271,4 +272,4 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
         scout_load_config["samples"].append(sample_file_path_by_scout_key)
     # TODO: Add case info from StatusDB!
 
-    pass
+    write_yaml(content=scout_load_config, file_path=Path("somepath"))
