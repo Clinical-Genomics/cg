@@ -272,4 +272,4 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
         scout_load_config["samples"].append(sample_file_path_by_scout_key)
     # TODO: Add case info from StatusDB!
 
-    write_yaml(content=scout_load_config, file_path=Path("somepath"))
+    write_yaml(content=scout_load_config, file_path=Path("scout_load_config_path"))

@@ -732,7 +732,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     status_db: TypedMock[Store] = create_typed_mock(Store)
 
     # GIVEN upload keys
-    status_db.as_type.get_upload_keys = Mock(
+    status_db.as_type.get_upload_keys_for_scout = Mock(
         side_effect=[
             [
                 create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key"),
@@ -741,11 +741,34 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         ]
     )
 
+    sample_1: Sample = create_autospec(Sample)
+    sample_2: Sample = create_autospec(Sample)
+    case: Case = create_autospec(Case, samples=[sample_1, sample_2])
     analysis: Analysis = create_autospec(
         Analysis,
+        case=case,
         data_delivery=DataDelivery.SCOUT,
         workflow=Workflow.ONCOFLOW,
     )
+
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
+    case_query = create_autospec(Query)
+    case_query.all = Mock(
+        return_value=[create_autospec(File, file_type="case-file-type", full_path="case/path")]
+    )
+    sample_1_query = create_autospec(Query)
+    sample_1_query.all = Mock(
+        return_value=[
+            create_autospec(File, file_type="sample-file-type", full_path="sample_1/path")
+        ]
+    )
+    sample_2_query = create_autospec(Query)
+    sample_2_query.all = Mock(
+        return_value=[
+            create_autospec(File, file_type="sample-file-type", full_path="sample_2/path")
+        ]
+    )
+    housekeeper_api.as_type.files = Mock(side_effect=[case_query, sample_1_query, sample_2_query])
 
     # GIVEN write yaml spy
     write_yaml_spy = mocker.spy(upload_results_service, "write_yaml")
@@ -754,7 +777,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     upload_results_service.upload_results(
         analysis=analysis,
         base_delivery_path=create_autospec(Path),
-        housekeeper_api=create_autospec(HousekeeperAPI),
+        housekeeper_api=housekeeper_api.as_type,
         rsync_service=create_autospec(DeliveryRsyncService),
         status_db=status_db.as_type,
         trailblazer_api=create_autospec(TrailblazerAPI),
