@@ -121,6 +121,7 @@ from cg.store.models import (
     RunDevice,
     Sample,
     SampleRunMetrics,
+    ScoutLevel,
     UploadKeys,
     User,
 )
@@ -2185,6 +2186,23 @@ class ReadHandler(BaseHandler):
                 select(UploadKeys).where(
                     and_(
                         UploadKeys.upload_to_customer_inbox.is_(upload_to_customer_inbox),
+                        UploadKeys.workflow == workflow,
+                        UploadKeys.is_archived.is_(False),
+                    )
+                )
+            ).all()
+        )
+
+    def get_upload_keys_for_scout(
+        self, workflow: Workflow, scout_level: ScoutLevel
+    ) -> list[UploadKeys]:
+        # TODO create test
+        return list(
+            self.session.scalars(
+                select(UploadKeys).where(
+                    and_(
+                        UploadKeys.scout_level.is_(scout_level),
+                        UploadKeys.scout_key.is_not(None),
                         UploadKeys.workflow == workflow,
                         UploadKeys.is_archived.is_(False),
                     )

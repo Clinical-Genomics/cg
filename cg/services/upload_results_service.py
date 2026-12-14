@@ -14,7 +14,7 @@ from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
-from cg.store.models import Analysis, Case, Sample, UploadKeys
+from cg.store.models import Analysis, Case, Sample, ScoutLevel, UploadKeys
 from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
@@ -229,7 +229,14 @@ def _create_sample_delivery_directory(
     return sample_delivery_directory
 
 
-def _upload_to_scout(analysis: Analysis, status_db: Store):
+def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: HousekeeperAPI):
     # TODO: Implement
-    case_keys: list[UploadKeys] = status_db.get_upload_keys()
+    case_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
+        workflow=analysis.workflow, scout_level=ScoutLevel.CASE
+    )
+    sample_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
+        workflow=analysis.workflow, scout_level=ScoutLevel.SAMPLE
+    )
+
+    case_files: list[File] = housekeeper_api.files()
     pass
