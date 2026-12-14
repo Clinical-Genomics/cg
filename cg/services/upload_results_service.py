@@ -234,9 +234,17 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
     case_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
         workflow=analysis.workflow, scout_level=ScoutLevel.CASE
     )
+    case_file_types: dict[str, str] = {
+        case_key.file_type: cast(str, case_key.scout_key) for case_key in case_keys
+    }
+    case_file_path_by_scout_key: dict[str, str] = {
+        case_file_types[file.file_type]: file.full_path
+        for file in housekeeper_api.files(
+            version=analysis.housekeeper_version_id, file_types=list(case_file_types.keys())
+        ).all()
+    }
+
     sample_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
         workflow=analysis.workflow, scout_level=ScoutLevel.SAMPLE
     )
-
-    case_files: list[File] = housekeeper_api.files()
     pass
