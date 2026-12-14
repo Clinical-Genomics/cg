@@ -789,4 +789,44 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     )
 
     # THEN a Scout upload config should have been created
-    write_yaml_spy.assert_called_once_with("?")
+    expected_content: dict = {
+        "analysis_date": "2026-11-01T23:04:56",
+        "family": "<CASE_ID>",
+        "family_name": "<CASE_NAME>",
+        "owner": "<CUSTOMER_ID>",
+        "human_genome_build": "38",
+        "default_gene_panels": [],
+        "rank_score_threshold": -100,
+        "case_key": "case/path",
+        "samples": [
+            {
+                "sample_key": "sample_1/path",
+                "analysis_type": "wgs",
+                "father": "0",
+                "mother": "0",
+                "phenotype": "affected",
+                "sample_id": "<SAMPLE_ID>",
+                "sample_name": "<SAMPLE_NAME>",
+                "sex": "<SAMPLE_SEX>",
+                "subject_id": "<SUBJECT_ID>",
+                "tissue_type": "<TISSUE_TYPE>",
+                "tumor_purity": "<TUMOR_PURITY>",
+            },
+            {
+                "sample_key": "sample_2/path",
+                "analysis_type": "wgs",
+                "father": "0",
+                "mother": "0",
+                "phenotype": "unaffected",
+                "sample_id": "<SAMPLE_ID>",
+                "sample_name": "<SAMPLE_NAME>",
+                "sex": "<SAMPLE_SEX>",
+                "subject_id": "<SUBJECT_ID>",
+                "tissue_type": "<TISSUE_TYPE>",
+                "tumor_purity": "<TUMOR_PURITY>",
+            },
+        ],
+        "synopsis": "<SYNOPSIS>",
+        "track": "cancer",
+    }
+    write_yaml_spy.assert_called_once_with(content=expected_content)
