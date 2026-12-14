@@ -11,9 +11,9 @@ from cg.constants.sequencing import Sequencers
 from cg.services.run_devices.pacbio.data_transfer_service.dto import PacBioSequencingRunDTO
 from cg.services.sync_pipeline_deliverables_service.models import (
     MandatoryCondition,
+    PipelineDeliverablesEntry,
     ScoutKey,
     ScoutLevel,
-    UploadKeysEntry,
 )
 from cg.store.models import (
     Analysis,
@@ -398,7 +398,7 @@ def test_update_upload_keys(store: Store):
     store.commit_to_store()
 
     # GIVEN a file deliverables entry DTO that will update the database entry
-    upload_keys_dto = UploadKeysEntry(
+    pipeline_deliverables_entry = PipelineDeliverablesEntry(
         file_type="vcf",
         mandatory=[MandatoryCondition.NEVER],
         upload_to_customer_inbox=True,
@@ -409,16 +409,19 @@ def test_update_upload_keys(store: Store):
 
     # WHEN updating the upload key from the DTO
     updated_upload_keys: UploadKeys = store.update_upload_keys(
-        upload_keys_id=db_upload_keys.id, upload_keys_dto=upload_keys_dto
+        upload_keys_id=db_upload_keys.id, pipeline_deliverables_entry=pipeline_deliverables_entry
     )
 
     # THEN the same record is returned with its upload fields updated
     assert updated_upload_keys is db_upload_keys
-    assert updated_upload_keys.upload_to_customer_inbox is upload_keys_dto.upload_to_customer_inbox
-    assert updated_upload_keys.scout_key == upload_keys_dto.scout.key  # type: ignore
-    assert updated_upload_keys.scout_level == upload_keys_dto.scout.level  # type: ignore
-    assert updated_upload_keys.loqusdb_key == upload_keys_dto.loqusdb_key
-    assert updated_upload_keys.chanjo_key == upload_keys_dto.chanjo_key
+    assert (
+        updated_upload_keys.upload_to_customer_inbox
+        is pipeline_deliverables_entry.upload_to_customer_inbox
+    )
+    assert updated_upload_keys.scout_key == pipeline_deliverables_entry.scout.key  # type: ignore
+    assert updated_upload_keys.scout_level == pipeline_deliverables_entry.scout.level  # type: ignore
+    assert updated_upload_keys.loqusdb_key == pipeline_deliverables_entry.loqusdb_key
+    assert updated_upload_keys.chanjo_key == pipeline_deliverables_entry.chanjo_key
 
     # THEN the identifying fields and archive status are unchanged
     assert updated_upload_keys.file_type == "multiqc"

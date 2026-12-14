@@ -11,9 +11,9 @@ from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 from cg.services.illumina.data_transfer.models import IlluminaFlowCellDTO
 from cg.services.run_devices.pacbio.data_transfer_service.dto import PacBioSequencingRunDTO
 from cg.services.sync_pipeline_deliverables_service.models import (
+    PipelineDeliverablesEntry,
     ScoutKey,
     ScoutLevel,
-    UploadKeysEntry,
 )
 from cg.store.exc import EntryAlreadyExistsError, EntryNotFoundError
 from cg.store.models import (
@@ -259,7 +259,7 @@ def test_add_external_sample(store: Store):
 def test_add_upload_keys(store: Store):
     # GIVEN an empty store
     # GIVEN an UploadKeys dto
-    upload_keys_dto = UploadKeysEntry(
+    pipeline_deliverables_entry = PipelineDeliverablesEntry(
         file_type="multiqc",
         upload_to_customer_inbox=True,
         mandatory=[MandatoryCondition.ALWAYS],
@@ -270,14 +270,16 @@ def test_add_upload_keys(store: Store):
 
     # WHEN adding the upload key to the database
     added_key: UploadKeys = store.add_upload_keys(
-        workflow=Workflow.TRANA_16S, upload_keys_dto=upload_keys_dto
+        workflow=Workflow.TRANA_16S, pipeline_deliverables_entry=pipeline_deliverables_entry
     )
 
     # THEN the upload keys should be stored in the database
-    assert added_key.file_type == upload_keys_dto.file_type
+    assert added_key.file_type == pipeline_deliverables_entry.file_type
     assert added_key.workflow == Workflow.TRANA_16S
-    assert added_key.scout_key == upload_keys_dto.scout.key  # type: ignore
-    assert added_key.scout_level == upload_keys_dto.scout.level  # type: ignore
-    assert added_key.chanjo_key == upload_keys_dto.chanjo_key
-    assert added_key.loqusdb_key == upload_keys_dto.loqusdb_key
-    assert added_key.upload_to_customer_inbox == upload_keys_dto.upload_to_customer_inbox
+    assert added_key.scout_key == pipeline_deliverables_entry.scout.key  # type: ignore
+    assert added_key.scout_level == pipeline_deliverables_entry.scout.level  # type: ignore
+    assert added_key.chanjo_key == pipeline_deliverables_entry.chanjo_key
+    assert added_key.loqusdb_key == pipeline_deliverables_entry.loqusdb_key
+    assert (
+        added_key.upload_to_customer_inbox == pipeline_deliverables_entry.upload_to_customer_inbox
+    )

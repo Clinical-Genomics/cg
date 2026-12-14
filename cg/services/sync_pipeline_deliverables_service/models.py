@@ -28,7 +28,7 @@ def _validate_not_empty(mandatory: list[MandatoryCondition]) -> list[MandatoryCo
     return mandatory
 
 
-class UploadKeysEntry(BaseModel):
+class PipelineDeliverablesEntry(BaseModel):
     """A single item in an upload keys YAML file, mapping to a row in the UploadKeys table."""
 
     model_config = ConfigDict(extra="ignore")
@@ -54,5 +54,5 @@ class UploadKeysEntry(BaseModel):
         return data
 
 
-class UploadKeysFile(RootModel[list[UploadKeysEntry]]):
+class UploadKeysFile(RootModel[list[PipelineDeliverablesEntry]]):
     """An upload keys YAML file: a list with one item per UploadKeys entry."""

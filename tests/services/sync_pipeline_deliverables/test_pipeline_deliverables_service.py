@@ -12,9 +12,9 @@ from cg.models.cg_config import CGConfig, TranaConfig
 from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 from cg.services.sync_pipeline_deliverables_service import sync_pipeline_deliverables_service
 from cg.services.sync_pipeline_deliverables_service.models import (
+    PipelineDeliverablesEntry,
     ScoutKey,
     ScoutLevel,
-    UploadKeysEntry,
 )
 from cg.store.models import UploadKeys
 from cg.store.store import Store
@@ -77,7 +77,7 @@ def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_conten
 
     # THEN the new file types have been added to StatusDB
     status_db.as_mock.add_upload_keys.assert_called_once_with(
-        upload_keys_dto=UploadKeysEntry(
+        pipeline_deliverables_entry=PipelineDeliverablesEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
@@ -160,7 +160,7 @@ def test_sync_update_existing_file_type(fs: FakeFilesystem, pipeline_deliverable
     # THEN the existing entry was updated
     status_db.as_mock.update_upload_keys.assert_called_once_with(
         upload_keys_id=13,
-        upload_keys_dto=UploadKeysEntry(
+        pipeline_deliverables_entry=PipelineDeliverablesEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
@@ -208,7 +208,7 @@ def test_sync_no_changes(fs: FakeFilesystem, pipeline_deliverables_content: str)
     # THEN the existing entry was updated anyway
     status_db.as_mock.update_upload_keys.assert_called_once_with(
         upload_keys_id=13,
-        upload_keys_dto=UploadKeysEntry(
+        pipeline_deliverables_entry=PipelineDeliverablesEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
@@ -258,7 +258,7 @@ def test_sync_archive_existing_entry(fs: FakeFilesystem, pipeline_deliverables_c
 
     # THEN the new entry in the pipeline deliverables file has been added to StatusDB
     status_db.as_mock.add_upload_keys.assert_called_once_with(
-        upload_keys_dto=UploadKeysEntry(
+        pipeline_deliverables_entry=PipelineDeliverablesEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
@@ -311,7 +311,7 @@ def test_sync_unarchive_existing_entry(fs: FakeFilesystem, pipeline_deliverables
     # THEN the existing entry was updated
     status_db.as_mock.update_upload_keys.assert_called_once_with(
         upload_keys_id=13,
-        upload_keys_dto=UploadKeysEntry(
+        pipeline_deliverables_entry=PipelineDeliverablesEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
@@ -354,7 +354,7 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
 
     # THEN entries for both pipelines were added to the database
     status_db.as_mock.add_upload_keys.assert_any_call(
-        upload_keys_dto=UploadKeysEntry(
+        pipeline_deliverables_entry=PipelineDeliverablesEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],
@@ -363,7 +363,7 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
         workflow=Workflow.TRANA_16S,
     )
     status_db.as_mock.add_upload_keys.assert_any_call(
-        upload_keys_dto=UploadKeysEntry(
+        pipeline_deliverables_entry=PipelineDeliverablesEntry(
             file_type="krona_report",
             upload_to_customer_inbox=True,
             mandatory=[MandatoryCondition.NEVER],

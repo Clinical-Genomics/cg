@@ -75,11 +75,13 @@ def _add_or_update_upload_keys(
                 f"Updating existing upload keys for file type {entry.file_type} "
                 f"in workflow {workflow} with {entry}"
             )
-            status_db.update_upload_keys(upload_keys_id=db_upload_keys.id, upload_keys_dto=entry)
+            status_db.update_upload_keys(
+                upload_keys_id=db_upload_keys.id, pipeline_deliverables_entry=entry
+            )
 
         else:
             LOG.debug(
                 f"Adding new upload keys entry {entry} for file type {entry.file_type} "
                 f"in workflow {workflow}"
             )
-            status_db.add_upload_keys(workflow=workflow, upload_keys_dto=entry)
+            status_db.add_upload_keys(workflow=workflow, pipeline_deliverables_entry=entry)

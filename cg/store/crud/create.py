@@ -22,7 +22,7 @@ from cg.services.run_devices.pacbio.data_transfer_service.dto import (
     PacBioSMRTCellDTO,
     PacBioSMRTCellMetricsDTO,
 )
-from cg.services.sync_pipeline_deliverables_service.models import UploadKeysEntry
+from cg.services.sync_pipeline_deliverables_service.models import PipelineDeliverablesEntry
 from cg.store.crud.read import ReadHandler
 from cg.store.database import get_session
 from cg.store.exc import EntryAlreadyExistsError, EntryNotFoundError
@@ -609,15 +609,17 @@ class CreateMixin(ReadHandler):
         self.add_item_to_store(external_sample)
         return external_sample
 
-    def add_upload_keys(self, workflow: Workflow, upload_keys_dto: UploadKeysEntry) -> UploadKeys:
+    def add_upload_keys(
+        self, workflow: Workflow, pipeline_deliverables_entry: PipelineDeliverablesEntry
+    ) -> UploadKeys:
         upload_keys = UploadKeys(
-            file_type=upload_keys_dto.file_type,
+            file_type=pipeline_deliverables_entry.file_type,
             workflow=workflow,
-            scout_key=upload_keys_dto.scout.key,  # type: ignore
-            scout_level=upload_keys_dto.scout.level,  # type: ignore
-            chanjo_key=upload_keys_dto.chanjo_key,
-            loqusdb_key=upload_keys_dto.loqusdb_key,
-            upload_to_customer_inbox=upload_keys_dto.upload_to_customer_inbox,
+            scout_key=pipeline_deliverables_entry.scout.key,  # type: ignore
+            scout_level=pipeline_deliverables_entry.scout.level,  # type: ignore
+            chanjo_key=pipeline_deliverables_entry.chanjo_key,
+            loqusdb_key=pipeline_deliverables_entry.loqusdb_key,
+            upload_to_customer_inbox=pipeline_deliverables_entry.upload_to_customer_inbox,
         )
 
         self.add_item_to_store(item=upload_keys)
