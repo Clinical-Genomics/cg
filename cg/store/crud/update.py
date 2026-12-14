@@ -7,6 +7,7 @@ from cg.constants.constants import CaseActions, SequencingQCStatus
 from cg.constants.lims import LimsStatus
 from cg.constants.sequencing import Sequencers
 from cg.services.illumina.post_processing.utils import get_q30_threshold
+from cg.services.sync_pipeline_deliverables_service.models import PipelineDeliverablesEntry
 from cg.store.crud.read import ReadHandler
 from cg.store.models import (
     Analysis,
@@ -17,6 +18,7 @@ from cg.store.models import (
     Order,
     PacbioSequencingRun,
     Sample,
+    UploadKeys,
 )
 
 
@@ -159,3 +161,23 @@ class UpdateMixin(ReadHandler):
         )
         external_sample.transferred_at = transferred_at
         return external_sample
+
+    def update_upload_keys(
+        self, upload_keys_id: int, pipeline_deliverables_entry: PipelineDeliverablesEntry
+    ) -> UploadKeys:
+        upload_keys = self.get_upload_keys_by_id_strict(upload_keys_id=upload_keys_id)
+        upload_keys.upload_to_customer_inbox = pipeline_deliverables_entry.upload_to_customer_inbox
+        upload_keys.scout_key = (
+            pipeline_deliverables_entry.scout.key if pipeline_deliverables_entry.scout else None
+        )
+        upload_keys.scout_level = (
+            pipeline_deliverables_entry.scout.level if pipeline_deliverables_entry.scout else None
+        )
+        upload_keys.loqusdb_key = pipeline_deliverables_entry.loqusdb_key
+        upload_keys.chanjo_key = pipeline_deliverables_entry.chanjo_key
+        return upload_keys
+
+    def update_archived_upload_keys(self, upload_keys_id: int, archived: bool) -> UploadKeys:
+        upload_keys = self.get_upload_keys_by_id_strict(upload_keys_id=upload_keys_id)
+        upload_keys.is_archived = archived
+        return upload_keys

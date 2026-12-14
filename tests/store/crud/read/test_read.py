@@ -2,6 +2,7 @@ import logging
 from datetime import datetime
 
 import pytest
+from pytest import param
 from sqlalchemy.exc import MultipleResultsFound
 from sqlalchemy.orm import Query
 
@@ -16,6 +17,7 @@ from cg.exc import (
     ExternalSampleNotFoundError,
 )
 from cg.services.orders.order_service.models import OrderQueryParams
+from cg.services.sync_pipeline_deliverables_service.models import ScoutLevel
 from cg.store.models import (
     Analysis,
     Application,
@@ -1406,53 +1408,186 @@ def test_get_external_sample_strict_external_sample_not_found(store: Store):
         )
 
 
-def test_get_upload_keys_customer_inbox_files(store: Store):
-    # GIVEN upload keys in store
-    upload_keys_to_fetch1 = UploadKeys(
-        file_type="multiqc",
-        upload_to_customer_inbox=True,
-        workflow=Workflow.TRANA_16S,
-        is_archived=False,
-    )
-    upload_keys_to_fetch2 = UploadKeys(
-        file_type="vcf",
-        upload_to_customer_inbox=True,
-        workflow=Workflow.TRANA_16S,
-        is_archived=False,
-    )
-    upload_keys_wrong_workflow = UploadKeys(
-        file_type="multiqc",
-        upload_to_customer_inbox=True,
-        workflow=Workflow.RAREDISEASE,
-        is_archived=False,
-    )
-    upload_keys_no_customer_inbox = UploadKeys(
-        file_type="multiqc_xml",
-        upload_to_customer_inbox=False,
-        workflow=Workflow.TRANA_16S,
-        is_archived=True,
-    )
-    upload_keys_archived = UploadKeys(
-        file_type="multiqc_html",
-        upload_to_customer_inbox=True,
-        workflow=Workflow.TRANA_16S,
-        is_archived=True,
+def test_get_upload_keys_empty_store(store: Store):
+    # GIVEN a store without upload keys
+
+    # WHEN fetching upload keys
+    upload_keys: list[UploadKeys] = store.get_upload_keys()
+
+    # THEN an empty list is returned
+    assert upload_keys == []
+
+
+@pytest.mark.parametrize(
+    "filters, expected_indices",
+    [
+        param({}, [0, 1, 2, 3], id="no_filters"),
+        param({"file_type": "multiqc"}, [0, 1], id="file_type"),
+        param({"is_archived": True}, [1, 3], id="archived"),
+        param({"scout_key": "multiqc"}, [0, 1], id="scout_key"),
+        param({"scout_level": ScoutLevel.CASE}, [0], id="case_level"),
+        param({"upload_to_customer_inbox": True}, [0, 3], id="customer_inbox"),
+        param({"workflow": Workflow.TRANA_16S}, [0, 2, 3], id="workflow"),
+        param({"scout_key": "multiqc", "scout_level": ScoutLevel.CASE}, [0], id="two fields"),
+        param({"file_type": "multiqc", "is_archived": False}, [0], id="no_match"),
+        param(
+            {
+                "file_type": "multiqc",
+                "is_archived": False,
+                "scout_key": "multiqc",
+                "scout_level": ScoutLevel.CASE,
+                "upload_to_customer_inbox": True,
+                "workflow": Workflow.TRANA_16S,
+            },
+            [0],
+            id="all_filters",
+        ),
+    ],
+)
+def test_get_upload_keys_success(store: Store, filters: dict, expected_indices: list[int]):
+    # GIVEN upload keys with different filter values, including missing Scout fields
+    stored_upload_keys = [
+        UploadKeys(
+            file_type="multiqc",
+            workflow=Workflow.TRANA_16S,
+            is_archived=False,
+            scout_key="multiqc",
+            scout_level=ScoutLevel.CASE,
+            upload_to_customer_inbox=True,
+        ),
+        UploadKeys(
+            file_type="multiqc",
+            workflow=Workflow.RAREDISEASE,
+            is_archived=True,
+            scout_key="multiqc",
+            scout_level=ScoutLevel.SAMPLE,
+            upload_to_customer_inbox=False,
+        ),
+        UploadKeys(
+            file_type="vcf",
+            workflow=Workflow.TRANA_16S,
+            is_archived=False,
+            scout_key="vcf",
+            scout_level=ScoutLevel.SAMPLE,
+            upload_to_customer_inbox=False,
+        ),
+        UploadKeys(
+            file_type="bam",
+            workflow=Workflow.TRANA_16S,
+            is_archived=True,
+            scout_key=None,
+            scout_level=None,
+            upload_to_customer_inbox=True,
+        ),
+    ]
+    store.add_multiple_items_to_store(stored_upload_keys)
+
+    # WHEN fetching upload keys using the given filters
+    upload_keys: list[UploadKeys] = store.get_upload_keys(**filters)
+
+    # THEN only the matching upload keys are returned
+    assert len(upload_keys) == len(expected_indices)
+    assert set(upload_keys) == {stored_upload_keys[index] for index in expected_indices}
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        pytest.param({"file_type": ""}, id="empty_file_type"),
+        pytest.param({"scout_key": ""}, id="empty_scout_key"),
+    ],
+)
+def test_get_upload_keys_empty_str_input(store: Store, filters: dict):
+    # GIVEN an upload key with non-empty file type and Scout key
+    store.add_item_to_store(
+        UploadKeys(
+            file_type="multiqc",
+            workflow=Workflow.TRANA_16S,
+            is_archived=False,
+            scout_key="multiqc",
+            scout_level=ScoutLevel.CASE,
+            upload_to_customer_inbox=True,
+        )
     )
 
+    # WHEN fetching upload keys with an empty string filter
+    upload_keys: list[UploadKeys] = store.get_upload_keys(**filters)
+
+    # THEN no upload keys are returned
+    assert upload_keys == []
+
+
+def test_get_upload_keys_by_file_type_and_workflow_success(store: Store):
+    # GIVEN upload keys sharing only the file type or workflow with the matching record
+    expected_upload_key = UploadKeys(
+        file_type="multiqc",
+        workflow=Workflow.TRANA_16S,
+        is_archived=True,
+        upload_to_customer_inbox=False,
+    )
     store.add_multiple_items_to_store(
         [
-            upload_keys_to_fetch1,
-            upload_keys_to_fetch2,
-            upload_keys_wrong_workflow,
-            upload_keys_no_customer_inbox,
-            upload_keys_archived,
+            expected_upload_key,
+            UploadKeys(
+                file_type="multiqc",
+                workflow=Workflow.RAREDISEASE,
+                is_archived=False,
+                upload_to_customer_inbox=True,
+            ),
+            UploadKeys(
+                file_type="vcf",
+                workflow=Workflow.TRANA_16S,
+                is_archived=False,
+                upload_to_customer_inbox=True,
+            ),
         ]
     )
 
-    # WHEN getting the upload keys for customer inbox files
-    upload_keys: list[UploadKeys] = store.get_upload_keys(
-        workflow=Workflow.TRANA_16S, upload_to_customer_inbox=True
+    # WHEN fetching upload keys by file type and workflow
+    upload_key: UploadKeys | None = store.get_upload_keys_by_file_type_and_workflow(
+        file_type="multiqc", workflow=Workflow.TRANA_16S
     )
 
-    # THEN the correct upload keys were returned
-    assert upload_keys == [upload_keys_to_fetch1, upload_keys_to_fetch2]
+    # THEN the matching record is returned regardless of archive and customer inbox flags
+    assert upload_key == expected_upload_key
+
+
+@pytest.mark.parametrize(
+    "file_type, workflow",
+    [
+        pytest.param("vcf", Workflow.TRANA_16S, id="different_file_type"),
+        pytest.param("multiqc", Workflow.RAREDISEASE, id="different_workflow"),
+    ],
+)
+def test_get_upload_keys_by_file_type_and_workflow_no_match(
+    store: Store, file_type: str, workflow: Workflow
+):
+    # GIVEN an upload key in Store
+    store.add_item_to_store(
+        UploadKeys(
+            file_type="multiqc",
+            workflow=Workflow.TRANA_16S,
+            is_archived=False,
+            upload_to_customer_inbox=True,
+        )
+    )
+
+    # WHEN fetching upload keys without a matching file type and workflow
+    upload_key: UploadKeys | None = store.get_upload_keys_by_file_type_and_workflow(
+        file_type=file_type, workflow=workflow
+    )
+
+    # THEN no record is returned
+    assert upload_key is None
+
+
+def test_get_upload_keys_by_file_type_and_workflow_empty_store(store: Store):
+    # GIVEN a store without upload keys
+
+    # WHEN fetching upload keys by file type and workflow
+    upload_key: UploadKeys | None = store.get_upload_keys_by_file_type_and_workflow(
+        file_type="multiqc", workflow=Workflow.TRANA_16S
+    )
+
+    # THEN no record is returned
+    assert upload_key is None

@@ -111,7 +111,9 @@ def _link_analysis_files(
         analysis=analysis, base_delivery_path=base_delivery_path
     )
     upload_keys_list: list[UploadKeys] = status_db.get_upload_keys(
-        workflow=analysis.workflow, upload_to_customer_inbox=True
+        is_archived=False,
+        upload_to_customer_inbox=True,
+        workflow=analysis.workflow,
     )
     if not upload_keys_list:
         LOG.error(
