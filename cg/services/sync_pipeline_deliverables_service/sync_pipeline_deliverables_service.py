@@ -28,7 +28,10 @@ def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC
             - The scout field is missing its key or level.
     """
     status_db: Store = config.status_db
-    LOG.info(f"Syncing pipeline deliverables files for workflows {pipelines_to_sync}")
+    LOG.info(
+        f"Syncing pipeline deliverables files for workflows "
+        f"{[pipeline.value for pipeline in pipelines_to_sync]}"
+    )
     for workflow in pipelines_to_sync:
         pipeline_config = config.get_pipeline_config(workflow)
         pipeline_deliverables_path: Path = pipeline_config.pipeline_deliverables  # type: ignore will always be a nextflow config
