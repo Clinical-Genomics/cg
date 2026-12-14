@@ -44,8 +44,9 @@ class PipelineDeliverablesEntry(BaseModel):
     @classmethod
     def warn_about_extra_fields(cls, data: Any) -> Any:
         """Log a warning for fields that are not part of the model and will be ignored."""
+        recognised_fields: set[str] = {"id", "paths", *cls.model_fields}
         if isinstance(data, dict):
-            extra_fields: list[str] = [key for key in data if key not in cls.model_fields]
+            extra_fields: list[str] = [key for key in data if key not in recognised_fields]
             if extra_fields:
                 LOG.warning(
                     f"Ignoring unexpected fields {', '.join(extra_fields)} "
