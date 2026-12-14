@@ -62,9 +62,6 @@ def _archive_upload_keys(
                 f"in workflow {workflow}"
             )
             status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=False)
-        else:
-            LOG.debug(f"No update to is_archived for entry: {workflow}, {db_upload_key.file_type}")
-            return
 
 
 def _add_or_update_upload_keys(
