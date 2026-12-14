@@ -223,6 +223,17 @@ class DataDelivery(StrEnum):
             DataDelivery.STATINA,
         }
 
+    @property
+    def includes_scout_delivery(self) -> bool:
+        return self in {
+            DataDelivery.ANALYSIS_SCOUT,
+            DataDelivery.FASTQ_SCOUT,
+            DataDelivery.FASTQ_ANALYSIS_SCOUT,
+            DataDelivery.RAW_DATA_ANALYSIS_SCOUT,
+            DataDelivery.RAW_DATA_SCOUT,
+            DataDelivery.SCOUT,
+        }
+
 
 class HastaSlurmPartitions(StrEnum):
     DRAGEN = "dragen"

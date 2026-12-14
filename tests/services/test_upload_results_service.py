@@ -20,7 +20,7 @@ from cg.exc import MissingUploadKeysError
 from cg.services import upload_results_service
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.services.upload_results_service import os as upload_os
-from cg.store.models import Analysis, Case, Customer, Order, Sample, UploadKeys
+from cg.store.models import Analysis, Case, Customer, Order, Sample, ScoutLevel, UploadKeys
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
@@ -725,3 +725,30 @@ def test_upload_results_not_implemented_error():
 
     # THEN the rsync service should not have been called
     rsync_service.as_mock.run_rsync_for_analysis.assert_not_called()
+
+
+def test_upload_results_scout_upload():
+    # GIVEN an analysis tied to a case with Scout delivery
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    analysis: Analysis = create_autospec(
+        Analysis,
+        data_delivery=DataDelivery.SCOUT,
+        workflow=Workflow.ONCOFLOW,
+    )
+
+    # WHEN uploading results
+    upload_results_service.upload_results(
+        analysis=analysis,
+        base_delivery_path=create_autospec(Path),
+        housekeeper_api=create_autospec(HousekeeperAPI),
+        rsync_service=create_autospec(DeliveryRsyncService),
+        status_db=status_db.as_type,
+        trailblazer_api=create_autospec(TrailblazerAPI),
+    )
+
+    # THEN we should have fetched the correct case upload keys
+    status_db.as_mock.get_upload_keys_for_scout.assert_any_call(
+        workflow=analysis.workflow, scout_level=ScoutLevel.CASE
+    )
+
+    # THEN Scout should have been called
