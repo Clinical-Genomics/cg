@@ -2,7 +2,7 @@ import logging
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from housekeeper.store.models import File
 
@@ -234,17 +234,31 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
     case_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
         workflow=analysis.workflow, scout_level=ScoutLevel.CASE
     )
-    case_file_types: dict[str, str] = {
+    case_scout_key_by_file_type: dict[str, str] = {
         case_key.file_type: cast(str, case_key.scout_key) for case_key in case_keys
     }
-    case_file_path_by_scout_key: dict[str, str] = {
-        case_file_types[file.file_type]: file.full_path
+    scout_load_config: dict[str, Any] = {
+        case_scout_key_by_file_type[file.file_type]: file.full_path
         for file in housekeeper_api.files(
-            version=analysis.housekeeper_version_id, file_types=list(case_file_types.keys())
+            version=analysis.housekeeper_version_id, file_types=list(case_scout_key_by_file_type.keys())
         ).all()
     }
 
     sample_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
         workflow=analysis.workflow, scout_level=ScoutLevel.SAMPLE
     )
+    sample_scout_key_by_file_type: dict[str, str] = {
+        sample_key.file_type: cast(str, sample_key.scout_key) for sample_key in sample_keys
+    }
+    scout_load_config["samples"] = []
+    for sample in analysis.case.samples:
+        sample_file_path_by_scout_key: dict[str, str] = {
+            sample_scout_key_by_file_type[file.file_type]: file.full_path
+            for file in housekeeper_api.files(
+                version=analysis.housekeeper_version_id, file_types=list(sample_scout_key_by_file_type.keys()), tags={sample.internal_id}
+            ).all()
+        }
+        # TODO: Add sample info from StatusDB!
+        scout_load_config["samples"].append(sample_file_path_by_scout_key)
+    # TODO: Add case info from StatusDB!
     pass
