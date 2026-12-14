@@ -15,9 +15,12 @@ from sqlalchemy import (
     SQLColumnExpression,
     String,
     Table,
+    UniqueConstraint,
+    orm,
+    select,
+    types,
 )
 from sqlalchemy import Text as SLQText
-from sqlalchemy import UniqueConstraint, orm, select, types
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.orm.attributes import InstrumentedAttribute

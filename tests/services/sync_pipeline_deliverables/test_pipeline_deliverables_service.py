@@ -1,9 +1,8 @@
 from pathlib import Path
 from textwrap import dedent
-from unittest.mock import create_autospec
+from unittest.mock import Mock, create_autospec
 
 import pytest
-from mock import Mock
 from pydantic import ValidationError
 from pyfakefs.fake_filesystem import FakeFilesystem
 
