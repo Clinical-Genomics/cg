@@ -49,6 +49,29 @@ def pipeline_deliverables_content_invalid_rule() -> str:
     """)
 
 
+@pytest.fixture
+def pipeline_deliverables_content_two_file_deliverables() -> str:
+    return dedent("""
+    - file_type: krona_report
+      id: SAMPLEID
+      mandatory:
+      - ALWAYS
+      paths:
+        - PATHTOCASE/outputs/SAMPLENAME_sorted_md.cram
+      upload_to_customer_inbox: true
+      scout:
+        key: krona
+        level: case
+    - file_type: multiqc_json
+      id: CASEID
+      mandatory:
+      - NEVER
+      paths:
+        - PATHTOCASE/outputs/multiqc.json
+      upload_to_customer_inbox: true
+    """)
+
+
 def test_sync_add_new_file_type(fs: FakeFilesystem, pipeline_deliverables_content: str):
     # GIVEN a pipeline deliverables file for a workflow containing one entry
 
@@ -370,3 +393,59 @@ def test_sync_all_pipelines(fs: FakeFilesystem, pipeline_deliverables_content: s
         ),
         workflow=Workflow.TRANA_ITS,
     )
+
+
+def test_sync_update_two_files(
+    pipeline_deliverables_content_two_file_deliverables: str, fs: FakeFilesystem
+):
+    # GIVEN a pipeline deliverables file for a workflow containing two entries
+
+    # GIVEN StatusDB with entries for the two files but with different fields
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    existing_upload_keys_1: UploadKeys = create_autospec(
+        UploadKeys,
+        id=13,
+        file_type="krona_report",
+        workflow=Workflow.TRANA_16S,
+        scout_key="krona_report",
+        scout_level=ScoutLevel.SAMPLE,
+        upload_to_customer_inbox=False,
+    )
+    existing_upload_keys_2: UploadKeys = create_autospec(
+        UploadKeys,
+        id=14,
+        file_type="multiqc_json",
+        workflow=Workflow.TRANA_16S,
+        upload_to_customer_inbox=False,
+    )
+    status_db.as_type.get_upload_keys = Mock(
+        return_value=[existing_upload_keys_1, existing_upload_keys_2]
+    )
+    status_db.as_type.get_upload_keys_by_file_type_and_workflow = Mock(
+        side_effect=lambda file_type, workflow: (
+            existing_upload_keys_1 if file_type == "krona_report" else existing_upload_keys_2
+        )
+    )
+
+    # GIVEN a CGConfig
+    config: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db.as_type,
+    )
+    config.get_pipeline_config = Mock(
+        return_value=create_autospec(
+            TranaConfig, pipeline_deliverables=Path("/path/to/pipeline_deliverables.yaml")
+        )
+    )
+
+    # GIVEN an updated pipeline deliverables YAML with two file types
+    fs.create_file(
+        "/path/to/pipeline_deliverables.yaml",
+        contents=pipeline_deliverables_content_two_file_deliverables,
+    )
+
+    # WHEN calling the sync function
+    sync_pipeline_deliverables_service.sync(config=config, pipelines_to_sync=[Workflow.TRANA_16S])
+
+    # THEN the new file types have been added to StatusDB
+    assert status_db.as_mock.update_upload_keys.call_count == 2
