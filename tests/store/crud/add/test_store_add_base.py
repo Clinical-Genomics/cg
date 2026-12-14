@@ -283,3 +283,4 @@ def test_add_upload_keys(store: Store):
     assert (
         added_key.upload_to_customer_inbox == pipeline_deliverables_entry.upload_to_customer_inbox
     )
+    assert added_key.is_archived is False

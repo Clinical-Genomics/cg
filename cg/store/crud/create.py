@@ -615,6 +615,7 @@ class CreateMixin(ReadHandler):
         upload_keys = UploadKeys(
             file_type=pipeline_deliverables_entry.file_type,
             workflow=workflow,
+            is_archived=False,
             scout_key=pipeline_deliverables_entry.scout.key,  # type: ignore
             scout_level=pipeline_deliverables_entry.scout.level,  # type: ignore
             chanjo_key=pipeline_deliverables_entry.chanjo_key,

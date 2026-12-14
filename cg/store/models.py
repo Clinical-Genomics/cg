@@ -15,12 +15,9 @@ from sqlalchemy import (
     SQLColumnExpression,
     String,
     Table,
-    UniqueConstraint,
-    orm,
-    select,
-    types,
 )
 from sqlalchemy import Text as SLQText
+from sqlalchemy import UniqueConstraint, orm, select, types
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.orm.attributes import InstrumentedAttribute
@@ -1468,7 +1465,7 @@ class UploadKeys(Base):
     workflow: Mapped[Workflow] = mapped_column(
         types.Enum(*(workflow.value for workflow in Workflow))
     )
-    is_archived: Mapped[bool]
+    is_archived: Mapped[bool] = mapped_column(default=False)
     scout_key: Mapped[str | None]
     scout_level: Mapped[ScoutLevel | None] = mapped_column(
         types.Enum(*(level.value for level in ScoutLevel))
