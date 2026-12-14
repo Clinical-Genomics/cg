@@ -616,12 +616,13 @@ class CreateMixin(ReadHandler):
             file_type=pipeline_deliverables_entry.file_type,
             workflow=workflow,
             is_archived=False,
-            scout_key=pipeline_deliverables_entry.scout.key,  # type: ignore
-            scout_level=pipeline_deliverables_entry.scout.level,  # type: ignore
             chanjo_key=pipeline_deliverables_entry.chanjo_key,
             loqusdb_key=pipeline_deliverables_entry.loqusdb_key,
             upload_to_customer_inbox=pipeline_deliverables_entry.upload_to_customer_inbox,
         )
+        if pipeline_deliverables_entry.scout:
+            upload_keys.scout_key = pipeline_deliverables_entry.scout.key
+            upload_keys.scout_level = pipeline_deliverables_entry.scout.level
 
         self.add_item_to_store(item=upload_keys)
         return upload_keys
