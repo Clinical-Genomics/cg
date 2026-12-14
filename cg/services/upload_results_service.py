@@ -229,6 +229,7 @@ def _create_sample_delivery_directory(
     return sample_delivery_directory
 
 
-def _upload_to_scout(analysis: Analysis):
+def _upload_to_scout(analysis: Analysis, status_db: Store):
     # TODO: Implement
+    case_keys: list[UploadKeys] = status_db.get_upload_keys()
     pass

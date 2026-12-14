@@ -1,5 +1,5 @@
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from pathlib import Path
 from typing import Annotated, cast
 
@@ -1467,6 +1467,12 @@ class OrderTypeApplication(Base):
     )
 
 
+class ScoutLevel(StrEnum):
+    # TODO remove on merge
+    CASE = "case"
+    SAMPLE = "sample"
+
+
 class UploadKeys(Base):
     __tablename__ = "upload_keys"
     id: Mapped[PrimaryKeyInt]
@@ -1476,6 +1482,9 @@ class UploadKeys(Base):
     )
     is_archived: Mapped[bool]
     scout_key: Mapped[str | None]
+    scout_level: Mapped[ScoutLevel | None] = mapped_column(
+        types.Enum(*(level.value for level in ScoutLevel))
+    )
     loqusdb_key: Mapped[str | None]
     upload_to_customer_inbox: Mapped[bool]
     chanjo_key: Mapped[str | None]
