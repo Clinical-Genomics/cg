@@ -43,6 +43,7 @@ from cg.server.dto.samples.requests import (
     UnhandledSamplesSortBy,
 )
 from cg.services.orders.order_service.models import OrderQueryParams
+from cg.services.sync_pipeline_deliverables_service.models import ScoutLevel
 from cg.store.api.data_classes import RNADNACollection
 from cg.store.base import BaseHandler
 from cg.store.exc import EntryNotFoundError
@@ -2177,20 +2178,43 @@ class ReadHandler(BaseHandler):
                 f"Could not find external sample with name {sample_name} for customer {customer_id}"
             )
 
+    def get_upload_keys_by_file_type_and_workflow(
+        self, file_type: str, workflow: Workflow
+    ) -> UploadKeys | None:
+        return self.session.scalars(
+            select(UploadKeys).where(
+                and_(UploadKeys.file_type == file_type, UploadKeys.workflow == workflow)
+            )
+        ).one_or_none()
+
     def get_upload_keys(
-        self, workflow: Workflow, upload_to_customer_inbox: bool
+        self,
+        file_type: str | None = None,
+        is_archived: bool | None = None,
+        scout_key: str | None = None,
+        scout_level: ScoutLevel | None = None,
+        upload_to_customer_inbox: bool | None = None,
+        workflow: Workflow | None = None,
     ) -> list[UploadKeys]:
-        return list(
-            self.session.scalars(
-                select(UploadKeys).where(
-                    and_(
-                        UploadKeys.upload_to_customer_inbox.is_(upload_to_customer_inbox),
-                        UploadKeys.workflow == workflow,
-                        UploadKeys.is_archived.is_(False),
-                    )
-                )
-            ).all()
-        )
+        query = select(UploadKeys)
+        if file_type is not None:
+            query = query.where(UploadKeys.file_type == file_type)
+        if is_archived is not None:
+            query = query.where(UploadKeys.is_archived.is_(is_archived))
+        if scout_key is not None:
+            query = query.where(UploadKeys.scout_key == scout_key)
+        if scout_level is not None:
+            query = query.where(UploadKeys.scout_level == scout_level)
+        if upload_to_customer_inbox is not None:
+            query = query.where(UploadKeys.upload_to_customer_inbox.is_(upload_to_customer_inbox))
+        if workflow is not None:
+            query = query.where(UploadKeys.workflow == workflow)
+        return list(self.session.scalars(query).all())
+
+    def get_upload_keys_by_id_strict(self, upload_keys_id: int) -> UploadKeys:
+        return self.session.scalars(
+            select(UploadKeys).where(and_(UploadKeys.id == upload_keys_id))
+        ).one()
 
 
 def _paginate(query: Query, page: int, page_size: int) -> tuple[list, int]:

@@ -40,6 +40,7 @@ from cg.constants.symbols import EMPTY_STRING
 from cg.exc import AnalysisDoesNotExistError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.models.orders.constants import OrderType
+from cg.services.sync_pipeline_deliverables_service.models import ScoutLevel
 
 BigInt = Annotated[int, None]
 Blob = Annotated[bytes, None]
@@ -1464,8 +1465,11 @@ class UploadKeys(Base):
     workflow: Mapped[Workflow] = mapped_column(
         types.Enum(*(workflow.value for workflow in Workflow))
     )
-    is_archived: Mapped[bool]
+    is_archived: Mapped[bool] = mapped_column(default=False)
     scout_key: Mapped[str | None]
+    scout_level: Mapped[ScoutLevel | None] = mapped_column(
+        types.Enum(*(level.value for level in ScoutLevel))
+    )
     loqusdb_key: Mapped[str | None]
     upload_to_customer_inbox: Mapped[bool]
     chanjo_key: Mapped[str | None]
