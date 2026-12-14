@@ -39,7 +39,6 @@ def test_sync_pipeline_deliverables_success(mocker: MockerFixture):
     status_db.as_mock.commit_to_store.assert_called_once()
 
 
-# TODO: finish this test and decide on error handling
 def test_sync_pipeline_deliverables_service_fails(mocker: MockerFixture):
     cli_runner = CliRunner()
 
@@ -51,13 +50,13 @@ def test_sync_pipeline_deliverables_service_fails(mocker: MockerFixture):
     )
 
     # GIVEN a sync pipeline deliverables service that fails
-    sync_mock_command = mocker.patch.object(sync_service, "sync", side_effect=ValidationError())
+    sync_mock_command = mocker.patch.object(sync_service, "sync", side_effect=ValidationError)
 
     # WHEN calling the sync_pipeline_deliverables CLI command
     result: Result = cli_runner.invoke(sync_pipeline_deliverables, obj=cg_config)
 
     # THEN the command exited with an error
-    assert result.exit_code == "?"
+    assert result.exit_code == 1
 
     # THEN the service was called
     sync_mock_command.assert_called_once_with(cg_config)
