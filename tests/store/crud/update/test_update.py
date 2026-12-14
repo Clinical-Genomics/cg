@@ -384,7 +384,7 @@ def test_update_external_sample(store: Store, helpers: StoreHelpers):
 
 def test_update_upload_keys(store: Store):
     # GIVEN an existing upload key in the Store
-    db_upload_keys = UploadKeys(
+    upload_keys = UploadKeys(
         file_type="multiqc",
         workflow=Workflow.TRANA_16S,
         is_archived=True,
@@ -394,7 +394,7 @@ def test_update_upload_keys(store: Store):
         loqusdb_key="old_loqusdb",
         chanjo_key="old_chanjo",
     )
-    store.add_item_to_store(db_upload_keys)
+    store.add_item_to_store(upload_keys)
     store.commit_to_store()
 
     # GIVEN a file deliverables entry DTO that will update the database entry
@@ -409,11 +409,11 @@ def test_update_upload_keys(store: Store):
 
     # WHEN updating the upload key from the DTO
     updated_upload_keys: UploadKeys = store.update_upload_keys(
-        upload_keys_id=db_upload_keys.id, pipeline_deliverables_entry=pipeline_deliverables_entry
+        upload_keys_id=upload_keys.id, pipeline_deliverables_entry=pipeline_deliverables_entry
     )
 
     # THEN the same record is returned with its upload fields updated
-    assert updated_upload_keys is db_upload_keys
+    assert updated_upload_keys is upload_keys
     assert (
         updated_upload_keys.upload_to_customer_inbox
         is pipeline_deliverables_entry.upload_to_customer_inbox

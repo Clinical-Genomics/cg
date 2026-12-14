@@ -55,5 +55,5 @@ class PipelineDeliverablesEntry(BaseModel):
         return data
 
 
-class UploadKeysFile(RootModel[list[PipelineDeliverablesEntry]]):
+class PipelineDeliverablesFile(RootModel[list[PipelineDeliverablesEntry]]):
     """An upload keys YAML file: a list with one item per UploadKeys entry."""

@@ -6,7 +6,7 @@ from pathlib import Path
 from cg.constants.constants import Workflow
 from cg.io.yaml import read_yaml
 from cg.models.cg_config import CGConfig
-from cg.services.sync_pipeline_deliverables_service.models import UploadKeysFile
+from cg.services.sync_pipeline_deliverables_service.models import PipelineDeliverablesFile
 from cg.store.models import UploadKeys
 from cg.store.store import Store
 
@@ -32,56 +32,60 @@ def sync(config: CGConfig, pipelines_to_sync: list[Workflow] = PIPELINES_TO_SYNC
     for workflow in pipelines_to_sync:
         pipeline_config = config.get_pipeline_config(workflow)
         pipeline_deliverables_path: Path = pipeline_config.pipeline_deliverables  # type: ignore will always be a nextflow config
-        file_type_entries = UploadKeysFile.model_validate(read_yaml(pipeline_deliverables_path))
+        pipeline_deliverables = PipelineDeliverablesFile.model_validate(
+            read_yaml(pipeline_deliverables_path)
+        )
         LOG.debug(f"Parsed {workflow} pipeline deliverables file successfully")
         _archive_upload_keys(
-            file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
+            file_deliverables_entries=pipeline_deliverables, status_db=status_db, workflow=workflow
         )
         _add_or_update_upload_keys(
-            file_type_entries=file_type_entries, status_db=status_db, workflow=workflow
+            pipeline_deliverables_entries=pipeline_deliverables,
+            status_db=status_db,
+            workflow=workflow,
         )
 
 
 def _archive_upload_keys(
-    file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow
+    file_deliverables_entries: PipelineDeliverablesFile, status_db: Store, workflow: Workflow
 ) -> None:
-    db_upload_keys: list[UploadKeys] = status_db.get_upload_keys(workflow=workflow)
-    deliverables_file_types = [entry.file_type for entry in file_type_entries.root]
-    LOG.debug(f"Found upload keys for {workflow}: {db_upload_keys}")
-    LOG.debug(f"Found deliverables file types: {deliverables_file_types}")
-    for db_upload_key in db_upload_keys:
-        if db_upload_key.file_type not in deliverables_file_types:
+    upload_keys_for_workflow: list[UploadKeys] = status_db.get_upload_keys(workflow=workflow)
+    deliverables_file_types = [entry.file_type for entry in file_deliverables_entries.root]
+    for upload_keys in upload_keys_for_workflow:
+        if upload_keys.file_type not in deliverables_file_types:
             LOG.debug(
-                f"Archiving existing upload keys for file type {db_upload_key.file_type} "
+                f"Archiving existing upload keys for file type {upload_keys.file_type} "
                 f"in workflow {workflow}"
             )
-            status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=True)
-        elif db_upload_key.is_archived:
+            status_db.update_archived_upload_keys(upload_keys_id=upload_keys.id, archived=True)
+        elif upload_keys.is_archived:
             LOG.debug(
-                f"Unarchiving existing upload keys for file type {db_upload_key.file_type} "
+                f"Unarchiving existing upload keys for file type {upload_keys.file_type} "
                 f"in workflow {workflow}"
             )
-            status_db.update_archived_upload_keys(upload_keys_id=db_upload_key.id, archived=False)
+            status_db.update_archived_upload_keys(upload_keys_id=upload_keys.id, archived=False)
 
 
 def _add_or_update_upload_keys(
-    file_type_entries: UploadKeysFile, status_db: Store, workflow: Workflow
+    pipeline_deliverables_entries: PipelineDeliverablesFile, status_db: Store, workflow: Workflow
 ) -> None:
-    for entry in file_type_entries.root:
-        if db_upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
-            file_type=entry.file_type, workflow=workflow
+    for file_deliverable in pipeline_deliverables_entries.root:
+        if upload_keys := status_db.get_upload_keys_by_file_type_and_workflow(
+            file_type=file_deliverable.file_type, workflow=workflow
         ):
             LOG.debug(
-                f"Updating existing upload keys for file type {entry.file_type} "
-                f"in workflow {workflow} with {entry}"
+                f"Updating existing upload keys for file type {file_deliverable.file_type} "
+                f"in workflow {workflow} with {file_deliverable}"
             )
             status_db.update_upload_keys(
-                upload_keys_id=db_upload_keys.id, pipeline_deliverables_entry=entry
+                upload_keys_id=upload_keys.id, pipeline_deliverables_entry=file_deliverable
             )
 
         else:
             LOG.debug(
-                f"Adding new upload keys entry {entry} for file type {entry.file_type} "
+                f"Adding new upload keys entry {file_deliverable} for file type {file_deliverable.file_type} "
                 f"in workflow {workflow}"
             )
-            status_db.add_upload_keys(workflow=workflow, pipeline_deliverables_entry=entry)
+            status_db.add_upload_keys(
+                workflow=workflow, pipeline_deliverables_entry=file_deliverable
+            )

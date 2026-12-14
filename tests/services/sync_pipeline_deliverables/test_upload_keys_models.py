@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 from pytest import param
 
-from cg.services.sync_pipeline_deliverables_service.models import UploadKeysFile
+from cg.services.sync_pipeline_deliverables_service.models import PipelineDeliverablesFile
 
 
 @pytest.fixture
@@ -23,10 +23,10 @@ def test_upload_keys_file_valid_entry(valid_entry: dict[str, Any]):
     # GIVEN upload keys content with a valid entry
 
     # WHEN validating the content
-    upload_keys_file: UploadKeysFile = UploadKeysFile.model_validate([valid_entry])
+    pipeline_deliverables_file = PipelineDeliverablesFile.model_validate([valid_entry])
 
     # THEN the entry is parsed
-    assert upload_keys_file.root[0].file_type == "krona_report"
+    assert pipeline_deliverables_file.root[0].file_type == "krona_report"
 
 
 @pytest.mark.parametrize(
@@ -44,7 +44,7 @@ def test_upload_keys_file_missing_required_field(valid_entry: dict[str, Any], mi
     # WHEN validating the content
     # THEN a validation error is raised
     with pytest.raises(ValidationError):
-        UploadKeysFile.model_validate([valid_entry])
+        PipelineDeliverablesFile.model_validate([valid_entry])
 
 
 def test_upload_keys_file_empty_mandatory(valid_entry: dict[str, Any]):
@@ -54,7 +54,7 @@ def test_upload_keys_file_empty_mandatory(valid_entry: dict[str, Any]):
     # WHEN validating the content
     # THEN a validation error is raised
     with pytest.raises(ValidationError):
-        UploadKeysFile.model_validate([valid_entry])
+        PipelineDeliverablesFile.model_validate([valid_entry])
 
 
 def test_upload_keys_file_invalid_mandatory_condition(valid_entry: dict[str, Any]):
@@ -64,7 +64,7 @@ def test_upload_keys_file_invalid_mandatory_condition(valid_entry: dict[str, Any
     # WHEN validating the content
     # THEN a validation error is raised
     with pytest.raises(ValidationError):
-        UploadKeysFile.model_validate([valid_entry])
+        PipelineDeliverablesFile.model_validate([valid_entry])
 
 
 @pytest.mark.parametrize(
@@ -82,4 +82,4 @@ def test_upload_keys_file_invalid_scout(valid_entry: dict[str, Any], scout: dict
     # WHEN validating the content
     # THEN a validation error is raised
     with pytest.raises(ValidationError):
-        UploadKeysFile.model_validate([valid_entry])
+        PipelineDeliverablesFile.model_validate([valid_entry])
