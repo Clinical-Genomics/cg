@@ -12,7 +12,7 @@ from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery
-from cg.constants.constants import Workflow
+from cg.constants.constants import SexOptions, Workflow
 from cg.constants.housekeeper_tags import SequencingFileTag
 from cg.constants.priority import Priority, TrailblazerPriority
 from cg.constants.tb import AnalysisType
@@ -741,8 +741,14 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         ]
     )
 
-    sample_1: Sample = create_autospec(Sample)
-    sample_2: Sample = create_autospec(Sample)
+    sample_1: Sample = create_autospec(
+        Sample, internal_id="ACC1A1", sex=SexOptions.MALE, subject_id="patient0"
+    )
+    sample_1.name = "norman"
+    sample_2: Sample = create_autospec(
+        Sample, internal_id="ACC1A2", sex=SexOptions.MALE, subject_id="patient0"
+    )
+    sample_2.name = "truman"
     case: Case = create_autospec(Case, samples=[sample_1, sample_2])
     analysis: Analysis = create_autospec(
         Analysis,
