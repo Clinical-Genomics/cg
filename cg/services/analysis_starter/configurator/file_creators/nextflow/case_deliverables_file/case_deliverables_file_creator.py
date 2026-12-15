@@ -1,8 +1,14 @@
+from copy import deepcopy
 from pathlib import Path
 
 from typing_extensions import Any
 
 from cg.io.yaml import read_yaml, write_yaml
+from cg.models.deliverables_mandatory_conditions import MandatoryCondition
+from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file.mandatoriness_rules import (
+    always_mandatory,
+    never_mandatory,
+)
 from cg.store.models import Case, Sample
 from cg.store.store import Store
 
@@ -44,7 +50,8 @@ class CaseDeliverablesFileCreator:
                 content.append(
                     self._transform_dict(old_dict=file_type_dict, replacements=case_replacements)
                 )
-        write_yaml(content=content, file_path=file_path)
+        new_content: list[dict] = self._apply_mandatoriness_rules(content)
+        write_yaml(content=new_content, file_path=file_path)
 
     def _create_transformed_sample_dicts(
         self, samples: list[Sample], file_type_dict: dict, case_replacements: dict
@@ -84,3 +91,19 @@ class CaseDeliverablesFileCreator:
         for placeholder, value in replacements.items():
             string = string.replace(placeholder, value)
         return string
+
+    def _apply_mandatoriness_rules(self, content: list[dict]) -> list[dict]:
+        updated_list = []
+        for entry in content:
+            rule_results: list[bool] = []
+            new_entry = deepcopy(entry)
+            for rule in entry["mandatory"]:
+                match rule:
+                    case MandatoryCondition.NEVER:
+                        rule_results.append(never_mandatory(entry=entry, status_db=self.status_db))
+                    case MandatoryCondition.ALWAYS:
+                        rule_results.append(always_mandatory(entry=entry, status_db=self.status_db))
+            new_entry["mandatory"] = all(rule_results)
+            updated_list.append(new_entry)
+
+        return updated_list
