@@ -3,11 +3,18 @@ from datetime import datetime as dt
 import pytest
 
 from cg.constants import Priority
+from cg.constants.constants import Workflow
 from cg.constants.devices import RevioNames
 from cg.constants.subject import Sex
 from cg.exc import PacbioSequencingRunAlreadyExistsError
+from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 from cg.services.illumina.data_transfer.models import IlluminaFlowCellDTO
 from cg.services.run_devices.pacbio.data_transfer_service.dto import PacBioSequencingRunDTO
+from cg.services.sync_pipeline_deliverables_service.models import (
+    PipelineDeliverablesEntry,
+    ScoutKey,
+    ScoutLevel,
+)
 from cg.store.exc import EntryAlreadyExistsError, EntryNotFoundError
 from cg.store.models import (
     ApplicationVersion,
@@ -19,6 +26,7 @@ from cg.store.models import (
     PacbioSequencingRun,
     Pool,
     Sample,
+    UploadKeys,
     User,
 )
 from cg.store.store import Store
@@ -246,3 +254,63 @@ def test_add_external_sample(store: Store):
 
     # THEN an external sample should have been added to the session
     assert external_sample in store.session
+
+
+def test_add_upload_keys(store: Store):
+    # GIVEN an empty store
+    # GIVEN a pipeline delivery entry
+    pipeline_deliverables_entry = PipelineDeliverablesEntry(
+        file_type="multiqc",
+        upload_to_customer_inbox=True,
+        mandatory=[MandatoryCondition.ALWAYS],
+        scout=ScoutKey(key="multiqc_key", level=ScoutLevel.CASE),
+        loqusdb_key="loqusdb_key",
+        chanjo_key="chanjo_key",
+    )
+
+    # WHEN adding the upload key to the database
+    added_key: UploadKeys = store.add_upload_keys(
+        workflow=Workflow.TRANA_16S, pipeline_deliverables_entry=pipeline_deliverables_entry
+    )
+
+    # THEN the upload keys should be stored in the database
+    assert added_key.file_type == pipeline_deliverables_entry.file_type
+    assert added_key.workflow == Workflow.TRANA_16S
+    assert added_key.scout_key == pipeline_deliverables_entry.scout.key  # type: ignore
+    assert added_key.scout_level == pipeline_deliverables_entry.scout.level  # type: ignore
+    assert added_key.chanjo_key == pipeline_deliverables_entry.chanjo_key
+    assert added_key.loqusdb_key == pipeline_deliverables_entry.loqusdb_key
+    assert (
+        added_key.upload_to_customer_inbox == pipeline_deliverables_entry.upload_to_customer_inbox
+    )
+    assert added_key.is_archived is False
+
+
+def test_add_upload_keys_no_scout_fields(store: Store):
+    # GIVEN an empty store
+    ## GIVEN a pipeline delivery entry without scout fields
+    pipeline_deliverables_entry = PipelineDeliverablesEntry(
+        file_type="multiqc",
+        upload_to_customer_inbox=True,
+        mandatory=[MandatoryCondition.ALWAYS],
+        scout=None,
+        loqusdb_key="loqusdb_key",
+        chanjo_key="chanjo_key",
+    )
+
+    # WHEN adding the upload key to the database
+    added_key: UploadKeys = store.add_upload_keys(
+        workflow=Workflow.TRANA_16S, pipeline_deliverables_entry=pipeline_deliverables_entry
+    )
+
+    # THEN the upload keys should be stored in the database with None for scout fields
+    assert added_key.file_type == pipeline_deliverables_entry.file_type
+    assert added_key.workflow == Workflow.TRANA_16S
+    assert added_key.scout_key is None
+    assert added_key.scout_level is None
+    assert added_key.chanjo_key == pipeline_deliverables_entry.chanjo_key
+    assert added_key.loqusdb_key == pipeline_deliverables_entry.loqusdb_key
+    assert (
+        added_key.upload_to_customer_inbox == pipeline_deliverables_entry.upload_to_customer_inbox
+    )
+    assert added_key.is_archived is False
