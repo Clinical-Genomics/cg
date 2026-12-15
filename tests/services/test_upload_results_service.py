@@ -20,7 +20,16 @@ from cg.exc import MissingUploadKeysError
 from cg.services import upload_results_service
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.services.upload_results_service import os as upload_os
-from cg.store.models import Analysis, Case, Customer, Order, Sample, ScoutLevel, UploadKeys
+from cg.store.models import (
+    Analysis,
+    Case,
+    CaseSample,
+    Customer,
+    Order,
+    Sample,
+    ScoutLevel,
+    UploadKeys,
+)
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
@@ -727,6 +736,7 @@ def test_upload_results_not_implemented_error():
     rsync_service.as_mock.run_rsync_for_analysis.assert_not_called()
 
 
+@pytest.mark.freeze_time
 def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     # GIVEN an analysis tied to a case with Scout delivery
     status_db: TypedMock[Store] = create_typed_mock(Store)
@@ -742,19 +752,40 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     )
 
     sample_1: Sample = create_autospec(
-        Sample, internal_id="ACC1A1", sex=SexOptions.MALE, subject_id="patient0"
+        Sample,
+        internal_id="ACC1A1",
+        is_tumour=True,
+        links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
+        sex=SexOptions.MALE,
+        subject_id="patient0",
     )
-    sample_1.name = "norman"
+    sample_1.name = "truman"
+
     sample_2: Sample = create_autospec(
-        Sample, internal_id="ACC1A2", sex=SexOptions.MALE, subject_id="patient0"
+        Sample,
+        internal_id="ACC1A2",
+        is_tumour=False,
+        links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
+        sex=SexOptions.MALE,
+        subject_id="patient0",
     )
-    sample_2.name = "truman"
-    case: Case = create_autospec(Case, samples=[sample_1, sample_2])
+    sample_2.name = "norman"
+
+    case: Case = create_autospec(
+        Case,
+        samples=[sample_1, sample_2],
+        internal_id="case_id",
+        customer=create_autospec(Customer, internal_id="cust6666"),
+        panels=[],
+        synopsis="Synopsis",
+    )
+    case.name = "uncle_name"
     analysis: Analysis = create_autospec(
         Analysis,
         case=case,
         data_delivery=DataDelivery.SCOUT,
         workflow=Workflow.ONCOFLOW,
+        completed_at=datetime.now(),
     )
 
     housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
@@ -796,7 +827,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
 
     # THEN a Scout upload config should have been created
     expected_content: dict = {
-        "analysis_date": "2026-11-01T23:04:56",
+        "analysis_date": datetime.now(),
         "family": "<CASE_ID>",
         "family_name": "<CASE_NAME>",
         "owner": "<CUSTOMER_ID>",
@@ -832,7 +863,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
                 "tumor_purity": "<TUMOR_PURITY>",
             },
         ],
-        "synopsis": "<SYNOPSIS>",
+        "synopsis": "Synopsis",
         "track": "cancer",
     }
     write_yaml_spy.assert_called_once_with(content=expected_content)
