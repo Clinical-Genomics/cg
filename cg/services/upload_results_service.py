@@ -11,13 +11,14 @@ from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery, SequencingFileTag, Workflow
 from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP
-from cg.constants.scout import UploadTrack
+from cg.constants.scout import MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE, UploadTrack
+from cg.constants.subject import PhenotypeStatus, RelationshipStatus
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.io.yaml import write_yaml
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
-from cg.store.models import Analysis, Case, Sample, ScoutLevel, UploadKeys
+from cg.store.models import Analysis, Case, CaseSample, Sample, ScoutLevel, UploadKeys
 from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
@@ -274,8 +275,9 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
         sample_key.file_type: cast(str, sample_key.scout_key) for sample_key in sample_keys
     }
     scout_load_config["samples"] = []
-    for sample in analysis.case.samples:
-        sample_file_path_by_scout_key: dict[str, str] = {
+    for case_sample in analysis.case.links:
+        sample: Sample = case_sample.sample
+        sample_load_config: dict[str, str] = {
             sample_scout_key_by_file_type[file.file_type]: file.full_path
             for file in housekeeper_api.files(
                 version=analysis.housekeeper_version_id,
@@ -283,9 +285,38 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
                 tags={sample.internal_id},
             ).all()
         }
+        sample_load_config["analysis_type"] = MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE[
+            (sample.prep_category, sample.read_type)
+        ]
+        sample_load_config["father"] = (
+            case_sample.father.internal_id
+            if case_sample.father
+            else RelationshipStatus.HAS_NO_PARENT
+        )
+        sample_load_config["mother"] = (
+            case_sample.mother.internal_id
+            if case_sample.mother
+            else RelationshipStatus.HAS_NO_PARENT
+        )
+        sample_load_config["phenotype"] = _get_phenotype(case_sample)
+        sample_load_config["sample_id"] = sample.internal_id
+        sample_load_config["sample_name"] = sample.name
+        sample_load_config["sex"] = sample.sex
+        sample_load_config["subject_id"] = cast(str, sample.subject_id)
         # TODO: Add sample info from StatusDB!
-
-        scout_load_config["samples"].append(sample_file_path_by_scout_key)
+        scout_load_config["samples"].append(sample_load_config)
     # TODO: Add case info from StatusDB!
 
     write_yaml(content=scout_load_config, file_path=Path("scout_load_config_path"))
+
+
+def _get_phenotype(case_sample: CaseSample):
+    workflow: Workflow = case_sample.case.data_analysis
+    match workflow:
+        case Workflow.ONCOFLOW:
+            if case_sample.sample.is_tumour:
+                return PhenotypeStatus.AFFECTED
+            else:
+                return PhenotypeStatus.UNAFFECTED
+        case _:
+            raise NotImplementedError(f"No Phenotype status configured for workflow {workflow}")

@@ -1,5 +1,5 @@
 from datetime import datetime
-from enum import Enum, StrEnum
+from enum import Enum
 from pathlib import Path
 from typing import Annotated, cast
 
@@ -562,7 +562,7 @@ class Case(Base, PriorityMixin):
     def is_to_be_uploaded_to_customer_inbox(self) -> bool:
         return not DataDelivery(self.data_delivery).excludes_customer_inbox_delivery
 
-    @property
+     @property
     def needs_analysis_uploaded_to_customer_inbox(self) -> bool:
         """Returns True if the case has an analysis that needs to be uploaded to the customer inbox."""
         return "analysis" in self.data_delivery
@@ -1003,6 +1003,10 @@ class Sample(Base, PriorityMixin):
             return MAP_TO_TRAILBLAZER_PRIORITY[case.priority]
         else:
             return None
+
+    @property
+    def read_type(self) -> ReadType:
+        return self.application_version.application.read_type
 
     @hybrid_property
     def delivering_case_internal_id(self) -> str | None:  # pyright: ignore [reportRedeclaration]
@@ -1466,12 +1470,6 @@ class OrderTypeApplication(Base):
     application: Mapped[Application] = orm.relationship(
         "Application", back_populates="order_type_applications"
     )
-
-
-class ScoutLevel(StrEnum):
-    # TODO remove on merge
-    CASE = "case"
-    SAMPLE = "sample"
 
 
 class UploadKeys(Base):

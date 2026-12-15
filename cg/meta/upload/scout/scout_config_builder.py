@@ -11,7 +11,7 @@ from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.lims import LimsAPI
 from cg.constants import DataDelivery, Priority
 from cg.constants.constants import Workflow
-from cg.constants.scout import ScoutAnalysisType
+from cg.constants.scout import MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE, ScoutAnalysisType
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.subject import SCOUT_PRIORITIZED_STATUS, RelationshipStatus
 from cg.meta.upload.scout.hk_tags import CaseTags, SampleTags
@@ -23,35 +23,6 @@ from cg.models.scout.scout_load_config import (
     ScoutRarediseaseIndividual,
 )
 from cg.store.models import Analysis, Application, Case, CaseSample, Sample
-
-MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE: dict[
-    tuple[SeqLibraryPrepCategory, ReadType], ScoutAnalysisType
-] = {
-    (
-        SeqLibraryPrepCategory.TARGETED_GENOME_SEQUENCING,
-        ReadType.SHORT_READ,
-    ): ScoutAnalysisType.PANEL,
-    (
-        SeqLibraryPrepCategory.TARGETED_GENOME_SEQUENCING,
-        ReadType.LONG_READ,
-    ): ScoutAnalysisType.PANEL_LR,
-    (
-        SeqLibraryPrepCategory.WHOLE_EXOME_SEQUENCING,
-        ReadType.SHORT_READ,
-    ): ScoutAnalysisType.WES,
-    (
-        SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
-        ReadType.SHORT_READ,
-    ): ScoutAnalysisType.WGS,
-    (
-        SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
-        ReadType.LONG_READ,
-    ): ScoutAnalysisType.WGS_LR,
-    (
-        SeqLibraryPrepCategory.WHOLE_TRANSCRIPTOME_SEQUENCING,
-        ReadType.SHORT_READ,
-    ): ScoutAnalysisType.WTS,
-}
 
 LOG = logging.getLogger(__name__)
 

@@ -15,6 +15,7 @@ from cg.constants import DataDelivery
 from cg.constants.constants import SexOptions, Workflow
 from cg.constants.housekeeper_tags import SequencingFileTag
 from cg.constants.priority import Priority, TrailblazerPriority
+from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingUploadKeysError
 from cg.services import upload_results_service
@@ -753,6 +754,8 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
 
     sample_1: Sample = create_autospec(
         Sample,
+        prep_category=SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
+        read_type=ReadType.SHORT_READ,
         internal_id="ACC1A1",
         is_tumour=True,
         links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
@@ -760,9 +763,12 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         subject_id="patient0",
     )
     sample_1.name = "truman"
+    case_sample_1: CaseSample = create_autospec(CaseSample, sample=sample_1)
 
     sample_2: Sample = create_autospec(
         Sample,
+        prep_category=SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
+        read_type=ReadType.SHORT_READ,
         internal_id="ACC1A2",
         is_tumour=False,
         links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
@@ -770,16 +776,22 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         subject_id="patient0",
     )
     sample_2.name = "norman"
+    case_sample_2: CaseSample = create_autospec(CaseSample, sample=sample_2)
 
     case: Case = create_autospec(
         Case,
+        data_analysis=Workflow.ONCOFLOW,
         samples=[sample_1, sample_2],
         internal_id="case_id",
+        links=[case_sample_1, case_sample_2],
         customer=create_autospec(Customer, internal_id="cust6666"),
         panels=[],
         synopsis="Synopsis",
     )
     case.name = "uncle_name"
+    case_sample_1.case = case
+    case_sample_2.case = case
+
     analysis: Analysis = create_autospec(
         Analysis,
         case=case,
@@ -866,4 +878,4 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         "synopsis": "Synopsis",
         "track": "cancer",
     }
-    write_yaml_spy.assert_called_once_with(content=expected_content)
+    write_yaml_spy.assert_called_once_with(content=expected_content, file_path="?")
