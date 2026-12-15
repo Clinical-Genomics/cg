@@ -562,7 +562,7 @@ class Case(Base, PriorityMixin):
     def is_to_be_uploaded_to_customer_inbox(self) -> bool:
         return not DataDelivery(self.data_delivery).excludes_customer_inbox_delivery
 
-     @property
+    @property
     def needs_analysis_uploaded_to_customer_inbox(self) -> bool:
         """Returns True if the case has an analysis that needs to be uploaded to the customer inbox."""
         return "analysis" in self.data_delivery

@@ -763,7 +763,9 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         subject_id="patient0",
     )
     sample_1.name = "truman"
-    case_sample_1: CaseSample = create_autospec(CaseSample, sample=sample_1)
+    case_sample_1: CaseSample = create_autospec(
+        CaseSample, sample=sample_1, father=None, mother=None
+    )
 
     sample_2: Sample = create_autospec(
         Sample,
@@ -776,7 +778,9 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         subject_id="patient0",
     )
     sample_2.name = "norman"
-    case_sample_2: CaseSample = create_autospec(CaseSample, sample=sample_2)
+    case_sample_2: CaseSample = create_autospec(
+        CaseSample, sample=sample_2, father=None, mother=None
+    )
 
     case: Case = create_autospec(
         Case,
