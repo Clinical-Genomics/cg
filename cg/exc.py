@@ -425,3 +425,7 @@ class SubjectIdMissingError(OrderFormError):
 
 class MandatoryFileMissingError(CgError):
     """Exception raised when mandatory file is missing"""
+
+
+class MissingTumourSampleError(CgError):
+    """Exception raised when mandatory tumour sample is missing"""

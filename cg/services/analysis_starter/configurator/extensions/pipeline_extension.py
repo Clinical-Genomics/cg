@@ -2,11 +2,13 @@ import logging
 import shutil
 from pathlib import Path
 
+from cg.store.models import Case
+
 LOG = logging.getLogger(__name__)
 
 
 class PipelineExtension:
-    def configure(self, case_id: str, case_run_directory: Path) -> None:
+    def configure(self, case: Case) -> None:
         """Intended for pipeline specific configurations. If none is needed, this bare class
         can be used."""
         pass

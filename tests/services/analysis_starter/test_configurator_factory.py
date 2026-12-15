@@ -9,6 +9,9 @@ from cg.meta.workflow.fastq import BalsamicFastqHandler, MicrosaltFastqHandler, 
 from cg.models.cg_config import BalsamicConfig, CGConfig, MipConfig
 from cg.services.analysis_starter.configurator.configurator import Configurator
 from cg.services.analysis_starter.configurator.extensions.nallo import NalloExtension
+from cg.services.analysis_starter.configurator.extensions.oncoflow_extension import (
+    OncoflowExtension,
+)
 from cg.services.analysis_starter.configurator.extensions.pipeline_extension import (
     PipelineExtension,
 )
@@ -91,6 +94,7 @@ def test_get_microsalt_configurator(cg_context: CGConfig):
 @pytest.mark.parametrize(
     "workflow, pipeline_extension_class",
     [
+        (Workflow.ONCOFLOW, OncoflowExtension),
         (Workflow.RNAFUSION, PipelineExtension),
         (Workflow.TAXPROFILER, PipelineExtension),
         (Workflow.TOMTE, TomteExtension),

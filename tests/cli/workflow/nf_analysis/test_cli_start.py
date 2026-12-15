@@ -6,6 +6,7 @@ from click.testing import CliRunner, Result
 from pytest_mock import MockerFixture
 
 from cg.cli.workflow.nallo.base import start as nallo_start
+from cg.cli.workflow.oncoflow.oncoflow_commands import start as oncoflow_start
 from cg.cli.workflow.raredisease.base import start as raredisease_start
 from cg.cli.workflow.rnafusion.base import start as rnafusion_start
 from cg.cli.workflow.taxprofiler.base import start as taxprofiler_start
@@ -21,6 +22,7 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
     "start_command",
     [
         nallo_start,
+        oncoflow_start,
         raredisease_start,
         rnafusion_start,
         taxprofiler_start,
@@ -28,7 +30,16 @@ from cg.services.analysis_starter.analysis_starter import AnalysisStarter
         trana_16s_start,
         trana_its_start,
     ],
-    ids=["Nallo", "raredisease", "RNAFUSION", "Taxprofiler", "Tomte", "Trana 16S", "Trana ITS"],
+    ids=[
+        "Nallo",
+        "oncoflow",
+        "raredisease",
+        "RNAFUSION",
+        "Taxprofiler",
+        "Tomte",
+        "Trana 16S",
+        "Trana ITS",
+    ],
 )
 def test_start_nextflow_calls_service(
     start_command: BaseCommand,

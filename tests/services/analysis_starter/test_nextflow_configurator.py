@@ -67,7 +67,7 @@ from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_she
 )
 from cg.services.analysis_starter.configurator.implementations.nextflow import NextflowConfigurator
 from cg.services.analysis_starter.configurator.models.nextflow import NextflowCaseConfig
-from cg.store.models import Analysis
+from cg.store.models import Analysis, Case
 from cg.store.store import Store
 
 
@@ -375,10 +375,15 @@ def test_configure(
         pre_run_script="some_script.sh",
     )
 
+    # GIVEN a case ID
+    case_id = "case123"
+
     # GIVEN a store
     store_mock = create_autospec(Store)
     store_mock.get_case_workflow = Mock(return_value=workflow)
     store_mock.get_case_priority = Mock(return_value="normal")
+    case: Case = create_autospec(Case, internal_id=case_id)
+    store_mock.get_case_by_internal_id_strict = Mock(return_value=case)
 
     # GIVEN a several file creators
     sample_sheet_creator = create_autospec(sample_sheet_creator_class)
@@ -403,9 +408,6 @@ def test_configure(
 
     # GIVEN that all expected files are mocked to exist
     mocker.patch.object(Path, "exists", return_value=True)
-
-    # GIVEN a case ID
-    case_id = "case123"
 
     # WHEN we configure the case
     config: NextflowCaseConfig = configurator.configure(case_id=case_id)
@@ -444,6 +446,4 @@ def test_configure(
     )
 
     # THEN the pipeline extension should have been configured
-    pipeline_extension.configure.assert_called_once_with(
-        case_id=case_id, case_run_directory=case_run_directory
-    )
+    pipeline_extension.configure.assert_called_once_with(case)

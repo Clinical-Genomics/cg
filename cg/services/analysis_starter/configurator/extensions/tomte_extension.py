@@ -6,15 +6,18 @@ from cg.services.analysis_starter.configurator.extensions.pipeline_extension imp
     PipelineExtension,
 )
 from cg.services.analysis_starter.configurator.file_creators.gene_panel import GenePanelFileCreator
+from cg.store.models import Case
 
 
 class TomteExtension(PipelineExtension):
-    def __init__(self, gene_panel_file_creator: GenePanelFileCreator):
+    def __init__(self, gene_panel_file_creator: GenePanelFileCreator, tomte_root_dir: str):
         self.gene_panel_file_creator = gene_panel_file_creator
+        self.tomte_root_dir = tomte_root_dir
 
-    def configure(self, case_id: str, case_run_directory: Path) -> None:
+    def configure(self, case: Case) -> None:
+        case_run_directory: Path = case.get_nextflow_analysis_directory(self.tomte_root_dir)
         self.gene_panel_file_creator.create(
-            case_id=case_id,
+            case_id=case.internal_id,
             file_path=self._get_gene_panel_file_path(case_run_directory),
             double_hashtag_filtering=False,
         )

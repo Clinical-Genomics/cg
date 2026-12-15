@@ -9,6 +9,7 @@ from cg.models.cg_config import NalloConfig
 from cg.services.analysis_starter.configurator.extensions import pipeline_extension as extension
 from cg.services.analysis_starter.configurator.extensions.nallo import NalloExtension
 from cg.services.analysis_starter.configurator.file_creators.gene_panel import GenePanelFileCreator
+from cg.store.models import Case
 from tests.typed_mock import TypedMock, create_typed_mock
 
 
@@ -18,6 +19,7 @@ def nallo_config() -> NalloConfig:
         NalloConfig,
         rank_model_snv="path/to/snv_rank_model.ini",
         rank_model_sv="path/to/sv_rank_model.ini",
+        root="nallo/root",
         variant_catalog=Path("path/to/variant_catalog.bed"),
     )
 
@@ -39,7 +41,9 @@ def test_configure(nallo_config: NalloConfig, mocker: MockerFixture):
 
     # WHEN configuring a case
     copy_mock = mocker.patch.object(extension.shutil, "copy2")
-    nallo_extension.configure(case_id="nallo_case", case_run_directory=case_run_directory)
+    case: Case = create_autospec(Case, internal_id="nallo_case")
+    case.get_nextflow_analysis_directory = Mock(return_value=case_run_directory)
+    nallo_extension.configure(case)
 
     # THEN a gene panel file should have been created
     gene_panel_file_creator.as_mock.create.assert_called_once_with(

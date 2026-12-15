@@ -16,7 +16,7 @@ from cg.services.analysis_starter.configurator.file_creators.nextflow.sample_she
     SampleSheetCreator,
 )
 from cg.services.analysis_starter.configurator.models.nextflow import NextflowCaseConfig
-from cg.store.models import Analysis
+from cg.store.models import Analysis, Case
 from cg.store.store import Store
 
 
@@ -48,7 +48,6 @@ class NextflowConfigurator(Configurator):
         3. Creating a parameters file.
         4. Creating a configuration file.
         5. Creating any pipeline specific files."""
-        case_run_directory: Path = self._get_case_run_directory(case_id)
         sample_sheet_path: Path = self._get_sample_sheet_path(case_id)
         params_file_path: Path = self._get_params_file_path(case_id)
         config_file_path: Path = self._get_config_file_path(case_id)
@@ -61,7 +60,8 @@ class NextflowConfigurator(Configurator):
             sample_sheet_path=sample_sheet_path,
         )
         self.config_file_creator.create(case_id=case_id, file_path=config_file_path)
-        self.pipeline_extension.configure(case_id=case_id, case_run_directory=case_run_directory)
+        case: Case = self.store.get_case_by_internal_id_strict(case_id)
+        self.pipeline_extension.configure(case)
         return self.get_config(case_id=case_id, **flags)
 
     def get_config(self, case_id: str, **flags) -> NextflowCaseConfig:

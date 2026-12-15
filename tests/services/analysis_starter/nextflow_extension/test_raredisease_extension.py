@@ -12,6 +12,7 @@ from cg.services.analysis_starter.configurator.file_creators.gene_panel import G
 from cg.services.analysis_starter.configurator.file_creators.managed_variants import (
     ManagedVariantsFileCreator,
 )
+from cg.store.models import Case
 
 
 @pytest.fixture
@@ -20,6 +21,7 @@ def raredisease_config() -> RarediseaseConfig:
         RarediseaseConfig,
         rank_model_snv="path/to/snv_rank_model.ini",
         rank_model_sv="path/to/sv_rank_model.ini",
+        root="raredisease/root",
         variant_catalog=Path("path/to/variant_catalog.json"),
     )
 
@@ -37,7 +39,9 @@ def test_configure_success(raredisease_config: RarediseaseConfig, mocker: Mocker
 
     # WHEN calling configure
     copy_mock = mocker.patch.object(extension.shutil, "copy2")
-    raredisease_extension.configure(case_id="case_id", case_run_directory=case_run_directory)
+    case: Case = create_autospec(Case, internal_id="case_id")
+    case.get_nextflow_analysis_directory = Mock(return_value=case_run_directory)
+    raredisease_extension.configure(case=case)
 
     # THEN the file creators should have been called
     raredisease_extension.gene_panel_file_creator.create.assert_called_once_with(
