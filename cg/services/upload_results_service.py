@@ -10,6 +10,8 @@ from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery, SequencingFileTag, Workflow
+from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP
+from cg.constants.scout import UploadTrack
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.io.yaml import write_yaml
@@ -252,6 +254,18 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
             file_types=list(case_scout_key_by_file_type.keys()),
         ).all()
     }
+    case: Case = analysis.case
+    scout_load_config["analysis_date"] = analysis.completed_at or analysis.started_at
+    scout_load_config["family"] = case.internal_id
+    scout_load_config["family_name"] = case.name
+    scout_load_config["owner"] = case.customer.internal_id
+    scout_load_config["human_genome_build"] = WORKFLOW_TO_GENOME_VERSION_MAP[analysis.workflow]
+    scout_load_config["default_gene_panels"] = case.panels
+    # TODO: Find the rank score from some other place!
+    scout_load_config["rank_score_threshold"] = -100
+    scout_load_config["synopsis"] = case.synopsis
+    # TODO: Make track workflow agnostic
+    scout_load_config["track"] = UploadTrack.CANCER
 
     sample_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
         workflow=analysis.workflow, scout_level=ScoutLevel.SAMPLE

@@ -174,6 +174,7 @@ WORKFLOW_TO_GENOME_VERSION_MAP: dict[Workflow, GenomeBuild] = {
     Workflow.MIP_DNA: GenomeBuild.hg19,
     Workflow.RAREDISEASE: GenomeBuild.hg38,
     Workflow.NALLO: GenomeBuild.hg38,
+    Workflow.ONCOFLOW: GenomeBuild.hg38,
 }
 
 
