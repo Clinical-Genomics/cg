@@ -75,6 +75,11 @@ from cg.services.orders.validation.order_types.tomte.validation_rules import (
     TOMTE_CASE_RULES,
     TOMTE_CASE_SAMPLE_RULES,
 )
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana.validation_rules import (
+    TRANA_ORDER_RULES,
+    TRANA_SAMPLE_RULES,
+)
 
 
 class RuleSet(BaseModel):
@@ -144,6 +149,14 @@ ORDER_TYPE_RULE_SET_MAP: dict[OrderType, RuleSet] = {
         case_rules=TOMTE_CASE_RULES,
         case_sample_rules=TOMTE_CASE_SAMPLE_RULES,
     ),
+    OrderType.TRANA_16S: RuleSet(
+        sample_rules=TRANA_SAMPLE_RULES,
+        order_rules=TRANA_ORDER_RULES,
+    ),
+    OrderType.TRANA_ITS: RuleSet(
+        sample_rules=TRANA_SAMPLE_RULES,
+        order_rules=TRANA_ORDER_RULES,
+    ),
 }
 
 ORDER_TYPE_MODEL_MAP: dict[OrderType, type[Order]] = {
@@ -164,4 +177,6 @@ ORDER_TYPE_MODEL_MAP: dict[OrderType, type[Order]] = {
     OrderType.SARS_COV_2: MutantOrder,
     OrderType.TAXPROFILER: TaxprofilerOrder,
     OrderType.TOMTE: TomteOrder,
+    OrderType.TRANA_16S: TranaOrder,
+    OrderType.TRANA_ITS: TranaOrder,
 }
