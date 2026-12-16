@@ -18,6 +18,7 @@ from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.io.yaml import write_yaml
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
+from cg.models.cg_config import OncoflowConfig
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.store.models import Analysis, Case, CaseSample, Sample, ScoutLevel, UploadKeys
 from cg.store.store import Store
@@ -33,7 +34,7 @@ def upload_results(
     status_db: Store,
     trailblazer_api: TrailblazerAPI,
     lims_api: LimsAPI,
-    workflow_root_directory: Path,
+    oncoflow_config: OncoflowConfig,
 ):
     status_db.update_analysis_upload_started_at(
         analysis_id=analysis.id, upload_started_at=datetime.now()
@@ -49,7 +50,7 @@ def upload_results(
             trailblazer_api=trailblazer_api,
         )
 
-    # TODO think of order so uploaded at is not set multiple times
+    # TODO think of order so uploaded_at is not set multiple times
 
     if analysis.data_delivery.includes_scout_delivery:
         _upload_to_scout(
@@ -57,7 +58,7 @@ def upload_results(
             status_db=status_db,
             housekeeper_api=housekeeper_api,
             lims_api=lims_api,
-            workflow_root_directory=workflow_root_directory,
+            oncoflow_config=oncoflow_config,
         )
 
 
@@ -254,7 +255,7 @@ def _upload_to_scout(
     status_db: Store,
     housekeeper_api: HousekeeperAPI,
     lims_api: LimsAPI,
-    workflow_root_directory: Path,
+    oncoflow_config: OncoflowConfig,
 ):
     # TODO: Implement
     case_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
@@ -277,8 +278,7 @@ def _upload_to_scout(
     scout_load_config["owner"] = case.customer.internal_id
     scout_load_config["human_genome_build"] = WORKFLOW_TO_GENOME_VERSION_MAP[analysis.workflow]
     scout_load_config["default_gene_panels"] = case.panels
-    # TODO: Find the rank score from some other place!
-    scout_load_config["rank_score_threshold"] = -100
+    scout_load_config["rank_score_threshold"] = oncoflow_config.rank_score_threshold
     scout_load_config["synopsis"] = case.synopsis
     # TODO: Make track workflow agnostic
     scout_load_config["track"] = UploadTrack.CANCER
@@ -325,7 +325,7 @@ def _upload_to_scout(
 
     write_yaml(
         content=scout_load_config,
-        file_path=case.get_scout_load_config_path(workflow_root_directory),
+        file_path=case.get_scout_load_config_path(oncoflow_config.root),
     )
 
 

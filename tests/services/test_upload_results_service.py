@@ -19,6 +19,7 @@ from cg.constants.priority import Priority, TrailblazerPriority
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingUploadKeysError
+from cg.models.cg_config import OncoflowConfig
 from cg.services import upload_results_service
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.services.upload_results_service import os as upload_os
@@ -70,7 +71,7 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
             status_db=status_db.as_type,
             trailblazer_api=trailblazer_api.as_type,
             lims_api=create_autospec(LimsAPI),
-            workflow_root_directory=Path("workflow/root"),
+            oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
         )
 
     # THEN the analysis uploaded_started_at should be set
@@ -169,7 +170,7 @@ def test_upload_results_analysis(
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
         lims_api=create_autospec(LimsAPI),
-        workflow_root_directory=Path("workflow/root"),
+        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -320,7 +321,7 @@ def test_upload_results_raw_data_fastq(
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
         lims_api=create_autospec(LimsAPI),
-        workflow_root_directory=Path("workflow/root"),
+        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -478,7 +479,7 @@ def test_upload_results_raw_data_bam(fs: FakeFilesystem, data_delivery_type: Dat
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
         lims_api=create_autospec(LimsAPI),
-        workflow_root_directory=Path("workflow/root"),
+        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -657,7 +658,7 @@ def test_upload_results_raw_data_and_analysis(
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
         lims_api=create_autospec(LimsAPI),
-        workflow_root_directory=Path("workflow/root"),
+        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -737,7 +738,7 @@ def test_upload_results_not_implemented_error():
             status_db=create_autospec(Store),
             trailblazer_api=create_autospec(TrailblazerAPI),
             lims_api=create_autospec(LimsAPI),
-            workflow_root_directory=Path("workflow/root"),
+            oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
         )
 
     # THEN the rsync service should not have been called
@@ -853,7 +854,9 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         rsync_service=create_autospec(DeliveryRsyncService),
         status_db=status_db.as_type,
         trailblazer_api=create_autospec(TrailblazerAPI),
-        workflow_root_directory=Path("root"),
+        oncoflow_config=create_autospec(
+            OncoflowConfig, root=Path("root"), rank_score_threshold=-100
+        ),
     )
 
     # THEN we should have fetched the correct case upload keys

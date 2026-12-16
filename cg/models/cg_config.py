@@ -476,6 +476,7 @@ class OncoflowConfig(CommonAppConfig):
     platform: str
     pre_run_script: str = ""
     profile: str
+    rank_score_threshold: int
     repository: str
     resources: str
     revision: str
