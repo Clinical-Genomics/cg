@@ -22,7 +22,7 @@ class CustomerDoesNotExistError(OrderError):
 
 
 class IncorrectNumberOfControlsError(OrderError):
-    field: str = "samples_error"
+    field: str = "sample_errors"
 
 
 class NoNegativeControlError(IncorrectNumberOfControlsError):
