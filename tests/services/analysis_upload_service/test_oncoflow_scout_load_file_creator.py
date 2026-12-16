@@ -34,9 +34,11 @@ def test_create(fs: FakeFilesystem, mocker: MockerFixture):
     status_db.as_type.get_upload_keys_for_scout = Mock(
         side_effect=[
             [
-                create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key"),
+                create_autospec(
+                    UploadKeys, file_type="case-file-type", scout_key="delivery_report"
+                ),
             ],
-            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
+            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="alignment_path")],
         ]
     )
 
@@ -149,10 +151,10 @@ def test_create(fs: FakeFilesystem, mocker: MockerFixture):
         "human_genome_build": "38",
         "default_gene_panels": [],
         "rank_score_threshold": -100,
-        "case_key": "case/path",
+        "delivery_report": "case/path",
         "samples": [
             {
-                "sample_key": "sample_1/path",
+                "alignment_path": "sample_1/path",
                 "analysis_type": "wgs",
                 "father": "0",
                 "mother": "0",
@@ -165,7 +167,7 @@ def test_create(fs: FakeFilesystem, mocker: MockerFixture):
                 "tumor_purity": 50.0,
             },
             {
-                "sample_key": "sample_2/path",
+                "alignment_path": "sample_2/path",
                 "analysis_type": "wgs",
                 "father": "0",
                 "mother": "0",

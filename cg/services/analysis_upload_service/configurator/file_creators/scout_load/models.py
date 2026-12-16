@@ -4,24 +4,37 @@ Mirrors https://clinical-genomics.github.io/scout/admin-guide/load-config/
 """
 
 from datetime import datetime
-from typing import Literal
+from enum import Enum
+from typing import Any, Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
-ScoutAnalysisTypeLiteral = Literal[
-    "wgs", "wgs-lr", "wes", "wts", "panel", "panel-lr", "panel-umi", "ogm", "unknown", "external"
-]
+from cg.constants.constants import GenomeBuild, SexOptions, StatusOptions
+from cg.constants.scout import ScoutAnalysisType, UploadTrack
+
+# No cg enum for this one, and cg never sets it
 ScoutCaseStatus = Literal["prioritized", "inactive", "ignored", "active", "solved", "archived"]
-ScoutGenomeBuild = Literal["37", "38"]
-ScoutPhenotype = Literal["affected", "unaffected", "unknown"]
-ScoutSex = Literal["male", "female", "unknown"]
-ScoutTrack = Literal["rare", "cancer"]
 
 
 class ScoutLoadConfigModel(BaseModel):
-    """Shared config for all load config models. Dump with exclude_none=True."""
+    """Shared config for all load config models. Dump with exclude_none=True.
 
-    model_config = ConfigDict(populate_by_name=True, validate_assignment=True)
+    Unknown keys are rejected so that a misspelled Scout key, e.g. from the UploadKeys table,
+    fails instead of being dropped silently.
+
+    Enums are stored as their plain values: yaml.dump writes a StrEnum as a Python object tag,
+    which Scout cannot read.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid", populate_by_name=True, use_enum_values=True, validate_assignment=True
+    )
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def use_enum_value(cls, value: Any) -> Any:
+        """Store enums passed to plain str fields, e.g. RelationshipStatus, as their value."""
+        return value.value if isinstance(value, Enum) else value
 
 
 class CaseImage(ScoutLoadConfigModel):
@@ -70,12 +83,12 @@ class Reviewer(ScoutLoadConfigModel):
 class ScoutLoadSample(ScoutLoadConfigModel):
     # Mandatory
     sample_id: str
-    phenotype: ScoutPhenotype
-    sex: ScoutSex
+    phenotype: StatusOptions
+    sex: SexOptions
 
     # Optional
     alignment_path: str | None = None
-    analysis_type: ScoutAnalysisTypeLiteral | None = None
+    analysis_type: ScoutAnalysisType | None = None
     assembly_alignment_path: str | None = None
     capture_kit: str | None = None
     chromograph_images: ChromographImages | None = None
@@ -109,7 +122,7 @@ class ScoutLoadSample(ScoutLoadConfigModel):
     )
     tissue_type: str | None = None
     tmb: int | None = Field(default=None, ge=0, le=1000)
-    tumor_purity: float | None = Field(default=None, ge=0.1, le=1.0)
+    tumor_purity: float | None = None  # Scout docs say 0.1-1.0, LIMS gives a percentage
     tumor_type: str | None = None
     upd_regions_bed: str | None = None
     upd_sites_bed: str | None = None
@@ -136,7 +149,7 @@ class ScoutLoadConfig(ScoutLoadConfigModel):
     gene_fusion_report: str | None = None
     gene_fusion_report_research: str | None = None
     gene_panels: list[str] | None = None
-    human_genome_build: ScoutGenomeBuild = "37"
+    human_genome_build: GenomeBuild | None = None
     lims_id: str | None = None
     madeline: str | None = None
     multiqc: str | None = None
@@ -152,7 +165,7 @@ class ScoutLoadConfig(ScoutLoadConfigModel):
     rank_score_threshold: float | None = None
     reference_info: str | None = None
     rna_delivery_report: str | None = None
-    rna_human_genome_build: ScoutGenomeBuild = "38"
+    rna_human_genome_build: GenomeBuild | None = None
     RNAfusion_inspector: str | None = None
     RNAfusion_inspector_research: str | None = None
     RNAfusion_report: str | None = None
@@ -166,7 +179,7 @@ class ScoutLoadConfig(ScoutLoadConfigModel):
     sv_rank_model_url: str | None = None
     sv_rank_model_version: str | None = None
     synopsis: str | None = None
-    track: ScoutTrack = "rare"
+    track: UploadTrack | None = None
     vcf_cancer: str | None = None
     vcf_cancer_research: str | None = None
     vcf_snv: str | None = None

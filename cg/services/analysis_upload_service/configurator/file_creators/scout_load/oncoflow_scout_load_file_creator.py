@@ -1,15 +1,21 @@
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
+
+from housekeeper.store.models import File
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.lims import LimsAPI
-from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP
+from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP, StatusOptions
 from cg.constants.scout import MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE, UploadTrack
-from cg.constants.subject import PhenotypeStatus, RelationshipStatus
+from cg.constants.subject import RelationshipStatus
 from cg.io.yaml import write_yaml
 from cg.models.cg_config import OncoflowConfig
 from cg.services.analysis_upload_service.configurator.file_creators.scout_load.creator import (
     ScoutLoadFileCreator,
+)
+from cg.services.analysis_upload_service.configurator.file_creators.scout_load.models import (
+    ScoutLoadConfig,
+    ScoutLoadSample,
 )
 from cg.store.models import Analysis, Case, CaseSample, Sample, ScoutLevel, UploadKeys
 from cg.store.store import Store
@@ -29,74 +35,95 @@ class OncoflowScoutLoadFileCreator(ScoutLoadFileCreator):
         self.oncoflow_config = oncoflow_config
 
     def create(self, analysis: Analysis, file_path: Path) -> None:
-        case_keys: list[UploadKeys] = self.status_db.get_upload_keys_for_scout(
-            workflow=analysis.workflow, scout_level=ScoutLevel.CASE
-        )
-        case_scout_key_by_file_type: dict[str, str] = {
-            case_key.file_type: cast(str, case_key.scout_key) for case_key in case_keys
-        }
-        scout_load_config: dict[str, Any] = {
-            case_scout_key_by_file_type[file.file_type]: file.full_path
-            for file in self.housekeeper_api.files(
-                version=analysis.housekeeper_version_id,
-                file_types=list(case_scout_key_by_file_type.keys()),
-            ).all()
-        }
         case: Case = analysis.case
-        scout_load_config["analysis_date"] = analysis.completed_at or analysis.started_at
-        scout_load_config["family"] = case.internal_id
-        scout_load_config["family_name"] = case.name
-        scout_load_config["owner"] = case.customer.internal_id
-        scout_load_config["human_genome_build"] = WORKFLOW_TO_GENOME_VERSION_MAP[analysis.workflow]
-        scout_load_config["default_gene_panels"] = case.panels
-        scout_load_config["rank_score_threshold"] = self.oncoflow_config.rank_score_threshold
-        scout_load_config["synopsis"] = case.synopsis
-        scout_load_config["track"] = UploadTrack.CANCER
-
-        sample_keys: list[UploadKeys] = self.status_db.get_upload_keys_for_scout(
-            workflow=analysis.workflow, scout_level=ScoutLevel.SAMPLE
+        case_files: dict[str, str] = self._get_files(
+            analysis=analysis,
+            scout_key_by_file_type=self._get_scout_key_by_file_type(
+                analysis=analysis, scout_level=ScoutLevel.CASE
+            ),
         )
-        sample_scout_key_by_file_type: dict[str, str] = {
-            sample_key.file_type: cast(str, sample_key.scout_key) for sample_key in sample_keys
-        }
-        scout_load_config["samples"] = []
-        for case_sample in analysis.case.links:
-            sample: Sample = case_sample.sample
-            sample_load_config: dict = {
-                sample_scout_key_by_file_type[file.file_type]: file.full_path
-                for file in self.housekeeper_api.files(
-                    version=analysis.housekeeper_version_id,
-                    file_types=list(sample_scout_key_by_file_type.keys()),
-                    tags={sample.internal_id},
-                ).all()
-            }
-            sample_load_config["analysis_type"] = MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE[
+        sample_scout_key_by_file_type: dict[str, str] = self._get_scout_key_by_file_type(
+            analysis=analysis, scout_level=ScoutLevel.SAMPLE
+        )
+        samples: list[ScoutLoadSample] = [
+            self._get_sample(
+                analysis=analysis,
+                case_sample=case_sample,
+                scout_key_by_file_type=sample_scout_key_by_file_type,
+            )
+            for case_sample in case.links
+        ]
+        load_config = ScoutLoadConfig(
+            **case_files,  # pyright: ignore[reportArgumentType] - keys from UploadKeys, checked by extra=forbid
+            analysis_date=analysis.completed_at or analysis.started_at,
+            default_gene_panels=case.panels,
+            family=case.internal_id,
+            family_name=case.name,
+            human_genome_build=WORKFLOW_TO_GENOME_VERSION_MAP[analysis.workflow],
+            owner=case.customer.internal_id,
+            rank_score_threshold=self.oncoflow_config.rank_score_threshold,
+            samples=samples,
+            synopsis=case.synopsis,
+            track=UploadTrack.CANCER,
+        )
+        write_yaml(content=load_config.model_dump(exclude_none=True), file_path=file_path)
+
+    def _get_sample(
+        self, analysis: Analysis, case_sample: CaseSample, scout_key_by_file_type: dict[str, str]
+    ) -> ScoutLoadSample:
+        sample: Sample = case_sample.sample
+        sample_files: dict[str, str] = self._get_files(
+            analysis=analysis,
+            scout_key_by_file_type=scout_key_by_file_type,
+            tags={sample.internal_id},
+        )
+        lims_sample: dict = self.lims_api.sample(sample.internal_id)
+        return ScoutLoadSample(
+            **sample_files,  # pyright: ignore[reportArgumentType] - keys from UploadKeys, checked by extra=forbid
+            analysis_type=MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE[
                 (sample.prep_category, sample.read_type)
-            ]
-            sample_load_config["father"] = (
+            ],
+            father=(
                 case_sample.father.internal_id
                 if case_sample.father
                 else RelationshipStatus.HAS_NO_PARENT
-            )
-            sample_load_config["mother"] = (
+            ),
+            mother=(
                 case_sample.mother.internal_id
                 if case_sample.mother
                 else RelationshipStatus.HAS_NO_PARENT
-            )
-            sample_load_config["phenotype"] = self._get_phenotype(case_sample)
-            sample_load_config["sample_id"] = sample.internal_id
-            sample_load_config["sample_name"] = sample.name
-            sample_load_config["sex"] = sample.sex
-            sample_load_config["subject_id"] = cast(str, sample.subject_id)
-            lims_sample_dict: dict = self.lims_api.sample(sample.internal_id)
-            sample_load_config["tissue_type"] = lims_sample_dict.get("source")
-            sample_load_config["tumor_purity"] = lims_sample_dict.get("tumour_purity") or 0
-            scout_load_config["samples"].append(sample_load_config)
+            ),
+            phenotype=self._get_phenotype(case_sample),
+            sample_id=sample.internal_id,
+            sample_name=sample.name,
+            sex=sample.sex,
+            subject_id=sample.subject_id,
+            tissue_type=lims_sample.get("source"),
+            tumor_purity=lims_sample.get("tumour_purity") or 0,
+        )
 
-        write_yaml(content=scout_load_config, file_path=file_path)
+    def _get_scout_key_by_file_type(
+        self, analysis: Analysis, scout_level: ScoutLevel
+    ) -> dict[str, str]:
+        upload_keys: list[UploadKeys] = self.status_db.get_upload_keys_for_scout(
+            workflow=analysis.workflow, scout_level=scout_level
+        )
+        return {key.file_type: cast(str, key.scout_key) for key in upload_keys}
+
+    def _get_files(
+        self,
+        analysis: Analysis,
+        scout_key_by_file_type: dict[str, str],
+        tags: set[str] | None = None,
+    ) -> dict[str, str]:
+        """Return Scout key -> file path for the Housekeeper files of the given file types."""
+        files: list[File] = self.housekeeper_api.files(
+            version=analysis.housekeeper_version_id,
+            file_types=list(scout_key_by_file_type.keys()),
+            tags=tags or set(),
+        ).all()
+        return {scout_key_by_file_type[cast(str, file.file_type)]: file.full_path for file in files}
 
     @staticmethod
-    def _get_phenotype(case_sample: CaseSample) -> PhenotypeStatus:
-        return (
-            PhenotypeStatus.AFFECTED if case_sample.sample.is_tumour else PhenotypeStatus.UNAFFECTED
-        )
+    def _get_phenotype(case_sample: CaseSample) -> StatusOptions:
+        return StatusOptions.AFFECTED if case_sample.sample.is_tumour else StatusOptions.UNAFFECTED
