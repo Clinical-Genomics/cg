@@ -69,6 +69,8 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
             rsync_service=rsync_service.as_type,
             status_db=status_db.as_type,
             trailblazer_api=trailblazer_api.as_type,
+            lims_api=create_autospec(LimsAPI),
+            workflow_root_directory=Path("workflow/root"),
         )
 
     # THEN the analysis uploaded_started_at should be set
@@ -94,7 +96,6 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     "data_delivery_type",
     [
         DataDelivery.ANALYSIS_FILES,
-        DataDelivery.ANALYSIS_SCOUT,
     ],
 )
 @pytest.mark.freeze_time
@@ -167,6 +168,8 @@ def test_upload_results_analysis(
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
+        lims_api=create_autospec(LimsAPI),
+        workflow_root_directory=Path("workflow/root"),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -215,8 +218,6 @@ def test_upload_results_analysis(
     [
         DataDelivery.FASTQ,
         DataDelivery.BAM,
-        DataDelivery.RAW_DATA_SCOUT,
-        DataDelivery.FASTQ_SCOUT,
     ],
 )
 @pytest.mark.freeze_time
@@ -318,6 +319,8 @@ def test_upload_results_raw_data_fastq(
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
+        lims_api=create_autospec(LimsAPI),
+        workflow_root_directory=Path("workflow/root"),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -388,7 +391,6 @@ def test_upload_results_raw_data_fastq(
     [
         DataDelivery.FASTQ,
         DataDelivery.BAM,
-        DataDelivery.RAW_DATA_SCOUT,
     ],
 )
 @pytest.mark.freeze_time
@@ -475,6 +477,8 @@ def test_upload_results_raw_data_bam(fs: FakeFilesystem, data_delivery_type: Dat
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
+        lims_api=create_autospec(LimsAPI),
+        workflow_root_directory=Path("workflow/root"),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -538,9 +542,7 @@ def test_upload_results_raw_data_bam(fs: FakeFilesystem, data_delivery_type: Dat
     "data_delivery_type",
     [
         DataDelivery.FASTQ_ANALYSIS,
-        DataDelivery.FASTQ_ANALYSIS_SCOUT,
         DataDelivery.RAW_DATA_ANALYSIS,
-        DataDelivery.RAW_DATA_ANALYSIS_SCOUT,
     ],
 )
 @pytest.mark.freeze_time
@@ -654,6 +656,8 @@ def test_upload_results_raw_data_and_analysis(
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
+        lims_api=create_autospec(LimsAPI),
+        workflow_root_directory=Path("workflow/root"),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -732,6 +736,8 @@ def test_upload_results_not_implemented_error():
             rsync_service=rsync_service.as_type,
             status_db=create_autospec(Store),
             trailblazer_api=create_autospec(TrailblazerAPI),
+            lims_api=create_autospec(LimsAPI),
+            workflow_root_directory=Path("workflow/root"),
         )
 
     # THEN the rsync service should not have been called
