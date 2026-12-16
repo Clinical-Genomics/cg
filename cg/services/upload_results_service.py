@@ -319,7 +319,7 @@ def _upload_to_scout(
         sample_load_config["sex"] = sample.sex
         sample_load_config["subject_id"] = cast(str, sample.subject_id)
         lims_sample_dict: dict = lims_api.sample(sample.internal_id)
-        sample_load_config["tissue_type"] = lims_sample_dict.get("source") or "unknown"
+        sample_load_config["tissue_type"] = lims_sample_dict.get("source")
         sample_load_config["tumor_purity"] = lims_sample_dict.get("tumour_purity") or 0
         scout_load_config["samples"].append(sample_load_config)
 
