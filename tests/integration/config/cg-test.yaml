@@ -172,6 +172,7 @@ nallo:
   params: {test_root_dir}/nallo_params.yaml
   pipeline_deliverables: "nallo_pipeline_deliverables.yaml"
   platform: {test_root_dir}/platform.config
+  pre_run_script: ""
   profile: nallo_profile
   rank_model_threshold: 8
   rank_model_snv: {test_root_dir}/ghxx_nallo_rank_model_snvs.ini
@@ -197,10 +198,12 @@ oncoflow:
   params: {test_root_dir}/oncoflow_params.yaml
   pipeline_deliverables: "oncoflow_pipeline_deliverables.yaml"
   platform: {test_root_dir}/platform.config
+  pre_run_script: ""
   profile: oncoflow_profile
   rank_model_threshold: 5
   rank_model_snv: {test_root_dir}/ghxx_oncoflow_rank_model_snvs.ini
   rank_model_sv: {test_root_dir}/ghxx_oncoflow_rank_model_svs.ini
+  rank_score_threshold: -100
   reference: "oncoflow-reference.fasta"
   resources: {test_root_dir}/oncoflow_resources.config
   repository: oncoflow_repository
@@ -227,6 +230,7 @@ raredisease:
   params: {test_root_dir}/raredisease_params.yaml
   pipeline_deliverables: "raredisease_pipeline_deliverables.yaml"
   platform: {test_root_dir}/platform.config
+  pre_run_script: ""
   profile: raredisease_profile
   rank_model_threshold: 5
   rank_model_snv: {test_root_dir}/ghxx_rd_rank_model_snvs.ini
