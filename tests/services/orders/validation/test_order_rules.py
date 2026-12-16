@@ -2,6 +2,7 @@ from cg.services.orders.validation.errors.order_errors import (
     CustomerCannotSkipReceptionControlError,
     CustomerDoesNotExistError,
     IncorrectNumberOfControlsError,
+    MultipleNegativeControlError,
     NoNegativeControlError,
     UserNotAssociatedWithCustomerError,
 )
@@ -87,6 +88,20 @@ def test_validate_admin_bypass(base_store: Store, valid_order: TomteOrder, helpe
     assert not errors
 
 
+def test_validate_order_has_one_negative_control_no_error(
+    valid_trana_order: TranaOrder,
+):
+    # GIVEN a Trana order with one negative control sample
+
+    # WHEN validating that the order has one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_one_negative_control(
+        order=valid_trana_order
+    )
+
+    # THEN no error should be raised
+    assert not errors
+
+
 def test_validate_order_has_one_negative_control_no_control(
     trana_order_with_no_control: TranaOrder,
 ):
@@ -99,3 +114,17 @@ def test_validate_order_has_one_negative_control_no_control(
 
     # THEN a NoNegativeControlError was raised
     assert isinstance(errors[0], NoNegativeControlError)
+
+
+def test_validate_order_has_one_negative_control_multiple_controls(
+    trana_order_with_two_controls: TranaOrder,
+):
+    # GIVEN a Trana order with multiple negative control samples
+
+    # WHEN validating that the order has one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_one_negative_control(
+        order=trana_order_with_two_controls
+    )
+
+    # THEN a MultipleNegativeControlError was raised
+    assert isinstance(errors[0], MultipleNegativeControlError)
