@@ -5,7 +5,13 @@ import pytest
 from cg.apps.lims import LimsAPI
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.models.orders.constants import OrderType
-from cg.models.orders.sample_base import ContainerEnum, ControlEnum, SexEnum, StatusEnum
+from cg.models.orders.sample_base import (
+    ContainerEnum,
+    ControlEnum,
+    PriorityEnum,
+    SexEnum,
+    StatusEnum,
+)
 from cg.services.orders.validation.constants import MINIMUM_VOLUME
 from cg.services.orders.validation.models.existing_sample import ExistingSample
 from cg.services.orders.validation.order_type_maps import ORDER_TYPE_RULE_SET_MAP, RuleSet
@@ -13,6 +19,9 @@ from cg.services.orders.validation.order_types.tomte.constants import TomteDeliv
 from cg.services.orders.validation.order_types.tomte.models.case import TomteCase
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
 from cg.services.orders.validation.order_types.tomte.models.sample import TomteSample
+from cg.services.orders.validation.order_types.trana.constants import TranaDeliveryType
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana.models.sample import TranaSample
 from cg.services.orders.validation.service import OrderValidationService
 from cg.store.models import Application, Customer, User
 from cg.store.store import Store
@@ -206,6 +215,32 @@ def order_with_siblings_as_parents():
 
     case = create_case([child, father, mother, grandfather, grandmother])
     return create_tomte_order([case])
+
+
+@pytest.fixture
+def trana_order_with_no_control() -> TranaOrder:
+    sample_1 = TranaSample(
+        application="LWOLSKB070",
+        container=ContainerEnum.no_container,
+        priority=PriorityEnum.standard,
+        name="trana-sample-1",
+        negative_control=False,
+    )
+    sample_2 = TranaSample(
+        application="LWOLSKB070",
+        container=ContainerEnum.no_container,
+        priority=PriorityEnum.standard,
+        name="trana-sample-2",
+        negative_control=False,
+    )
+
+    return TranaOrder(
+        customer="cust000",
+        delivery_type=TranaDeliveryType.ANALYSIS,
+        name="trana_order",
+        project_type=OrderType.TRANA_16S,
+        samples=[sample_1, sample_2],
+    )
 
 
 @pytest.fixture
