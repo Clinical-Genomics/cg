@@ -36,6 +36,7 @@ def config() -> CGConfig:
             resources="/path/to/resources.yaml",
             launch_directory="/path/to/launch",
             pipeline_deliverables="/path/to/pipeline_deliverables.yaml",
+            pre_run_script="",
             profile="singularity",
             repository="https://repo",
             revision="3.0.1",
