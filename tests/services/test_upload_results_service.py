@@ -829,7 +829,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     lims_api.sample = Mock(
         side_effect=[
             {"source": "tissue", "tumour_purity": 50.0},
-            {"source": "blood", "tumour_purity": None},
+            {"source": "blood"},
         ]
     )
 
@@ -893,4 +893,6 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         "synopsis": "Synopsis",
         "track": "cancer",
     }
-    write_yaml_spy.assert_called_once_with(content=expected_content, file_path="?")
+    write_yaml_spy.assert_called_once_with(
+        content=expected_content, file_path=Path("scout_load_config_path")
+    )

@@ -286,7 +286,7 @@ def _upload_to_scout(
     scout_load_config["samples"] = []
     for case_sample in analysis.case.links:
         sample: Sample = case_sample.sample
-        sample_load_config: dict[str, str] = {
+        sample_load_config: dict = {
             sample_scout_key_by_file_type[file.file_type]: file.full_path
             for file in housekeeper_api.files(
                 version=analysis.housekeeper_version_id,
@@ -314,8 +314,8 @@ def _upload_to_scout(
         sample_load_config["subject_id"] = cast(str, sample.subject_id)
         # TODO: Add sample info from StatusDB!
         lims_sample_dict: dict = lims_api.sample(sample.internal_id)
-        sample_load_config["source"] = lims_sample_dict.get("source", "unknown")
-        sample_load_config["tumor_purity"] = lims_sample_dict.get("tumour_purity", 0)
+        sample_load_config["tissue_type"] = lims_sample_dict.get("source") or "unknown"
+        sample_load_config["tumor_purity"] = lims_sample_dict.get("tumour_purity") or 0
         scout_load_config["samples"].append(sample_load_config)
 
     # TODO: Add case info from StatusDB!
