@@ -608,6 +608,9 @@ class Case(Base, PriorityMixin):
     def get_nextflow_config_file_path(self, root_directory: str | Path) -> Path:
         return Path(root_directory, self.internal_id, f"{self.internal_id}_nextflow_config.json")
 
+    def get_scout_load_config_path(self, root_directory: str | Path) -> Path:
+        return Path(root_directory, self.internal_id, "scout_load.yaml")
+
     def are_all_samples_control(self) -> bool:
         """Return True if all case samples are controls."""
         return all(

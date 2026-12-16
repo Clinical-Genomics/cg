@@ -794,6 +794,8 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         synopsis="Synopsis",
     )
     case.name = "uncle_name"
+    case.get_scout_load_config_path = Mock(return_value=Path("root/case/scout_load.yaml"))
+    fs.create_dir("root/case")
     case_sample_1.case = case
     case_sample_2.case = case
 
@@ -845,6 +847,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         rsync_service=create_autospec(DeliveryRsyncService),
         status_db=status_db.as_type,
         trailblazer_api=create_autospec(TrailblazerAPI),
+        workflow_root_directory=Path("root"),
     )
 
     # THEN we should have fetched the correct case upload keys
@@ -894,5 +897,5 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         "track": "cancer",
     }
     write_yaml_spy.assert_called_once_with(
-        content=expected_content, file_path=Path("scout_load_config_path")
+        content=expected_content, file_path=Path("root/case/scout_load.yaml")
     )
