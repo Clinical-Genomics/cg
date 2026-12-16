@@ -1,4 +1,3 @@
-from pathlib import Path
 from unittest.mock import Mock, create_autospec
 
 from click.testing import CliRunner
@@ -6,14 +5,15 @@ from pytest_mock import MockerFixture
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.tb.api import TrailblazerAPI
+from cg.cli.workflow.trana_its import trana_its_commands
 from cg.cli.workflow.trana_its.trana_its_commands import (
     analysis_qc_service,
     perform_qc_check,
     store,
     store_analysis_service,
     upload,
-    upload_results_service,
 )
+from cg.constants import Workflow
 from cg.exc import MandatoryFileMissingError
 from cg.models.cg_config import CGConfig, TranaConfig
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
@@ -186,7 +186,7 @@ def test_store_fails_qc(mocker: MockerFixture):
 
 def test_upload(mocker: MockerFixture):
     # GIVEN a case with an analysis
-    case: Case = create_autospec(Case)
+    case: Case = create_autospec(Case, data_analysis=Workflow.TRANA_ITS)
     analysis: Analysis = create_autospec(Analysis, id=2)
     case.get_latest_analysis_strict = Mock(return_value=analysis)
 
@@ -205,8 +205,8 @@ def test_upload(mocker: MockerFixture):
         trailblazer_api=create_autospec(TrailblazerAPI),
     )
 
-    # GIVEN an upload_results_service
-    upload_mock = mocker.patch.object(upload_results_service, "upload_results")
+    # GIVEN an upload service factory
+    factory_mock = mocker.patch.object(trana_its_commands, "UploadServiceFactory")
 
     # WHEN calling upload with the case
     cli_runner = CliRunner()
@@ -215,12 +215,9 @@ def test_upload(mocker: MockerFixture):
     # THEN we should have fetched the case using the provided case id
     status_db.as_mock.get_case_by_internal_id_strict.assert_called_once_with("case_id")
 
-    # THEN the upload_results_service should have been called
-    upload_mock.assert_called_once_with(
-        analysis=analysis,
-        base_delivery_path=Path(cg_config.delivery_path),
-        housekeeper_api=cg_config.housekeeper_api,
-        rsync_service=cg_config.delivery_rsync_service,
-        status_db=cg_config.status_db,
-        trailblazer_api=cg_config.trailblazer_api,
+    # THEN the upload service for the workflow should have uploaded the latest analysis
+    factory_mock.assert_called_once_with(cg_config)
+    factory_mock.return_value.get_upload_service.assert_called_once_with(Workflow.TRANA_ITS)
+    factory_mock.return_value.get_upload_service.return_value.upload.assert_called_once_with(
+        analysis=analysis
     )

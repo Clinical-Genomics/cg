@@ -46,6 +46,11 @@ from cg.meta.upload.raw_data.raw_data_upload_api import RawDataUploadAPI
 from cg.meta.upload.tomte.tomte import TomteUploadAPI
 from cg.meta.upload.upload_api import UploadAPI
 from cg.models.cg_config import CGConfig
+from cg.services.upload.upload_service import UploadService
+from cg.services.upload.upload_service_factory import (
+    UPLOAD_SERVICE_WORKFLOWS,
+    UploadServiceFactory,
+)
 from cg.store.models import Analysis, Case
 from cg.store.store import Store
 from cg.utils.click.EnumChoice import EnumChoice
@@ -58,6 +63,8 @@ LOG = logging.getLogger(__name__)
 @click.option(
     "-r",
     "--restart",
+    "--re-upload",
+    "restart",
     is_flag=True,
     help="Force upload of an analysis that has already been uploaded or marked as started",
 )
@@ -73,6 +80,20 @@ def upload(context: click.Context, case_id: str | None, restart: bool):
     if context.invoked_subcommand is not None:
         context.obj.meta_apis["upload_api"] = upload_api
     elif case_id:  # Provided case ID without a subcommand: upload everything
+        case: Case = config_object.status_db.get_case_by_internal_id_strict(case_id)
+        if case.data_analysis in UPLOAD_SERVICE_WORKFLOWS:
+            upload_service: UploadService = UploadServiceFactory(config_object).get_upload_service(
+                case.data_analysis
+            )
+            try:
+                upload_service.upload(analysis=case.get_latest_analysis_strict(), re_upload=restart)
+            except AnalysisAlreadyUploadedError as error:
+                LOG.warning(error)
+                return
+            click.echo(
+                click.style(f"Upload process for {case_id} successfully executed", fg="green")
+            )
+            return
         try:
             upload_api.analysis_api.status_db.verify_case_exists(case_id)
             case: Case = upload_api.status_db.get_case_by_internal_id_strict(case_id)

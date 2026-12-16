@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 from unittest.mock import ANY, Mock, create_autospec
 
+import pytest
 from click.testing import CliRunner, Result
 from pytest_mock import MockerFixture
 
@@ -97,3 +98,44 @@ def test_upload_raw_data_case(cli_runner: CliRunner, mocker: MockerFixture):
     # THEN the upload succeeds and RawDataUploadAPI.upload is called
     assert result.exit_code == EXIT_SUCCESS
     raw_data_upload_api.as_mock.upload.assert_called_once_with(ctx=ANY, case=case, restart=False)
+
+
+@pytest.mark.parametrize(
+    "args, re_upload", [([], False), (["--re-upload"], True), (["--restart"], True)]
+)
+def test_upload_service_workflow_case(
+    cli_runner: CliRunner, mocker: MockerFixture, args: list[str], re_upload: bool
+):
+    # GIVEN an Oncoflow case with an analysis
+    analysis: Analysis = create_autospec(Analysis)
+    case: Case = create_autospec(Case, data_analysis=Workflow.ONCOFLOW, internal_id="onco_case")
+    case.get_latest_analysis_strict = Mock(return_value=analysis)
+
+    # GIVEN a status_db with the case
+    status_db: Store = create_autospec(Store)
+    status_db.get_case_by_internal_id_strict = Mock(return_value=case)
+
+    # GIVEN an upload service factory
+    factory_mock = mocker.patch.object(base, "UploadServiceFactory")
+
+    # GIVEN a context with the status_db
+    context: CGConfig = create_autospec(
+        CGConfig,
+        status_db=status_db,
+        meta_apis={},
+        run_instruments=create_autospec(
+            RunInstruments,
+            illumina=create_autospec(IlluminaConfig, demultiplexed_runs_dir="some_dir"),
+        ),
+        mip_rd_dna=create_autospec(MipConfig, reference="reference.fasta"),
+    )
+
+    # WHEN uploading the case
+    result: Result = cli_runner.invoke(upload, ["--case", "onco_case", *args], obj=context)
+
+    # THEN the Oncoflow upload service uploads the latest analysis
+    assert result.exit_code == EXIT_SUCCESS
+    factory_mock.return_value.get_upload_service.assert_called_once_with(Workflow.ONCOFLOW)
+    factory_mock.return_value.get_upload_service.return_value.upload.assert_called_once_with(
+        analysis=analysis, re_upload=re_upload
+    )
