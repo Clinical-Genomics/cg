@@ -211,3 +211,25 @@ class RnafusionLoadConfig(ScoutLoadConfig):
     RNAfusion_report_research: str | None = None
     samples: list[ScoutCancerIndividual] = []
     vcf_fusion: str | None = None
+
+
+class OncoflowIndividual(ScoutCancerIndividual):
+    """Strict sample model: unknown keys (e.g. a mistyped scout_key in UploadKeys) are errors."""
+
+    alignment_path: str
+    phenotype: str
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+
+class OncoflowLoadConfig(ScoutLoadConfig):
+    """Strict case model: unknown keys (e.g. a mistyped scout_key in UploadKeys) are errors."""
+
+    analysis_date: datetime
+    human_genome_build: str
+    rank_score_threshold: int
+    oncoanalyser_orange_report: str | None = None
+    vcf_cancer: str
+    vcf_cancer_sv: str | None = None
+    samples: list[OncoflowIndividual]
+    track: Literal[UploadTrack.CANCER.value] = UploadTrack.CANCER.value
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
