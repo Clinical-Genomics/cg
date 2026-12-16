@@ -8,14 +8,17 @@ from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.cli.workflow.trana_16s.trana_16s_commands import (
     analysis_qc_service,
+    analysis_upload_service,
     perform_qc_check,
     store,
     store_analysis_service,
     upload,
-    upload_results_service,
 )
 from cg.exc import MandatoryFileMissingError
 from cg.models.cg_config import CGConfig, TranaConfig
+from cg.services.analysis_upload_service.configurator.file_creators.scout_load.factory import (
+    ScoutLoadCreatorFactory,
+)
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.store.models import Analysis, Case
 from cg.store.store import Store
@@ -205,8 +208,15 @@ def test_upload(mocker: MockerFixture):
         trailblazer_api=create_autospec(TrailblazerAPI),
     )
 
-    # GIVEN an upload_results_service
-    upload_mock = mocker.patch.object(upload_results_service, "upload_results")
+    # GIVEN a Scout load creator factory
+    scout_load_creator_factory: ScoutLoadCreatorFactory = create_autospec(ScoutLoadCreatorFactory)
+    factory_class_mock = mocker.patch(
+        "cg.cli.workflow.trana_16s.trana_16s_commands.ScoutLoadCreatorFactory",
+        return_value=scout_load_creator_factory,
+    )
+
+    # GIVEN an analysis upload service
+    upload_mock = mocker.patch.object(analysis_upload_service, "upload_results")
 
     # WHEN calling upload with the case
     cli_runner = CliRunner()
@@ -215,7 +225,10 @@ def test_upload(mocker: MockerFixture):
     # THEN we should have fetched the case using the provided case id
     status_db.as_mock.get_case_by_internal_id_strict.assert_called_once_with("case_id")
 
-    # THEN the upload_results_service should have been called
+    # THEN the factory should have been created from the CG config
+    factory_class_mock.assert_called_once_with(cg_config)
+
+    # THEN the analysis upload service should have been called
     upload_mock.assert_called_once_with(
         analysis=analysis,
         base_delivery_path=Path(cg_config.delivery_path),
@@ -223,4 +236,6 @@ def test_upload(mocker: MockerFixture):
         rsync_service=cg_config.delivery_rsync_service,
         status_db=cg_config.status_db,
         trailblazer_api=cg_config.trailblazer_api,
+        scout_load_creator_factory=scout_load_creator_factory,
+        workflow_root=Path("root_dir"),
     )

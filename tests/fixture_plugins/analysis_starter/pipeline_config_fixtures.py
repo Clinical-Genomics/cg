@@ -212,4 +212,5 @@ def tomte_config_object(get_nextflow_config_dict: Callable) -> TomteConfig:
 @pytest.fixture
 def oncoflow_config_object(get_nextflow_config_dict: Callable) -> OncoflowConfig:
     config: dict = get_nextflow_config_dict(workflow=Workflow.ONCOFLOW)
+    config["rank_score_threshold"] = -100
     return OncoflowConfig.model_validate(config)
