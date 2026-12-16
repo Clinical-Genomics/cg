@@ -1,0 +1,186 @@
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import Mock, create_autospec
+
+import pytest
+from housekeeper.store.models import File
+from pyfakefs.fake_filesystem import FakeFilesystem
+from pytest_mock import MockerFixture
+from sqlalchemy.orm import Query
+
+from cg.apps.housekeeper.hk import HousekeeperAPI
+from cg.apps.lims import LimsAPI
+from cg.constants import DataDelivery
+from cg.constants.constants import SexOptions, Workflow
+from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
+from cg.models.cg_config import OncoflowConfig
+from cg.services.analysis_upload_service.configurator.file_creators.scout_load import (
+    oncoflow_scout_load_file_creator,
+)
+from cg.services.analysis_upload_service.configurator.file_creators.scout_load.oncoflow_scout_load_file_creator import (
+    OncoflowScoutLoadFileCreator,
+)
+from cg.store.models import Analysis, Case, CaseSample, Customer, Sample, ScoutLevel, UploadKeys
+from cg.store.store import Store
+from tests.typed_mock import TypedMock, create_typed_mock
+
+
+@pytest.mark.freeze_time
+def test_create(fs: FakeFilesystem, mocker: MockerFixture):
+    # GIVEN an analysis tied to a case with Scout delivery
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+
+    # GIVEN upload keys
+    status_db.as_type.get_upload_keys_for_scout = Mock(
+        side_effect=[
+            [
+                create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key"),
+            ],
+            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
+        ]
+    )
+
+    sample_1: Sample = create_autospec(
+        Sample,
+        prep_category=SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
+        read_type=ReadType.SHORT_READ,
+        internal_id="ACC1A1",
+        is_tumour=True,
+        links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
+        sex=SexOptions.MALE,
+        subject_id="patient0",
+    )
+    sample_1.name = "truman"
+    case_sample_1: CaseSample = create_autospec(
+        CaseSample, sample=sample_1, father=None, mother=None
+    )
+
+    sample_2: Sample = create_autospec(
+        Sample,
+        prep_category=SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
+        read_type=ReadType.SHORT_READ,
+        internal_id="ACC1A2",
+        is_tumour=False,
+        links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
+        sex=SexOptions.MALE,
+        subject_id="patient0",
+    )
+    sample_2.name = "norman"
+    case_sample_2: CaseSample = create_autospec(
+        CaseSample, sample=sample_2, father=None, mother=None
+    )
+
+    case: Case = create_autospec(
+        Case,
+        data_analysis=Workflow.ONCOFLOW,
+        samples=[sample_1, sample_2],
+        internal_id="case_id",
+        links=[case_sample_1, case_sample_2],
+        customer=create_autospec(Customer, internal_id="cust6666"),
+        panels=[],
+        synopsis="Synopsis",
+    )
+    case.name = "uncle_name"
+    fs.create_dir("root/case")
+    case_sample_1.case = case
+    case_sample_2.case = case
+
+    analysis: Analysis = create_autospec(
+        Analysis,
+        case=case,
+        data_delivery=DataDelivery.SCOUT,
+        workflow=Workflow.ONCOFLOW,
+        completed_at=datetime.now(),
+    )
+
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
+    case_query = create_autospec(Query)
+    case_query.all = Mock(
+        return_value=[create_autospec(File, file_type="case-file-type", full_path="case/path")]
+    )
+    sample_1_query = create_autospec(Query)
+    sample_1_query.all = Mock(
+        return_value=[
+            create_autospec(File, file_type="sample-file-type", full_path="sample_1/path")
+        ]
+    )
+    sample_2_query = create_autospec(Query)
+    sample_2_query.all = Mock(
+        return_value=[
+            create_autospec(File, file_type="sample-file-type", full_path="sample_2/path")
+        ]
+    )
+    housekeeper_api.as_type.files = Mock(side_effect=[case_query, sample_1_query, sample_2_query])
+
+    # GIVEN values in LIMS
+    lims_api: LimsAPI = create_autospec(LimsAPI)
+    lims_api.sample = Mock(
+        side_effect=[
+            {"source": "tissue", "tumour_purity": 50.0},
+            {"source": "blood"},
+        ]
+    )
+
+    # GIVEN write yaml spy
+    write_yaml_spy = mocker.spy(oncoflow_scout_load_file_creator, "write_yaml")
+
+    # GIVEN an Oncoflow Scout load file creator
+    creator = OncoflowScoutLoadFileCreator(
+        housekeeper_api=housekeeper_api.as_type,
+        status_db=status_db.as_type,
+        lims_api=lims_api,
+        oncoflow_config=create_autospec(OncoflowConfig, rank_score_threshold=-100),
+    )
+
+    # WHEN creating the Scout load config
+    creator.create(analysis=analysis, file_path=Path("root/case/scout_load.yaml"))
+
+    # THEN we should have fetched the correct case upload keys
+    status_db.as_mock.get_upload_keys_for_scout.assert_any_call(
+        workflow=analysis.workflow, scout_level=ScoutLevel.CASE
+    )
+
+    # THEN a Scout upload config should have been created
+    expected_content: dict = {
+        "analysis_date": datetime.now(),
+        "family": "case_id",
+        "family_name": "uncle_name",
+        "owner": "cust6666",
+        "human_genome_build": "38",
+        "default_gene_panels": [],
+        "rank_score_threshold": -100,
+        "case_key": "case/path",
+        "samples": [
+            {
+                "sample_key": "sample_1/path",
+                "analysis_type": "wgs",
+                "father": "0",
+                "mother": "0",
+                "phenotype": "affected",
+                "sample_id": "ACC1A1",
+                "sample_name": "truman",
+                "sex": "male",
+                "subject_id": "patient0",
+                "tissue_type": "tissue",
+                "tumor_purity": 50.0,
+            },
+            {
+                "sample_key": "sample_2/path",
+                "analysis_type": "wgs",
+                "father": "0",
+                "mother": "0",
+                "phenotype": "unaffected",
+                "sample_id": "ACC1A2",
+                "sample_name": "norman",
+                "sex": "male",
+                "subject_id": "patient0",
+                "tissue_type": "blood",
+                "tumor_purity": 0,
+            },
+        ],
+        "synopsis": "Synopsis",
+        "track": "cancer",
+    }
+    write_yaml_spy.assert_called_once_with(
+        content=expected_content, file_path=Path("root/case/scout_load.yaml")
+    )
