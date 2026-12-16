@@ -7,6 +7,7 @@ from typing import Any, cast
 from housekeeper.store.models import File
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
+from cg.apps.lims import LimsAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery, SequencingFileTag, Workflow
@@ -31,6 +32,7 @@ def upload_results(
     rsync_service: DeliveryRsyncService,
     status_db: Store,
     trailblazer_api: TrailblazerAPI,
+    lims_api: LimsAPI,
 ):
     status_db.update_analysis_upload_started_at(
         analysis_id=analysis.id, upload_started_at=datetime.now()
@@ -49,7 +51,12 @@ def upload_results(
     # TODO think of order so uploaded at is not set multiple times
 
     if analysis.data_delivery.includes_scout_delivery:
-        _upload_to_scout(analysis=analysis, status_db=status_db, housekeeper_api=housekeeper_api)
+        _upload_to_scout(
+            analysis=analysis,
+            status_db=status_db,
+            housekeeper_api=housekeeper_api,
+            lims_api=lims_api,
+        )
 
 
 def _upload_to_customer_inbox(
@@ -240,7 +247,9 @@ def _create_sample_delivery_directory(
     return sample_delivery_directory
 
 
-def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: HousekeeperAPI):
+def _upload_to_scout(
+    analysis: Analysis, status_db: Store, housekeeper_api: HousekeeperAPI, lims_api: LimsAPI
+):
     # TODO: Implement
     case_keys: list[UploadKeys] = status_db.get_upload_keys_for_scout(
         workflow=analysis.workflow, scout_level=ScoutLevel.CASE
@@ -304,7 +313,11 @@ def _upload_to_scout(analysis: Analysis, status_db: Store, housekeeper_api: Hous
         sample_load_config["sex"] = sample.sex
         sample_load_config["subject_id"] = cast(str, sample.subject_id)
         # TODO: Add sample info from StatusDB!
+        lims_sample_dict: dict = lims_api.sample(sample.internal_id)
+        sample_load_config["source"] = lims_sample_dict.get("source", "unknown")
+        sample_load_config["tumor_purity"] = lims_sample_dict.get("tumour_purity", 0)
         scout_load_config["samples"].append(sample_load_config)
+
     # TODO: Add case info from StatusDB!
 
     write_yaml(content=scout_load_config, file_path=Path("scout_load_config_path"))

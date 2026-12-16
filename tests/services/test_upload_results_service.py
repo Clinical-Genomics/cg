@@ -9,6 +9,7 @@ from pytest_mock import MockerFixture
 from sqlalchemy.orm import Query
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
+from cg.apps.lims import LimsAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery
@@ -823,6 +824,15 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     )
     housekeeper_api.as_type.files = Mock(side_effect=[case_query, sample_1_query, sample_2_query])
 
+    # GIVEN values in LIMS
+    lims_api: LimsAPI = create_autospec(LimsAPI)
+    lims_api.sample = Mock(
+        side_effect=[
+            {"source": "tissue", "tumour_purity": 50.0},
+            {"source": "blood", "tumour_purity": None},
+        ]
+    )
+
     # GIVEN write yaml spy
     write_yaml_spy = mocker.spy(upload_results_service, "write_yaml")
 
@@ -831,6 +841,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         analysis=analysis,
         base_delivery_path=create_autospec(Path),
         housekeeper_api=housekeeper_api.as_type,
+        lims_api=lims_api,
         rsync_service=create_autospec(DeliveryRsyncService),
         status_db=status_db.as_type,
         trailblazer_api=create_autospec(TrailblazerAPI),
@@ -862,8 +873,8 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
                 "sample_name": "truman",
                 "sex": "male",
                 "subject_id": "patient0",
-                "tissue_type": "<TISSUE_TYPE>",
-                "tumor_purity": "<TUMOR_PURITY>",
+                "tissue_type": "tissue",
+                "tumor_purity": 50.0,
             },
             {
                 "sample_key": "sample_2/path",
@@ -875,8 +886,8 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
                 "sample_name": "norman",
                 "sex": "male",
                 "subject_id": "patient0",
-                "tissue_type": "<TISSUE_TYPE>",
-                "tumor_purity": "<TUMOR_PURITY>",
+                "tissue_type": "blood",
+                "tumor_purity": 0,
             },
         ],
         "synopsis": "Synopsis",
