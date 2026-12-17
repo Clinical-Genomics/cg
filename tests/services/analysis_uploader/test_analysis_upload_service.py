@@ -19,20 +19,17 @@ from cg.constants.priority import Priority, TrailblazerPriority
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingUploadKeysError
-from cg.models.cg_config import OncoflowConfig
+from cg.models.cg_config import CGConfig
 from cg.services.analysis_uploader import analysis_upload_service
 from cg.services.analysis_uploader.analysis_upload_service import os as upload_os
-from cg.services.deliver_files.rsync.service import DeliveryRsyncService
-from cg.store.models import (
-    Analysis,
-    Case,
-    CaseSample,
-    Customer,
-    Order,
-    Sample,
-    ScoutLevel,
-    UploadKeys,
+from cg.services.analysis_uploader.factories.scout_load_config_creator_factory import (
+    ScoutLoadConfigCreatorFactory,
 )
+from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.oncoflow_scout_load_config_creator import (
+    OncoflowScoutLoadConfigCreator,
+)
+from cg.services.deliver_files.rsync.service import DeliveryRsyncService
+from cg.store.models import Analysis, Case, CaseSample, Customer, Order, Sample, UploadKeys
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
@@ -70,8 +67,7 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
             rsync_service=rsync_service.as_type,
             status_db=status_db.as_type,
             trailblazer_api=trailblazer_api.as_type,
-            lims_api=create_autospec(LimsAPI),
-            oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
+            cg_config=create_autospec(CGConfig),
         )
 
     # THEN the analysis uploaded_started_at should be set
@@ -169,8 +165,7 @@ def test_upload_results_analysis(
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
-        lims_api=create_autospec(LimsAPI),
-        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
+        cg_config=create_autospec(CGConfig),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -320,8 +315,7 @@ def test_upload_results_raw_data_fastq(
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
-        lims_api=create_autospec(LimsAPI),
-        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
+        cg_config=create_autospec(CGConfig),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -478,8 +472,7 @@ def test_upload_results_raw_data_bam(fs: FakeFilesystem, data_delivery_type: Dat
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
-        lims_api=create_autospec(LimsAPI),
-        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
+        cg_config=create_autospec(CGConfig),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -657,8 +650,7 @@ def test_upload_results_raw_data_and_analysis(
         rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
-        lims_api=create_autospec(LimsAPI),
-        oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
+        cg_config=create_autospec(CGConfig),
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -737,8 +729,7 @@ def test_upload_results_not_implemented_error():
             rsync_service=rsync_service.as_type,
             status_db=create_autospec(Store),
             trailblazer_api=create_autospec(TrailblazerAPI),
-            lims_api=create_autospec(LimsAPI),
-            oncoflow_config=create_autospec(OncoflowConfig, root=Path("workflow/root")),
+            cg_config=create_autospec(CGConfig),
         )
 
     # THEN the rsync service should not have been called
@@ -842,69 +833,33 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         ]
     )
 
-    # GIVEN write yaml spy
-    write_yaml_spy = mocker.spy(analysis_upload_service, "write_yaml")
+    # GIVEN mocked ScoutLoadConfigCreatorFactories
+    factory: ScoutLoadConfigCreatorFactory = create_autospec(ScoutLoadConfigCreatorFactory)
+    scout_config_creator: TypedMock[OncoflowScoutLoadConfigCreator] = create_typed_mock(
+        OncoflowScoutLoadConfigCreator
+    )
+    factory.get_scout_load_config_creator = Mock(return_value=scout_config_creator.as_type)
+    scout_load_factory_mock = mocker.patch.object(
+        analysis_upload_service, "ScoutLoadConfigCreatorFactory", return_value=factory
+    )
 
     # WHEN uploading results
+    cg_config = create_autospec(CGConfig)
     analysis_upload_service.upload_results(
         analysis=analysis,
         base_delivery_path=create_autospec(Path),
         housekeeper_api=housekeeper_api.as_type,
-        lims_api=lims_api,
         rsync_service=create_autospec(DeliveryRsyncService),
         status_db=status_db.as_type,
         trailblazer_api=create_autospec(TrailblazerAPI),
-        oncoflow_config=create_autospec(
-            OncoflowConfig, root=Path("root"), rank_score_threshold=-100
-        ),
+        cg_config=cg_config,
     )
 
-    # THEN we should have fetched the correct case upload keys
-    status_db.as_mock.get_upload_keys_for_scout.assert_any_call(
-        workflow=analysis.workflow, scout_level=ScoutLevel.CASE
-    )
+    # THEN we should have instantiated the ScoutLoadConfiguratorFactory
+    scout_load_factory_mock.assert_called_once_with(cg_config)
 
-    # THEN a Scout upload config should have been created
-    expected_content: dict = {
-        "analysis_date": datetime.now(),
-        "family": "case_id",
-        "family_name": "uncle_name",
-        "owner": "cust6666",
-        "human_genome_build": "38",
-        "default_gene_panels": [],
-        "rank_score_threshold": -100,
-        "case_key": "case/path",
-        "samples": [
-            {
-                "sample_key": "sample_1/path",
-                "analysis_type": "wgs",
-                "father": "0",
-                "mother": "0",
-                "phenotype": "affected",
-                "sample_id": "ACC1A1",
-                "sample_name": "truman",
-                "sex": "male",
-                "subject_id": "patient0",
-                "tissue_type": "tissue",
-                "tumor_purity": 50.0,
-            },
-            {
-                "sample_key": "sample_2/path",
-                "analysis_type": "wgs",
-                "father": "0",
-                "mother": "0",
-                "phenotype": "unaffected",
-                "sample_id": "ACC1A2",
-                "sample_name": "norman",
-                "sex": "male",
-                "subject_id": "patient0",
-                "tissue_type": "blood",
-                "tumor_purity": 0,
-            },
-        ],
-        "synopsis": "Synopsis",
-        "track": "cancer",
-    }
-    write_yaml_spy.assert_called_once_with(
-        content=expected_content, file_path=Path("root/case/scout_load.yaml")
-    )
+    # THEN we should have got the correct scout load config file creator
+    factory.get_scout_load_config_creator.assert_called_once_with(Workflow.ONCOFLOW)
+
+    # THEN we should have created the Scout load config file
+    scout_config_creator.as_mock.create_file.assert_called_once_with(analysis)
