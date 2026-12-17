@@ -9,14 +9,12 @@ from pytest_mock import MockerFixture
 from sqlalchemy.orm import Query
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
-from cg.apps.lims import LimsAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery
-from cg.constants.constants import SexOptions, Workflow
+from cg.constants.constants import Workflow
 from cg.constants.housekeeper_tags import SequencingFileTag
 from cg.constants.priority import Priority, TrailblazerPriority
-from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingUploadKeysError
 from cg.models.cg_config import CGConfig
@@ -29,7 +27,7 @@ from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.onco
     OncoflowScoutLoadConfigCreator,
 )
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
-from cg.store.models import Analysis, Case, CaseSample, Customer, Order, Sample, UploadKeys
+from cg.store.models import Analysis, Case, Customer, Order, Sample, UploadKeys
 from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
@@ -738,99 +736,13 @@ def test_upload_results_not_implemented_error():
 
 @pytest.mark.freeze_time
 def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
-    # GIVEN an analysis tied to a case with Scout delivery
-    status_db: TypedMock[Store] = create_typed_mock(Store)
 
-    # GIVEN upload keys
-    status_db.as_type.get_upload_keys_for_scout = Mock(
-        side_effect=[
-            [
-                create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key"),
-            ],
-            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
-        ]
-    )
-
-    sample_1: Sample = create_autospec(
-        Sample,
-        prep_category=SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
-        read_type=ReadType.SHORT_READ,
-        internal_id="ACC1A1",
-        is_tumour=True,
-        links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
-        sex=SexOptions.MALE,
-        subject_id="patient0",
-    )
-    sample_1.name = "truman"
-    case_sample_1: CaseSample = create_autospec(
-        CaseSample, sample=sample_1, father=None, mother=None
-    )
-
-    sample_2: Sample = create_autospec(
-        Sample,
-        prep_category=SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
-        read_type=ReadType.SHORT_READ,
-        internal_id="ACC1A2",
-        is_tumour=False,
-        links=[create_autospec(CaseSample, mother_id=None, father_id=None)],
-        sex=SexOptions.MALE,
-        subject_id="patient0",
-    )
-    sample_2.name = "norman"
-    case_sample_2: CaseSample = create_autospec(
-        CaseSample, sample=sample_2, father=None, mother=None
-    )
-
-    case: Case = create_autospec(
-        Case,
-        data_analysis=Workflow.ONCOFLOW,
-        samples=[sample_1, sample_2],
-        internal_id="case_id",
-        links=[case_sample_1, case_sample_2],
-        customer=create_autospec(Customer, internal_id="cust6666"),
-        panels=[],
-        synopsis="Synopsis",
-    )
-    case.name = "uncle_name"
-    case.get_scout_load_config_path = Mock(return_value=Path("root/case/scout_load.yaml"))
-    fs.create_dir("root/case")
-    case_sample_1.case = case
-    case_sample_2.case = case
-
+    # GIVEN an analysis with scout delivery
     analysis: Analysis = create_autospec(
         Analysis,
-        case=case,
         data_delivery=DataDelivery.SCOUT,
         workflow=Workflow.ONCOFLOW,
         completed_at=datetime.now(),
-    )
-
-    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
-    case_query = create_autospec(Query)
-    case_query.all = Mock(
-        return_value=[create_autospec(File, file_type="case-file-type", full_path="case/path")]
-    )
-    sample_1_query = create_autospec(Query)
-    sample_1_query.all = Mock(
-        return_value=[
-            create_autospec(File, file_type="sample-file-type", full_path="sample_1/path")
-        ]
-    )
-    sample_2_query = create_autospec(Query)
-    sample_2_query.all = Mock(
-        return_value=[
-            create_autospec(File, file_type="sample-file-type", full_path="sample_2/path")
-        ]
-    )
-    housekeeper_api.as_type.files = Mock(side_effect=[case_query, sample_1_query, sample_2_query])
-
-    # GIVEN values in LIMS
-    lims_api: LimsAPI = create_autospec(LimsAPI)
-    lims_api.sample = Mock(
-        side_effect=[
-            {"source": "tissue", "tumour_purity": 50.0},
-            {"source": "blood"},
-        ]
     )
 
     # GIVEN mocked ScoutLoadConfigCreatorFactories
@@ -848,9 +760,9 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     analysis_upload_service.upload_results(
         analysis=analysis,
         base_delivery_path=create_autospec(Path),
-        housekeeper_api=housekeeper_api.as_type,
+        housekeeper_api=create_autospec(HousekeeperAPI),
         rsync_service=create_autospec(DeliveryRsyncService),
-        status_db=status_db.as_type,
+        status_db=create_autospec(Store),
         trailblazer_api=create_autospec(TrailblazerAPI),
         cg_config=cg_config,
     )
