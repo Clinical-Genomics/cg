@@ -2450,4 +2450,4 @@ ruff = ["ruff"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "069bcfe8730f90f6bfa51b92721b0095ad67a8962ff73dc8400d0101990e2484"
+content-hash = "cc84f8dcb06bbbc769b06dc86eb9cf2abab84bf0a278074516d651f187990800"
