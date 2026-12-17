@@ -20,9 +20,9 @@ from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingUploadKeysError
 from cg.models.cg_config import OncoflowConfig
-from cg.services import upload_results_service
+from cg.services.analysis_uploader import analysis_upload_service
+from cg.services.analysis_uploader.analysis_upload_service import os as upload_os
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
-from cg.services.upload_results_service import os as upload_os
 from cg.store.models import (
     Analysis,
     Case,
@@ -58,7 +58,7 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     # WHEN uploading the results
     # THEN a MissingUploadKeysError should be raised
     with pytest.raises(MissingUploadKeysError):
-        upload_results_service.upload_results(
+        analysis_upload_service.upload_results(
             analysis=create_autospec(
                 Analysis,
                 id=1,
@@ -162,7 +162,7 @@ def test_upload_results_analysis(
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
     # WHEN uploading the analysis results
-    upload_results_service.upload_results(
+    analysis_upload_service.upload_results(
         analysis=analysis,
         base_delivery_path=Path("base/delivery/path"),
         housekeeper_api=housekeeper_api,
@@ -313,7 +313,7 @@ def test_upload_results_raw_data_fastq(
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
     # WHEN uploading the analysis results and raw data
-    upload_results_service.upload_results(
+    analysis_upload_service.upload_results(
         analysis=analysis,
         base_delivery_path=Path("base/delivery/path"),
         housekeeper_api=housekeeper_api.as_type,
@@ -471,7 +471,7 @@ def test_upload_results_raw_data_bam(fs: FakeFilesystem, data_delivery_type: Dat
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
     # WHEN uploading the analysis results and raw data
-    upload_results_service.upload_results(
+    analysis_upload_service.upload_results(
         analysis=analysis,
         base_delivery_path=Path("base/delivery/path"),
         housekeeper_api=housekeeper_api.as_type,
@@ -650,7 +650,7 @@ def test_upload_results_raw_data_and_analysis(
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
     # WHEN uploading the analysis results and raw data
-    upload_results_service.upload_results(
+    analysis_upload_service.upload_results(
         analysis=analysis,
         base_delivery_path=Path("base/delivery/path"),
         housekeeper_api=housekeeper_api.as_type,
@@ -730,7 +730,7 @@ def test_upload_results_not_implemented_error():
     # WHEN uploading the results
     # THEN a NotImplementedError is raised
     with pytest.raises(NotImplementedError):
-        upload_results_service.upload_results(
+        analysis_upload_service.upload_results(
             analysis=analysis,
             base_delivery_path=Path("base/delivery/path"),
             housekeeper_api=create_autospec(HousekeeperAPI),
@@ -843,10 +843,10 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     )
 
     # GIVEN write yaml spy
-    write_yaml_spy = mocker.spy(upload_results_service, "write_yaml")
+    write_yaml_spy = mocker.spy(analysis_upload_service, "write_yaml")
 
     # WHEN uploading results
-    upload_results_service.upload_results(
+    analysis_upload_service.upload_results(
         analysis=analysis,
         base_delivery_path=create_autospec(Path),
         housekeeper_api=housekeeper_api.as_type,
