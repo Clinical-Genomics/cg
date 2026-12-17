@@ -16,7 +16,6 @@ from cg.store.store import Store
 
 
 class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
-    # TODO inherits from?
 
     def __init__(
         self,
