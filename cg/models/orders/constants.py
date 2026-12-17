@@ -21,6 +21,8 @@ class OrderType(StrEnum):
     SARS_COV_2 = "sars-cov-2"
     TAXPROFILER = Workflow.TAXPROFILER
     TOMTE = Workflow.TOMTE
+    TRANA_16S = Workflow.TRANA_16S
+    TRANA_ITS = Workflow.TRANA_ITS
 
 
 class ExcelSampleAliases(StrEnum):
