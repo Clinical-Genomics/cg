@@ -201,6 +201,7 @@ oncoflow:
   rank_model_threshold: 5
   rank_model_snv: {test_root_dir}/ghxx_oncoflow_rank_model_snvs.ini
   rank_model_sv: {test_root_dir}/ghxx_oncoflow_rank_model_svs.ini
+  rank_score_threshold: -100
   reference: "oncoflow-reference.fasta"
   resources: {test_root_dir}/oncoflow_resources.config
   repository: oncoflow_repository
