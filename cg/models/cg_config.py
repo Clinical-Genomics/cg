@@ -19,7 +19,7 @@ from cg.apps.tb import TrailblazerAPI
 from cg.clients.arnold.api import ArnoldAPIClient
 from cg.clients.chanjo2.client import Chanjo2APIClient
 from cg.clients.janus.api import JanusAPIClient
-from cg.constants.constants import Workflow
+from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP, GenomeBuild, Workflow
 from cg.constants.observations import BalsamicObservationPanel, LoqusdbInstance
 from cg.constants.priority import SlurmQos
 from cg.meta.delivery.delivery import DeliveryAPI
@@ -973,4 +973,12 @@ class CGConfig(BaseModel):
             raise NotImplementedError(f"There is no pipeline config for {workflow}")
 
     def get_scout_api(self, workflow: Workflow) -> ScoutAPI:
-        genome_build = WORKFLOW_TO_GENOME_VERSION_MAP
+        # TODO test me
+        genome_build: GenomeBuild | None = WORKFLOW_TO_GENOME_VERSION_MAP.get(workflow)
+        match genome_build:
+            case GenomeBuild.hg19:
+                return self.scout_api_37
+            case GenomeBuild.hg38:
+                return self.scout_api_38
+            case _:
+                raise NotImplementedError(f"No Scout API configured for workflow {workflow}")

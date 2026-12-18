@@ -7,6 +7,7 @@ from typing import cast
 from housekeeper.store.models import File
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
+from cg.apps.scout.scoutapi import ScoutAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery, SequencingFileTag, Workflow
@@ -46,7 +47,13 @@ def upload_results(analysis: Analysis, cg_config: CGConfig):
         scout_load_config_creator = scout_factory.get_scout_load_config_creator(analysis.workflow)
         scout_load_config: Path = scout_load_config_creator.create_file(analysis)
 
-        # TODO: run scout with the file created above
+        scout_api: ScoutAPI = cg_config.get_scout_api(analysis.workflow)
+        scout_api.upload(scout_load_config=scout_load_config)
+
+    if analysis.data_delivery.excludes_customer_inbox_delivery:
+        cg_config.status_db.update_analysis_uploaded_at(
+            analysis_id=analysis.id, uploaded_at=datetime.now()
+        )
 
 
 def _upload_to_customer_inbox(

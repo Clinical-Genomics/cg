@@ -9,6 +9,7 @@ from pytest_mock import MockerFixture
 from sqlalchemy.orm import Query
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
+from cg.apps.scout.scoutapi import ScoutAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery
@@ -761,23 +762,32 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     # GIVEN an analysis with scout delivery
     analysis: Analysis = create_autospec(
         Analysis,
+        id=1,
         data_delivery=DataDelivery.SCOUT,
         workflow=Workflow.ONCOFLOW,
         completed_at=datetime.now(),
     )
+
+    # GIVEN a status_db
+    status_db: TypedMock[Store] = create_typed_mock(Store)
 
     # GIVEN mocked ScoutLoadConfigCreatorFactories
     factory: ScoutLoadConfigCreatorFactory = create_autospec(ScoutLoadConfigCreatorFactory)
     scout_config_creator: TypedMock[OncoflowScoutLoadConfigCreator] = create_typed_mock(
         OncoflowScoutLoadConfigCreator
     )
+    scout_config_creator.as_type.create_file = Mock(return_value=Path("path/to/scout_config.yaml"))
     factory.get_scout_load_config_creator = Mock(return_value=scout_config_creator.as_type)
     scout_load_factory_mock = mocker.patch.object(
         analysis_upload_service, "ScoutLoadConfigCreatorFactory", return_value=factory
     )
 
+    # GIVEN a CG config and Scout API
+    cg_config: CGConfig = create_autospec(CGConfig, status_db=status_db.as_type)
+    scout_api: TypedMock[ScoutAPI] = create_typed_mock(ScoutAPI)
+    cg_config.get_scout_api = Mock(return_value=scout_api.as_type)
+
     # WHEN uploading results
-    cg_config = create_autospec(CGConfig)
     analysis_upload_service.upload_results(
         analysis=analysis,
         cg_config=cg_config,
@@ -792,6 +802,13 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     # THEN we should have created the Scout load config file
     scout_config_creator.as_mock.create_file.assert_called_once_with(analysis)
 
-    # THEN scout should have been called with created
+    # THEN scout should have been called with the created file
+    scout_api.as_mock.upload.assert_called_once_with(
+        scout_load_config=Path("path/to/scout_config.yaml")
+    )
 
     # THEN uploaded_at should have been set, since this analysis only includes scout upload
+    status_db.as_mock.update_analysis_uploaded_at.assert_called_once_with(
+        analysis_id=1,
+        uploaded_at=datetime.now(),
+    )
