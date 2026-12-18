@@ -40,8 +40,6 @@ def upload_results(analysis: Analysis, cg_config: CGConfig):
             trailblazer_api=cg_config.trailblazer_api,
         )
 
-    # TODO think of order so uploaded_at is not set multiple times
-
     if analysis.data_delivery.includes_scout_delivery:
         scout_factory = ScoutLoadConfigCreatorFactory(cg_config)
         scout_load_config_creator = scout_factory.get_scout_load_config_creator(analysis.workflow)
