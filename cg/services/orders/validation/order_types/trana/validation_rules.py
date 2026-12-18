@@ -9,7 +9,6 @@ from cg.services.orders.validation.rules.sample.rules import (
     validate_application_compatibility,
     validate_application_exists,
     validate_applications_not_archived,
-    validate_non_control_sample_names_available,
     validate_sample_names_available,
     validate_sample_names_unique,
 )
@@ -18,7 +17,6 @@ TRANA_SAMPLE_RULES: list[Callable] = [
     validate_application_compatibility,  # TODO: Add order-type-application for Trana orders
     validate_application_exists,
     validate_applications_not_archived,
-    validate_non_control_sample_names_available,  # TODO double check if this is needed
     validate_sample_names_available,
     validate_sample_names_unique,
 ]
