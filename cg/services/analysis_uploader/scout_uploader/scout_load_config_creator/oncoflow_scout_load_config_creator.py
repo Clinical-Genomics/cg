@@ -53,7 +53,6 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
         scout_load_config["default_gene_panels"] = case.panels
         scout_load_config["rank_score_threshold"] = self.oncoflow_config.rank_score_threshold
         scout_load_config["synopsis"] = case.synopsis
-        # TODO: Make track workflow agnostic
         scout_load_config["track"] = UploadTrack.CANCER
 
         sample_keys: list[UploadKeys] = self.status_db.get_upload_keys_for_scout(

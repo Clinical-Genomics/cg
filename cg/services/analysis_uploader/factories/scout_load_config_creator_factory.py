@@ -11,7 +11,7 @@ from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.scou
 
 
 class ScoutLoadConfigCreatorFactory:
-    # TODO
+    # TODO Test
     def __init__(self, cg_config: CGConfig):
         self.cg_config = cg_config
 
