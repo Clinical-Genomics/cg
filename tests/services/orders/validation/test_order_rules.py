@@ -7,7 +7,7 @@ from cg.services.orders.validation.errors.order_errors import (
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
-from cg.services.orders.validation.order_types.trana_16s.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
 from cg.services.orders.validation.rules.order.rules import (
     validate_customer_can_skip_reception_control,
     validate_customer_exists,
@@ -89,7 +89,7 @@ def test_validate_admin_bypass(base_store: Store, valid_order: TomteOrder, helpe
 
 
 def test_validate_order_has_one_negative_control_no_error(
-    valid_trana_order: TranaOrder,
+    valid_trana_order: Trana16SOrder,
 ):
     # GIVEN a Trana order with one negative control sample
 
@@ -103,7 +103,7 @@ def test_validate_order_has_one_negative_control_no_error(
 
 
 def test_validate_order_has_one_negative_control_no_control(
-    trana_order_with_no_control: TranaOrder,
+    trana_order_with_no_control: Trana16SOrder,
 ):
     # GIVEN a Trana order without a negative control sample
 
@@ -117,7 +117,7 @@ def test_validate_order_has_one_negative_control_no_control(
 
 
 def test_validate_order_has_one_negative_control_multiple_controls(
-    trana_order_with_two_controls: TranaOrder,
+    trana_order_with_two_controls: Trana16SOrder,
 ):
     # GIVEN a Trana order with multiple negative control samples
 

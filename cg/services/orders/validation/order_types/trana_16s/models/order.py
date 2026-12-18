@@ -1,8 +1,7 @@
 from cg.services.orders.validation.models.order_with_samples import OrderWithSamples
-from cg.services.orders.validation.order_types.trana_16s.constants import TranaDeliveryType
-from cg.services.orders.validation.order_types.trana_16s.models.sample import TranaSample
+from cg.services.orders.validation.order_types.trana_16s.constants import Trana16SDeliveryType
+from cg.services.orders.validation.order_types.trana_16s.models.sample import Trana16SSample
 
 
-# TODO make two different models for Trana16S and TranaITS (based on Balsamic and balsamic-umi)
-class TranaOrder(OrderWithSamples[TranaSample]):
-    delivery_type: TranaDeliveryType
+class Trana16SOrder(OrderWithSamples[Trana16SSample]):
+    delivery_type: Trana16SDeliveryType

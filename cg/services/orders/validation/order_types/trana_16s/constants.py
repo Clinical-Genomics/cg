@@ -4,11 +4,12 @@ from cg.constants import DataDelivery
 from cg.models.orders.sample_base import ControlEnum
 
 
-class TranaDeliveryType(StrEnum):
+# TODO: Rethink if these constants should be defined twice
+class Trana16SDeliveryType(StrEnum):
     ANALYSIS = DataDelivery.ANALYSIS_FILES
     NO_DELIVERY = DataDelivery.NO_DELIVERY
 
 
-class TranaControlValues(StrEnum):
+class Trana16SControlValues(StrEnum):
     NOT_CONTROL = ControlEnum.not_control  #
     NEGATIVE = ControlEnum.negative
