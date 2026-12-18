@@ -481,8 +481,6 @@ class OncoflowConfig(CommonAppConfig):
     revision: str
     root: str
     slurm: SlurmConfig
-    tower_workflow: str
-    workflow_bin_path: str
 
 
 class DataFlowConfig(BaseModel):
