@@ -51,7 +51,14 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     rsync_service: TypedMock[DeliveryRsyncService] = create_typed_mock(DeliveryRsyncService)
 
     # GIVEN a CG Config
-    # TODO
+    cg_config = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        housekeeper_api=housekeeper_api.as_type,
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=status_db.as_type,
+        trailblazer_api=trailblazer_api.as_type,
+    )
 
     # WHEN uploading the results
     # THEN a MissingUploadKeysError should be raised
@@ -63,14 +70,7 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
                 case_internal_id="case_1",
                 data_delivery=DataDelivery.FASTQ_ANALYSIS,
             ),
-            base_delivery_path=Path("base/delivery/path"),
-            housekeeper_api=housekeeper_api.as_type,
-            rsync_service=rsync_service.as_type,
-            status_db=status_db.as_type,
-            trailblazer_api=trailblazer_api.as_type,
-            cg_config=create_autospec(
-                CGConfig,
-            ),
+            cg_config=cg_config,
         )
 
     # THEN the analysis uploaded_started_at should be set
@@ -96,7 +96,7 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     "data_delivery_type",
     [
         DataDelivery.ANALYSIS_FILES,
-    ],
+    ],  # TODO: Deparametrize
 )
 @pytest.mark.freeze_time
 def test_upload_results_analysis(
@@ -160,15 +160,20 @@ def test_upload_results_analysis(
     )
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
+    # GIVEN a CG Config
+    cg_config = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        housekeeper_api=housekeeper_api,
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=status_db.as_type,
+        trailblazer_api=trailblazer_api.as_type,
+    )
+
     # WHEN uploading the analysis results
     analysis_upload_service.upload_results(
         analysis=analysis,
-        base_delivery_path=Path("base/delivery/path"),
-        housekeeper_api=housekeeper_api,
-        rsync_service=rsync_service.as_type,
-        status_db=status_db.as_type,
-        trailblazer_api=trailblazer_api.as_type,
-        cg_config=create_autospec(CGConfig),
+        cg_config=cg_config,
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -310,15 +315,20 @@ def test_upload_results_raw_data_fastq(
     )
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
+    # GIVEN a CG Config
+    cg_config = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        housekeeper_api=housekeeper_api.as_type,
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=status_db.as_type,
+        trailblazer_api=trailblazer_api.as_type,
+    )
+
     # WHEN uploading the analysis results and raw data
     analysis_upload_service.upload_results(
         analysis=analysis,
-        base_delivery_path=Path("base/delivery/path"),
-        housekeeper_api=housekeeper_api.as_type,
-        rsync_service=rsync_service.as_type,
-        status_db=status_db.as_type,
-        trailblazer_api=trailblazer_api.as_type,
-        cg_config=create_autospec(CGConfig),
+        cg_config=cg_config,
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -467,15 +477,20 @@ def test_upload_results_raw_data_bam(fs: FakeFilesystem, data_delivery_type: Dat
     )
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
+    # GIVEN a CG Config
+    cg_config = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        housekeeper_api=housekeeper_api.as_type,
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=status_db.as_type,
+        trailblazer_api=trailblazer_api.as_type,
+    )
+
     # WHEN uploading the analysis results and raw data
     analysis_upload_service.upload_results(
         analysis=analysis,
-        base_delivery_path=Path("base/delivery/path"),
-        housekeeper_api=housekeeper_api.as_type,
-        rsync_service=rsync_service.as_type,
-        status_db=status_db.as_type,
-        trailblazer_api=trailblazer_api.as_type,
-        cg_config=create_autospec(CGConfig),
+        cg_config=cg_config,
     )
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
@@ -645,16 +660,18 @@ def test_upload_results_raw_data_and_analysis(
     )
     rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
 
-    # WHEN uploading the analysis results and raw data
-    analysis_upload_service.upload_results(
-        analysis=analysis,
-        base_delivery_path=Path("base/delivery/path"),
+    # GIVEN a CG Config
+    cg_config = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
         housekeeper_api=housekeeper_api.as_type,
-        rsync_service=rsync_service.as_type,
+        delivery_rsync_service=rsync_service.as_type,
         status_db=status_db.as_type,
         trailblazer_api=trailblazer_api.as_type,
-        cg_config=create_autospec(CGConfig),
     )
+
+    # WHEN uploading the analysis results and raw data
+    analysis_upload_service.upload_results(analysis=analysis, cg_config=cg_config)
     # THEN the analysis uploaded_started_at should be set
     status_db.as_mock.update_analysis_upload_started_at.assert_called_once_with(
         analysis_id=1, upload_started_at=datetime.now()
@@ -727,12 +744,11 @@ def test_upload_results_not_implemented_error():
     with pytest.raises(NotImplementedError):
         analysis_upload_service.upload_results(
             analysis=analysis,
-            base_delivery_path=Path("base/delivery/path"),
-            housekeeper_api=create_autospec(HousekeeperAPI),
-            rsync_service=rsync_service.as_type,
-            status_db=create_autospec(Store),
-            trailblazer_api=create_autospec(TrailblazerAPI),
-            cg_config=create_autospec(CGConfig),
+            cg_config=create_autospec(
+                CGConfig,
+                delivery_path=Path("base/delivery/path"),
+                delivery_rsync_service=rsync_service,
+            ),
         )
 
     # THEN the rsync service should not have been called
@@ -764,11 +780,6 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
     cg_config = create_autospec(CGConfig)
     analysis_upload_service.upload_results(
         analysis=analysis,
-        base_delivery_path=create_autospec(Path),
-        housekeeper_api=create_autospec(HousekeeperAPI),
-        rsync_service=create_autospec(DeliveryRsyncService),
-        status_db=create_autospec(Store),
-        trailblazer_api=create_autospec(TrailblazerAPI),
         cg_config=cg_config,
     )
 

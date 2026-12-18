@@ -2,28 +2,23 @@ import logging
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 from housekeeper.store.models import File
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
-from cg.apps.lims import LimsAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery, SequencingFileTag, Workflow
-from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP
-from cg.constants.scout import MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE, UploadTrack
-from cg.constants.subject import PhenotypeStatus, RelationshipStatus
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
-from cg.io.yaml import write_yaml
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
-from cg.models.cg_config import CGConfig, OncoflowConfig
+from cg.models.cg_config import CGConfig
 from cg.services.analysis_uploader.factories.scout_load_config_creator_factory import (
     ScoutLoadConfigCreatorFactory,
 )
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
-from cg.store.models import Analysis, Case, CaseSample, Sample, ScoutLevel, UploadKeys
+from cg.store.models import Analysis, Case, Sample, UploadKeys
 from cg.store.store import Store
 
 LOG = logging.getLogger(__name__)
