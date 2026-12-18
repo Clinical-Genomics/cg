@@ -174,6 +174,7 @@ WORKFLOW_TO_GENOME_VERSION_MAP: dict[Workflow, GenomeBuild] = {
     Workflow.MIP_DNA: GenomeBuild.hg19,
     Workflow.RAREDISEASE: GenomeBuild.hg38,
     Workflow.NALLO: GenomeBuild.hg38,
+    Workflow.ONCOFLOW: GenomeBuild.hg38,
 }
 
 
@@ -221,6 +222,17 @@ class DataDelivery(StrEnum):
             DataDelivery.NO_DELIVERY,
             DataDelivery.SCOUT,
             DataDelivery.STATINA,
+        }
+
+    @property
+    def includes_scout_delivery(self) -> bool:
+        return self in {
+            DataDelivery.ANALYSIS_SCOUT,
+            DataDelivery.FASTQ_SCOUT,
+            DataDelivery.FASTQ_ANALYSIS_SCOUT,
+            DataDelivery.RAW_DATA_ANALYSIS_SCOUT,
+            DataDelivery.RAW_DATA_SCOUT,
+            DataDelivery.SCOUT,
         }
 
 

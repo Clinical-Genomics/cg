@@ -12,10 +12,10 @@ from cg.cli.workflow.trana_its.trana_its_commands import (
     store,
     store_analysis_service,
     upload,
-    upload_results_service,
 )
 from cg.exc import MandatoryFileMissingError
 from cg.models.cg_config import CGConfig, TranaConfig
+from cg.services.analysis_uploader import analysis_upload_service
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.store.models import Analysis, Case
 from cg.store.store import Store
@@ -206,7 +206,7 @@ def test_upload(mocker: MockerFixture):
     )
 
     # GIVEN an upload_results_service
-    upload_mock = mocker.patch.object(upload_results_service, "upload_results")
+    upload_mock = mocker.patch.object(analysis_upload_service, "upload_results")
 
     # WHEN calling upload with the case
     cli_runner = CliRunner()

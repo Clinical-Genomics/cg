@@ -7,12 +7,17 @@ from typing import cast
 from housekeeper.store.models import File
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
+from cg.apps.scout.scoutapi import ScoutAPI
 from cg.apps.tb.api import TrailblazerAPI
 from cg.apps.tb.models import TrailblazerAnalysis
 from cg.constants import DataDelivery, SequencingFileTag, Workflow
 from cg.constants.tb import AnalysisType
 from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.meta.workflow.utils.utils import MAP_TO_TRAILBLAZER_PRIORITY
+from cg.models.cg_config import CGConfig
+from cg.services.analysis_uploader.factories.scout_load_config_creator_factory import (
+    ScoutLoadConfigCreatorFactory,
+)
 from cg.services.deliver_files.rsync.service import DeliveryRsyncService
 from cg.store.models import Analysis, Case, Sample, UploadKeys
 from cg.store.store import Store
@@ -20,26 +25,32 @@ from cg.store.store import Store
 LOG = logging.getLogger(__name__)
 
 
-def upload_results(
-    analysis: Analysis,
-    base_delivery_path: Path,
-    housekeeper_api: HousekeeperAPI,
-    rsync_service: DeliveryRsyncService,
-    status_db: Store,
-    trailblazer_api: TrailblazerAPI,
-):
-    status_db.update_analysis_upload_started_at(
+def upload_results(analysis: Analysis, cg_config: CGConfig):
+    cg_config.status_db.update_analysis_upload_started_at(
         analysis_id=analysis.id, upload_started_at=datetime.now()
     )
 
     if not analysis.data_delivery.excludes_customer_inbox_delivery:
         _upload_to_customer_inbox(
             analysis=analysis,
-            base_delivery_path=base_delivery_path,
-            housekeeper_api=housekeeper_api,
-            rsync_service=rsync_service,
-            status_db=status_db,
-            trailblazer_api=trailblazer_api,
+            base_delivery_path=Path(cg_config.delivery_path),
+            housekeeper_api=cg_config.housekeeper_api,
+            rsync_service=cg_config.delivery_rsync_service,
+            status_db=cg_config.status_db,
+            trailblazer_api=cg_config.trailblazer_api,
+        )
+
+    if analysis.data_delivery.includes_scout_delivery:
+        scout_factory = ScoutLoadConfigCreatorFactory(cg_config)
+        scout_load_config_creator = scout_factory.get_scout_load_config_creator(analysis.workflow)
+        scout_load_config: Path = scout_load_config_creator.create_file(analysis)
+
+        scout_api: ScoutAPI = cg_config.get_scout_api(analysis.workflow)
+        scout_api.upload(scout_load_config=scout_load_config)
+
+    if analysis.data_delivery.excludes_customer_inbox_delivery:
+        cg_config.status_db.update_analysis_uploaded_at(
+            analysis_id=analysis.id, uploaded_at=datetime.now()
         )
 
 

@@ -122,6 +122,7 @@ from cg.store.models import (
     RunDevice,
     Sample,
     SampleRunMetrics,
+    ScoutLevel,
     UploadKeys,
     User,
 )
@@ -2215,6 +2216,23 @@ class ReadHandler(BaseHandler):
         return self.session.scalars(
             select(UploadKeys).where(and_(UploadKeys.id == upload_keys_id))
         ).one()
+
+    def get_upload_keys_for_scout(
+        self, workflow: Workflow, scout_level: ScoutLevel
+    ) -> list[UploadKeys]:
+        # TODO create test
+        return list(
+            self.session.scalars(
+                select(UploadKeys).where(
+                    and_(
+                        UploadKeys.scout_level.is_(scout_level),
+                        UploadKeys.scout_key.is_not(None),
+                        UploadKeys.workflow == workflow,
+                        UploadKeys.is_archived.is_(False),
+                    )
+                )
+            ).all()
+        )
 
 
 def _paginate(query: Query, page: int, page_size: int) -> tuple[list, int]:

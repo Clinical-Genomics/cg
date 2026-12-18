@@ -2097,6 +2097,7 @@ def context_config(
             "workflow_bin_path": Path("workflow", "path").as_posix(),
             "pre_run_script": "",
             "profile": "myprofile",
+            "rank_score_threshold": -100,
             "reference": "oncoflow_reference.fasta",
             "references_directory": Path("path", "to", "references").as_posix(),
             "repository": "https://some_url",

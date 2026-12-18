@@ -2,6 +2,7 @@ from enum import StrEnum, auto
 
 from cg.constants import FileExtensions
 from cg.constants.housekeeper_tags import AlignmentFileTag, NalloAnalysisTag
+from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 
 HGNC_ID = "hgnc_id"
 
@@ -197,3 +198,33 @@ class ScoutAnalysisType(StrEnum):
     WGS = "wgs"
     WGS_LR = "wgs-lr"
     WTS = "wts"
+
+
+MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE: dict[
+    tuple[SeqLibraryPrepCategory, ReadType], ScoutAnalysisType
+] = {
+    (
+        SeqLibraryPrepCategory.TARGETED_GENOME_SEQUENCING,
+        ReadType.SHORT_READ,
+    ): ScoutAnalysisType.PANEL,
+    (
+        SeqLibraryPrepCategory.TARGETED_GENOME_SEQUENCING,
+        ReadType.LONG_READ,
+    ): ScoutAnalysisType.PANEL_LR,
+    (
+        SeqLibraryPrepCategory.WHOLE_EXOME_SEQUENCING,
+        ReadType.SHORT_READ,
+    ): ScoutAnalysisType.WES,
+    (
+        SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
+        ReadType.SHORT_READ,
+    ): ScoutAnalysisType.WGS,
+    (
+        SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
+        ReadType.LONG_READ,
+    ): ScoutAnalysisType.WGS_LR,
+    (
+        SeqLibraryPrepCategory.WHOLE_TRANSCRIPTOME_SEQUENCING,
+        ReadType.SHORT_READ,
+    ): ScoutAnalysisType.WTS,
+}

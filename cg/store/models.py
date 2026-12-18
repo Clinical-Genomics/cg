@@ -608,6 +608,9 @@ class Case(Base, PriorityMixin):
     def get_nextflow_config_file_path(self, root_directory: str | Path) -> Path:
         return Path(root_directory, self.internal_id, f"{self.internal_id}_nextflow_config.json")
 
+    def get_scout_load_config_path(self, root_directory: str | Path) -> Path:
+        return Path(root_directory, self.internal_id, "scout_load.yaml")
+
     def are_all_samples_control(self) -> bool:
         """Return True if all case samples are controls."""
         return all(
@@ -1003,6 +1006,10 @@ class Sample(Base, PriorityMixin):
             return MAP_TO_TRAILBLAZER_PRIORITY[case.priority]
         else:
             return None
+
+    @property
+    def read_type(self) -> ReadType:
+        return self.application_version.application.read_type
 
     @hybrid_property
     def delivering_case_internal_id(self) -> str | None:  # pyright: ignore [reportRedeclaration]

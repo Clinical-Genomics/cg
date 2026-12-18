@@ -9,12 +9,12 @@ from cg.cli.workflow.commands import ARGUMENT_CASE_ID
 from cg.cli.workflow.nf_analysis import OPTION_RESUME, OPTION_REVISION
 from cg.constants import Workflow
 from cg.models.cg_config import CGConfig, TranaConfig
-from cg.services import upload_results_service
 from cg.services.analysis_qc_service import analysis_qc_service
 from cg.services.analysis_starter.analysis_starter import AnalysisStarter
 from cg.services.analysis_starter.configurator.implementations.nextflow import NextflowConfigurator
 from cg.services.analysis_starter.factories.configurator_factory import ConfiguratorFactory
 from cg.services.analysis_starter.factories.starter_factory import AnalysisStarterFactory
+from cg.services.analysis_uploader import analysis_upload_service
 from cg.services.storing_service import store_analysis_service
 from cg.store.models import Analysis, Case
 
@@ -175,7 +175,7 @@ def upload(cg_config: CGConfig, case_id: str) -> None:
     """
     case: Case = cg_config.status_db.get_case_by_internal_id_strict(case_id)
     latest_analysis: Analysis = case.get_latest_analysis_strict()
-    upload_results_service.upload_results(
+    analysis_upload_service.upload_results(
         analysis=latest_analysis,
         base_delivery_path=Path(cg_config.delivery_path),
         housekeeper_api=cg_config.housekeeper_api,
