@@ -47,8 +47,11 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     # GIVEN a spy on link
     link_spy = mocker.spy(upload_os, "link")
 
-    # GIVEN
+    # GIVEN an rsync service
     rsync_service: TypedMock[DeliveryRsyncService] = create_typed_mock(DeliveryRsyncService)
+
+    # GIVEN a CG Config
+    # TODO
 
     # WHEN uploading the results
     # THEN a MissingUploadKeysError should be raised
@@ -65,7 +68,9 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
             rsync_service=rsync_service.as_type,
             status_db=status_db.as_type,
             trailblazer_api=trailblazer_api.as_type,
-            cg_config=create_autospec(CGConfig),
+            cg_config=create_autospec(
+                CGConfig,
+            ),
         )
 
     # THEN the analysis uploaded_started_at should be set

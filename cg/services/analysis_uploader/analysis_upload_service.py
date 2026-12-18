@@ -29,27 +29,19 @@ from cg.store.store import Store
 LOG = logging.getLogger(__name__)
 
 
-def upload_results(
-    analysis: Analysis,
-    base_delivery_path: Path,
-    housekeeper_api: HousekeeperAPI,
-    rsync_service: DeliveryRsyncService,
-    status_db: Store,
-    trailblazer_api: TrailblazerAPI,
-    cg_config: CGConfig,
-):
-    status_db.update_analysis_upload_started_at(
+def upload_results(analysis: Analysis, cg_config: CGConfig):
+    cg_config.status_db.update_analysis_upload_started_at(
         analysis_id=analysis.id, upload_started_at=datetime.now()
     )
 
     if not analysis.data_delivery.excludes_customer_inbox_delivery:
         _upload_to_customer_inbox(
             analysis=analysis,
-            base_delivery_path=base_delivery_path,
-            housekeeper_api=housekeeper_api,
-            rsync_service=rsync_service,
-            status_db=status_db,
-            trailblazer_api=trailblazer_api,
+            base_delivery_path=Path(cg_config.delivery_path),
+            housekeeper_api=cg_config.housekeeper_api,
+            rsync_service=cg_config.delivery_rsync_service,
+            status_db=cg_config.status_db,
+            trailblazer_api=cg_config.trailblazer_api,
         )
 
     # TODO think of order so uploaded_at is not set multiple times
