@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 
@@ -8,8 +10,8 @@ def nextflow_case_id() -> str:
 
 
 @pytest.fixture
-def nextflow_root() -> str:
-    return "/root"
+def nextflow_root() -> Path:
+    return Path("/root")
 
 
 @pytest.fixture
