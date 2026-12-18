@@ -4,9 +4,7 @@ from pydantic import BeforeValidator
 
 from cg.models.orders.sample_base import ContainerEnum, PriorityEnum
 from cg.services.orders.validation.models.sample import Sample
-from cg.services.orders.validation.order_types.trana.constants import (
-    TranaControlValues,
-)
+from cg.services.orders.validation.order_types.trana.constants import TranaControlValues
 
 TRANA_APPLICATION_TAG = "LXOCUSB000"
 
