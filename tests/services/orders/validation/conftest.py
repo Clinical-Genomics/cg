@@ -220,18 +220,14 @@ def order_with_siblings_as_parents():
 @pytest.fixture
 def valid_trana_order() -> TranaOrder:
     sample = TranaSample(
-        application="LWOLSKB070",
-        container=ContainerEnum.no_container,
         priority=PriorityEnum.standard,
         name="trana-sample",
-        negative_control=False,
+        control=None,
     )
     control_sample = TranaSample(
-        application="LWOLSKB070",
-        container=ContainerEnum.no_container,
         priority=PriorityEnum.standard,
         name="control-sample",
-        negative_control=True,
+        control="negative",
     )
 
     return TranaOrder(
@@ -246,18 +242,14 @@ def valid_trana_order() -> TranaOrder:
 @pytest.fixture
 def trana_order_with_no_control() -> TranaOrder:
     sample_1 = TranaSample(
-        application="LWOLSKB070",
-        container=ContainerEnum.no_container,
         priority=PriorityEnum.standard,
         name="trana-sample-1",
-        negative_control=False,
+        control=None,
     )
     sample_2 = TranaSample(
-        application="LWOLSKB070",
-        container=ContainerEnum.no_container,
         priority=PriorityEnum.standard,
         name="trana-sample-2",
-        negative_control=False,
+        control=None,
     )
 
     return TranaOrder(
@@ -272,18 +264,14 @@ def trana_order_with_no_control() -> TranaOrder:
 @pytest.fixture
 def trana_order_with_two_controls() -> TranaOrder:
     sample_1 = TranaSample(
-        application="LWOLSKB070",
-        container=ContainerEnum.no_container,
         priority=PriorityEnum.standard,
         name="trana-sample-1",
-        negative_control=True,
+        control="negative",
     )
     sample_2 = TranaSample(
-        application="LWOLSKB070",
-        container=ContainerEnum.no_container,
         priority=PriorityEnum.standard,
         name="trana-sample-2",
-        negative_control=True,
+        control="negative",
     )
 
     return TranaOrder(
