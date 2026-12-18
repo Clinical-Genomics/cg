@@ -26,7 +26,7 @@ from tests.typed_mock import TypedMock, create_typed_mock
 
 
 @pytest.mark.freeze_time
-def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
+def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
     # GIVEN an analysis tied to a case with Scout delivery
     status_db: TypedMock[Store] = create_typed_mock(Store)
 
