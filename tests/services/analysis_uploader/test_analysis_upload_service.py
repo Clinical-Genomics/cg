@@ -791,3 +791,7 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
 
     # THEN we should have created the Scout load config file
     scout_config_creator.as_mock.create_file.assert_called_once_with(analysis)
+
+    # THEN scout should have been called with created
+
+    # THEN uploaded_at should have been set, since this analysis only includes scout upload

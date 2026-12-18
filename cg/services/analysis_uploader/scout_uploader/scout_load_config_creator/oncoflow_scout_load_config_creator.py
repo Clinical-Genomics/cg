@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any, cast
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
@@ -29,7 +30,7 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
         self.oncoflow_config = oncoflow_config
         self.status_db = status_db
 
-    def create_file(self, analysis: Analysis):
+    def create_file(self, analysis: Analysis) -> Path:
 
         case_keys: list[UploadKeys] = self.status_db.get_upload_keys_for_scout(
             workflow=analysis.workflow, scout_level=ScoutLevel.CASE
@@ -95,10 +96,12 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
             sample_load_config["tumor_purity"] = lims_sample_dict.get("tumour_purity") or 0
             scout_load_config["samples"].append(sample_load_config)
 
+        file_path: Path = case.get_scout_load_config_path(self.oncoflow_config.root)
         write_yaml(
             content=scout_load_config,
-            file_path=case.get_scout_load_config_path(self.oncoflow_config.root),
+            file_path=file_path,
         )
+        return file_path
 
     @staticmethod
     def _get_phenotype(case_sample: CaseSample):

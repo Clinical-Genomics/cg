@@ -44,7 +44,8 @@ def upload_results(analysis: Analysis, cg_config: CGConfig):
     if analysis.data_delivery.includes_scout_delivery:
         scout_factory = ScoutLoadConfigCreatorFactory(cg_config)
         scout_load_config_creator = scout_factory.get_scout_load_config_creator(analysis.workflow)
-        scout_load_config_creator.create_file(analysis)
+        scout_load_config: Path = scout_load_config_creator.create_file(analysis)
+
         # TODO: run scout with the file created above
 
 
