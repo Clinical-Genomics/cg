@@ -52,7 +52,6 @@ class ExcelSampleAliases(StrEnum):
     LAB_CODE = "UDF/Lab Code"
     MOTHER = "UDF/motherID"
     NAME = "Sample/Name"
-    NEGATIVE_CONTROL = "Negative Control"  # TODO: Evaluate if we need this field.
     ORGANISM = "UDF/Strain"
     ORGANISM_OTHER = "UDF/Other species"
     ORIGINAL_LAB = "UDF/Original Lab"

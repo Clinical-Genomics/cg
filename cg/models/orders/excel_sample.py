@@ -61,9 +61,6 @@ class ExcelSample(OrderSample):
         None, alias=ExcelSampleAliases.MOTHER
     )
     name: str = Field(..., alias=ExcelSampleAliases.NAME)
-    negative_control: bool | None = Field(
-        None, alias=ExcelSampleAliases.NEGATIVE_CONTROL
-    )  # TODO: Evaluate if we need NEGATIVE_CONTROL.
     organism: str = Field(None, alias=ExcelSampleAliases.ORGANISM)
     organism_other: str = Field(None, alias=ExcelSampleAliases.ORGANISM_OTHER)
     original_lab: str = Field(None, alias=ExcelSampleAliases.ORIGINAL_LAB)
