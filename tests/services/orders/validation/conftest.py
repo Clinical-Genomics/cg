@@ -5,7 +5,13 @@ import pytest
 from cg.apps.lims import LimsAPI
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
 from cg.models.orders.constants import OrderType
-from cg.models.orders.sample_base import ContainerEnum, ControlEnum, SexEnum, StatusEnum
+from cg.models.orders.sample_base import (
+    ContainerEnum,
+    ControlEnum,
+    PriorityEnum,
+    SexEnum,
+    StatusEnum,
+)
 from cg.services.orders.validation.constants import MINIMUM_VOLUME
 from cg.services.orders.validation.models.existing_sample import ExistingSample
 from cg.services.orders.validation.order_type_maps import ORDER_TYPE_RULE_SET_MAP, RuleSet
@@ -13,6 +19,9 @@ from cg.services.orders.validation.order_types.tomte.constants import TomteDeliv
 from cg.services.orders.validation.order_types.tomte.models.case import TomteCase
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
 from cg.services.orders.validation.order_types.tomte.models.sample import TomteSample
+from cg.services.orders.validation.order_types.trana_16s.constants import Trana16SDeliveryType
+from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
+from cg.services.orders.validation.order_types.trana_16s.models.sample import Trana16SSample
 from cg.services.orders.validation.service import OrderValidationService
 from cg.store.models import Application, Customer, User
 from cg.store.store import Store
@@ -206,6 +215,72 @@ def order_with_siblings_as_parents():
 
     case = create_case([child, father, mother, grandfather, grandmother])
     return create_tomte_order([case])
+
+
+@pytest.fixture
+def valid_trana_order() -> Trana16SOrder:
+    sample = Trana16SSample(
+        priority=PriorityEnum.standard,
+        name="trana-sample",
+        control=None,
+    )
+    control_sample = Trana16SSample(
+        priority=PriorityEnum.standard,
+        name="control-sample",
+        control="negative",
+    )
+
+    return Trana16SOrder(
+        customer="cust000",
+        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        name="trana_order",
+        project_type=OrderType.TRANA_16S,
+        samples=[sample, control_sample],
+    )
+
+
+@pytest.fixture
+def trana_order_with_no_control() -> Trana16SOrder:
+    sample_1 = Trana16SSample(
+        priority=PriorityEnum.standard,
+        name="trana-sample-1",
+        control=None,
+    )
+    sample_2 = Trana16SSample(
+        priority=PriorityEnum.standard,
+        name="trana-sample-2",
+        control=None,
+    )
+
+    return Trana16SOrder(
+        customer="cust000",
+        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        name="trana_order",
+        project_type=OrderType.TRANA_16S,
+        samples=[sample_1, sample_2],
+    )
+
+
+@pytest.fixture
+def trana_order_with_two_controls() -> Trana16SOrder:
+    sample_1 = Trana16SSample(
+        priority=PriorityEnum.standard,
+        name="trana-sample-1",
+        control="negative",
+    )
+    sample_2 = Trana16SSample(
+        priority=PriorityEnum.standard,
+        name="trana-sample-2",
+        control="negative",
+    )
+
+    return Trana16SOrder(
+        customer="cust000",
+        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        name="trana_order",
+        project_type=OrderType.TRANA_16S,
+        samples=[sample_1, sample_2],
+    )
 
 
 @pytest.fixture

@@ -1,0 +1,33 @@
+{
+  "name": "trana-order",
+  "customer": "cust015",
+  "project_type": "trana-16s",
+  "delivery_type": "analysis",
+  "samples": [
+    {
+      "name": "tranasample1",
+      "priority": "standard",
+      "control": null
+    },
+    {
+      "name": "tranasample2",
+      "priority": "standard",
+      "control": null
+    },
+    {
+      "name": "tranasample3",
+      "priority": "standard",
+      "control": null
+    },
+    {
+      "name": "tranasample4",
+      "priority": "standard",
+      "control": null
+    },
+    {
+      "name": "trananegativecontrol",
+      "priority": "standard",
+      "control": "negative"
+    }
+  ]
+}

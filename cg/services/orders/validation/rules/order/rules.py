@@ -1,9 +1,15 @@
+from cg.models.orders.sample_base import ControlEnum
 from cg.services.orders.validation.errors.order_errors import (
     CustomerCannotSkipReceptionControlError,
     CustomerDoesNotExistError,
+    IncorrectNumberOfControlsError,
+    MultipleNegativeControlError,
+    NoNegativeControlError,
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.models.order import Order
+from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
+from cg.services.orders.validation.order_types.trana_its.models.order import TranaITSOrder
 from cg.store.models import User
 from cg.store.store import Store
 
@@ -45,4 +51,18 @@ def validate_customer_can_skip_reception_control(
     if order.skip_reception_control and not store.is_customer_trusted(order.customer):
         error = CustomerCannotSkipReceptionControlError()
         errors.append(error)
+    return errors
+
+
+def validate_order_has_one_negative_control(
+    order: Trana16SOrder | TranaITSOrder, **kwargs
+) -> list[IncorrectNumberOfControlsError]:
+    errors: list[IncorrectNumberOfControlsError] = []
+    num_controls: int = sum(sample.control == ControlEnum.negative for sample in order.samples)
+
+    if num_controls == 0:
+        errors.append(NoNegativeControlError())
+
+    elif num_controls > 1:
+        errors.append(MultipleNegativeControlError())
     return errors
