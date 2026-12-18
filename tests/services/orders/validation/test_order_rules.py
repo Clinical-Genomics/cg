@@ -7,7 +7,7 @@ from cg.services.orders.validation.errors.order_errors import (
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
-from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana_16s.models.order import TranaOrder
 from cg.services.orders.validation.rules.order.rules import (
     validate_customer_can_skip_reception_control,
     validate_customer_exists,

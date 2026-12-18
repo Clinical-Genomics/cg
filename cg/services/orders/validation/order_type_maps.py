@@ -75,8 +75,8 @@ from cg.services.orders.validation.order_types.tomte.validation_rules import (
     TOMTE_CASE_RULES,
     TOMTE_CASE_SAMPLE_RULES,
 )
-from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
-from cg.services.orders.validation.order_types.trana.validation_rules import (
+from cg.services.orders.validation.order_types.trana_16s.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana_16s.validation_rules import (
     TRANA_ORDER_RULES,
     TRANA_SAMPLE_RULES,
 )

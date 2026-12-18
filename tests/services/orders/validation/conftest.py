@@ -19,9 +19,9 @@ from cg.services.orders.validation.order_types.tomte.constants import TomteDeliv
 from cg.services.orders.validation.order_types.tomte.models.case import TomteCase
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
 from cg.services.orders.validation.order_types.tomte.models.sample import TomteSample
-from cg.services.orders.validation.order_types.trana.constants import TranaDeliveryType
-from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
-from cg.services.orders.validation.order_types.trana.models.sample import TranaSample
+from cg.services.orders.validation.order_types.trana_16s.constants import TranaDeliveryType
+from cg.services.orders.validation.order_types.trana_16s.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana_16s.models.sample import TranaSample
 from cg.services.orders.validation.service import OrderValidationService
 from cg.store.models import Application, Customer, User
 from cg.store.store import Store

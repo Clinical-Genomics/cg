@@ -7,7 +7,7 @@ from cg.services.orders.validation.errors.order_errors import (
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.models.order import Order
-from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana_16s.models.order import TranaOrder
 from cg.store.models import User
 from cg.store.store import Store
 
