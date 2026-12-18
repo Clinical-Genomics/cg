@@ -3,7 +3,7 @@ from typing import Any, cast
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.lims.api import LimsAPI
-from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP, Workflow
+from cg.constants.constants import WORKFLOW_TO_GENOME_VERSION_MAP
 from cg.constants.scout import MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE, UploadTrack
 from cg.constants.subject import PhenotypeStatus, RelationshipStatus
 from cg.io.yaml import write_yaml
@@ -12,7 +12,7 @@ from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.scou
     ScoutLoadConfigCreator,
 )
 from cg.services.sync_pipeline_deliverables_service.models import ScoutLevel
-from cg.store.models import Analysis, Case, CaseSample, Sample, UploadKeys
+from cg.store.models import Analysis, Case, Sample, UploadKeys
 from cg.store.store import Store
 
 
@@ -86,7 +86,7 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
                 if case_sample.mother
                 else RelationshipStatus.HAS_NO_PARENT
             )
-            sample_load_config["phenotype"] = self._get_phenotype(case_sample)
+            sample_load_config["phenotype"] = self._get_phenotype(sample)
             sample_load_config["sample_id"] = sample.internal_id
             sample_load_config["sample_name"] = sample.name
             sample_load_config["sex"] = sample.sex
@@ -104,13 +104,5 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
         return file_path
 
     @staticmethod
-    def _get_phenotype(case_sample: CaseSample):
-        workflow: Workflow = case_sample.case.data_analysis
-        match workflow:
-            case Workflow.ONCOFLOW:
-                if case_sample.sample.is_tumour:
-                    return PhenotypeStatus.AFFECTED
-                else:
-                    return PhenotypeStatus.UNAFFECTED
-            case _:
-                raise NotImplementedError(f"No Phenotype status configured for workflow {workflow}")
+    def _get_phenotype(sample: Sample):
+        return PhenotypeStatus.AFFECTED if sample.is_tumour else PhenotypeStatus.UNAFFECTED
