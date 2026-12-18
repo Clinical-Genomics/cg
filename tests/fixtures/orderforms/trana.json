@@ -7,27 +7,27 @@
     {
       "name": "tranasample1",
       "priority": "standard",
-      "negative_control": false // TODO: fix this to str
+      "control": null
     },
     {
       "name": "tranasample2",
       "priority": "standard",
-      "negative_control": false // TODO: fix this to str
+      "control": null
     },
     {
       "name": "tranasample3",
       "priority": "standard",
-      "negative_control": false // TODO: fix this to str
+      "control": null
     },
     {
       "name": "tranasample4",
       "priority": "standard",
-      "negative_control": false // TODO: fix this to str
+      "control": null
     },
     {
       "name": "trananegativecontrol",
       "priority": "standard",
-      "negative_control": true // TODO: fix this to str
+      "control": "negative"
     }
   ]
 }
