@@ -58,9 +58,7 @@ def validate_order_has_one_negative_control(
     order: Trana16SOrder | TranaITSOrder, **kwargs
 ) -> list[IncorrectNumberOfControlsError]:
     errors: list[IncorrectNumberOfControlsError] = []
-    num_controls: int = sum(
-        sample.control == ControlEnum.negative for sample in order.samples
-    )
+    num_controls: int = sum(sample.control == ControlEnum.negative for sample in order.samples)
 
     if num_controls == 0:
         errors.append(NoNegativeControlError())
