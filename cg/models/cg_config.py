@@ -257,27 +257,30 @@ class MipConfig(BaseModel):
     script: str
 
 
-class NalloConfig(CommonAppConfig):
+class NextflowPipelineConfig(BaseModel):
     binary_path: str | None = None
     conda_binary: str | None = None
     conda_env: str
-    config: str
-    launch_directory: str
-    params: str
-    pipeline_deliverables: str
+    config: Path
+    params: Path
+    pipeline_deliverables: Path
     platform: str
-    pre_run_script: str = ""
+    pre_run_script: str
     profile: str
+    repository: str
+    resources: str
+    revision: str
+    root: Path
+    slurm: SlurmConfig
+    tower_workflow: str
+
+
+class NalloConfig(NextflowPipelineConfig):
+    launch_directory: str
     rank_model_threshold: int
     rank_model_snv: str
     rank_model_sv: str
     reference: str
-    repository: str
-    resources: str
-    revision: str
-    root: str
-    slurm: SlurmConfig
-    tower_workflow: str
     variant_catalog: Path
     workflow_bin_path: str
 
@@ -299,111 +302,36 @@ class GCNVCallerFiles(BaseModel):
     readcount_intervals: Path
 
 
-class RarediseaseConfig(CommonAppConfig):
-    binary_path: str | None = None
-    conda_binary: str | None = None
-    conda_env: str
-    config: str
+class RarediseaseConfig(NextflowPipelineConfig):
     default_target_bed: str
     gcnvcaller: dict[str, GCNVCallerFiles]
     launch_directory: str
-    params: str
-    pipeline_deliverables: str
-    platform: str
-    pre_run_script: str = ""
-    profile: str
     rank_model_threshold: int
     rank_model_snv: str
     rank_model_sv: str
     reference: str
     references_directory: Path
-    repository: str
-    resources: str
-    revision: str
-    root: str
-    slurm: SlurmConfig
-    tower_workflow: str
     variant_catalog: Path
     verifybamid_svd: VerifybamidSvdFilesSet
     workflow_bin_path: str
 
 
-class TomteConfig(CommonAppConfig):
-    binary_path: str | None = None
-    conda_binary: str | None = None
-    conda_env: str
-    config: str
-    params: str
-    pipeline_deliverables: str
-    platform: str
-    pre_run_script: str = ""
-    profile: str
-    repository: str
-    resources: str
-    revision: str
-    root: str
-    slurm: SlurmConfig
-    tower_workflow: str
+class TomteConfig(NextflowPipelineConfig):
     workflow_bin_path: str
 
 
-class RnafusionConfig(CommonAppConfig):
-    binary_path: str
-    conda_binary: str | None = None
-    conda_env: str
-    config: str
+class RnafusionConfig(NextflowPipelineConfig):
     launch_directory: str
-    params: str
-    pipeline_deliverables: str
-    platform: str
-    pre_run_script: str = ""
-    profile: str
-    repository: str
-    resources: str
-    revision: str
-    root: str
-    slurm: SlurmConfig
-    tower_workflow: str
     workflow_bin_path: str
 
 
-class TaxprofilerConfig(CommonAppConfig):
-    binary_path: str
-    conda_binary: str | None = None
-    conda_env: str
-    config: str
-    params: str
-    pipeline_deliverables: str
-    platform: str
-    pre_run_script: str = ""
-    profile: str
-    repository: str
-    resources: str
-    revision: str
-    root: str
-    slurm: SlurmConfig
-    tower_workflow: str
+class TaxprofilerConfig(NextflowPipelineConfig):
     workflow_bin_path: str
 
 
-class TranaConfig(CommonAppConfig):
-    binary_path: str | None = None
+class TranaConfig(NextflowPipelineConfig):
     compute_env: str
-    conda_binary: str | None = None
-    conda_env: str
-    config: str
     launch_directory: str
-    params: str
-    pipeline_deliverables: Path
-    platform: str
-    pre_run_script: str
-    profile: str
-    repository: str
-    resources: str
-    revision: str
-    root: str
-    slurm: SlurmConfig
-    tower_workflow: str
 
 
 class MicrosaltConfig(BaseModel):
@@ -466,23 +394,9 @@ class SeqeraPlatformConfig(BaseModel):
     workspace_id: int
 
 
-class OncoflowConfig(CommonAppConfig):
-    conda_binary: str | None = None
-    conda_env: str
-    config: str
+class OncoflowConfig(NextflowPipelineConfig):
     launch_directory: str
-    params: Path
-    pipeline_deliverables: Path
-    platform: str
-    pre_run_script: str = ""
-    profile: str
     rank_score_threshold: int
-    repository: str
-    resources: str
-    revision: str
-    root: str
-    slurm: SlurmConfig
-    tower_workflow: str
     workflow_bin_path: str
 
 
