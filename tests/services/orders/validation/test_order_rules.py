@@ -5,7 +5,6 @@ from cg.services.orders.validation.errors.order_errors import (
     MultipleNegativeControlError,
     NoNegativeControlError,
     NoNonControlSampleError,
-    OrderError,
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
@@ -139,7 +138,9 @@ def test_validate_order_has_at_least_one_non_control_sample_success(
     # GIVEN a valid Trana order
 
     # WHEN validating that the order has at least one non control sample
-    errors: list[OrderError] = validate_order_has_at_least_one_non_control_sample(valid_trana_order)
+    errors: list[NoNonControlSampleError] = validate_order_has_at_least_one_non_control_sample(
+        valid_trana_order
+    )
 
     # THEN no errors are returned
     assert not errors
@@ -151,7 +152,7 @@ def test_validate_order_has_at_least_one_non_control_sample_fail(
     # GIVEN a Trana order without non control sample
 
     # WHEN validating that the order has at least one non control sample
-    errors: list[OrderError] = validate_order_has_at_least_one_non_control_sample(
+    errors: list[NoNonControlSampleError] = validate_order_has_at_least_one_non_control_sample(
         trana_order_control_sample_only
     )
 

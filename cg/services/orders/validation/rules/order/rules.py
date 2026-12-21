@@ -73,4 +73,10 @@ def validate_order_has_one_negative_control(
 def validate_order_has_at_least_one_non_control_sample(
     order: Trana16SOrder | TranaITSOrder, **kwargs
 ) -> list[NoNonControlSampleError]:
-    pass
+    errors: list[NoNonControlSampleError] = []
+    non_controls: list[bool] = [
+        sample.control == ControlEnum.not_control for sample in order.samples
+    ]
+    if not any(non_controls):
+        errors.append(NoNonControlSampleError())
+    return errors
