@@ -22,7 +22,7 @@ from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.scou
     ScoutLoadConfigCreator,
 )
 from cg.services.sync_pipeline_deliverables_service.models import ScoutLevel
-from cg.store.models import Analysis, Case, Sample, UploadKeys
+from cg.store.models import Analysis, Case, CaseSample, Sample, UploadKeys
 from cg.store.store import Store
 
 
@@ -108,41 +108,51 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
         scout_key_by_file_type: dict[str, str] = self._get_scout_key_by_file_type(
             workflow=analysis.workflow, scout_level=ScoutLevel.SAMPLE
         )
-        sample_configs: list[OncoflowScoutConfigSample] = []
-        for case_sample in analysis.case.links:
-            sample: Sample = case_sample.sample
-            file_paths: dict[str, str] = self._get_file_paths(
+        return [
+            self._create_sample_load_config(
                 analysis=analysis,
+                case_sample=case_sample,
                 scout_key_by_file_type=scout_key_by_file_type,
-                tags={sample.internal_id},
             )
-            lims_sample: dict = self.lims_api.sample(sample.internal_id)
-            sample_configs.append(
-                OncoflowScoutConfigSample(
-                    **file_paths,
-                    analysis_type=MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE[
-                        (sample.prep_category, sample.read_type)
-                    ],
-                    father=(
-                        case_sample.father.internal_id
-                        if case_sample.father
-                        else RelationshipStatus.HAS_NO_PARENT
-                    ),
-                    mother=(
-                        case_sample.mother.internal_id
-                        if case_sample.mother
-                        else RelationshipStatus.HAS_NO_PARENT
-                    ),
-                    phenotype=self._get_phenotype(sample),
-                    sample_id=sample.internal_id,
-                    sample_name=sample.name,
-                    sex=sample.sex,
-                    subject_id=cast(str, sample.subject_id),
-                    tissue_type=lims_sample.get("source"),
-                    tumor_purity=lims_sample.get("tumour_purity") or 0,
-                )
-            )
-        return sample_configs
+            for case_sample in analysis.case.links
+        ]
+
+    def _create_sample_load_config(
+        self,
+        analysis: Analysis,
+        case_sample: CaseSample,
+        scout_key_by_file_type: dict[str, str],
+    ) -> OncoflowScoutConfigSample:
+        sample: Sample = case_sample.sample
+        file_paths: dict[str, str] = self._get_file_paths(
+            analysis=analysis,
+            scout_key_by_file_type=scout_key_by_file_type,
+            tags={sample.internal_id},
+        )
+        lims_sample: dict = self.lims_api.sample(sample.internal_id)
+        return OncoflowScoutConfigSample(
+            **file_paths,
+            analysis_type=MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE[
+                (sample.prep_category, sample.read_type)
+            ],
+            father=(
+                case_sample.father.internal_id
+                if case_sample.father
+                else RelationshipStatus.HAS_NO_PARENT
+            ),
+            mother=(
+                case_sample.mother.internal_id
+                if case_sample.mother
+                else RelationshipStatus.HAS_NO_PARENT
+            ),
+            phenotype=self._get_phenotype(sample),
+            sample_id=sample.internal_id,
+            sample_name=sample.name,
+            sex=sample.sex,
+            subject_id=cast(str, sample.subject_id),
+            tissue_type=lims_sample.get("source"),
+            tumor_purity=lims_sample.get("tumour_purity") or 0,
+        )
 
     def _get_scout_key_by_file_type(
         self, workflow: Workflow, scout_level: ScoutLevel
