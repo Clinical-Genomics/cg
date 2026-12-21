@@ -35,6 +35,7 @@ def store_to_submit_and_validate_orders(
         "RNAPOAR025": [OrderType.MIP_RNA, OrderType.RNAFUSION, OrderType.TOMTE],
         "LWPBELB070": [OrderType.PACBIO_LONG_READ, OrderType.NALLO],
         "VWGDPTR001": [OrderType.SARS_COV_2],
+        "LXOCUSB000": [OrderType.TRANA_16S, OrderType.TRANA_ITS],
     }
     for tag, orders in app_tags.items():
         application_version: ApplicationVersion = helpers.ensure_application_version(
