@@ -19,4 +19,5 @@ ORDER_TYPE_WORKFLOW_MAP: dict[OrderType, Workflow] = {
     OrderType.SARS_COV_2: Workflow.MUTANT,
     OrderType.TAXPROFILER: Workflow.TAXPROFILER,
     OrderType.TOMTE: Workflow.TOMTE,
+    # TODO: Add Trana
 }

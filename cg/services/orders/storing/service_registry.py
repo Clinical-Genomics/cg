@@ -109,6 +109,7 @@ order_service_mapping = {
         OrderLimsService,
         StoreCaseOrderService,
     ),
+    # TODO: Add storing service for Trana
 }
 
 
