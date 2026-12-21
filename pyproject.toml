@@ -61,6 +61,7 @@ dependencies = [
 "email-validator>=2.2.0",
 "rich-click>=1.8.4",
 "nats-py (>=2.14.0,<3.0.0)",
+"certifi>=2026.10.19",
   ]
 [project.optional-dependencies]
 coveralls = ["coveralls"]
