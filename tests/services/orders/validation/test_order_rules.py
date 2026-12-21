@@ -93,7 +93,7 @@ def test_validate_admin_bypass(base_store: Store, valid_order: TomteOrder, helpe
 def test_validate_order_has_one_negative_control_no_error(
     valid_trana_order: TranaOrder,
 ):
-    # GIVEN a Trana order with one negative control sample
+    # GIVEN a Trana order with exactly one negative control sample
 
     # WHEN validating that the order has one negative control sample
     errors: list[IncorrectNumberOfControlsError] = validate_order_has_one_negative_control(
@@ -137,7 +137,7 @@ def test_validate_order_has_at_least_one_non_control_sample_success(
 ):
     # GIVEN a valid Trana order
 
-    # WHEN validating that the order has at least one non control sample
+    # WHEN validating that the order has at least one non-control sample
     errors: list[NoNonControlSampleError] = validate_order_has_at_least_one_non_control_sample(
         valid_trana_order
     )
@@ -149,9 +149,9 @@ def test_validate_order_has_at_least_one_non_control_sample_success(
 def test_validate_order_has_at_least_one_non_control_sample_fail(
     trana_order_control_sample_only: TranaOrder,
 ):
-    # GIVEN a Trana order without non control sample
+    # GIVEN a Trana order without a non-control sample
 
-    # WHEN validating that the order has at least one non control sample
+    # WHEN validating that the order has at least one non-control sample
     errors: list[NoNonControlSampleError] = validate_order_has_at_least_one_non_control_sample(
         trana_order_control_sample_only
     )
