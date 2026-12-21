@@ -6,8 +6,8 @@ from pytest_mock import MockerFixture
 from cg.apps.lims.api import LimsAPI
 from cg.exc import OrderError
 from cg.models.orders.constants import OrderType
-from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
-from cg.services.orders.validation.order_types.trana_16s.models.sample import Trana16SSample
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana.models.sample import TranaSample
 from cg.services.orders.validation.service import OrderValidationService
 from cg.store.models import Application
 from cg.store.store import Store
@@ -55,18 +55,18 @@ def test_parse_and_validate_trana_order_success(trana_order_to_submit: dict, moc
     )
 
     # THEN the parsed order is as expected
-    expected_order = Trana16SOrder(
+    expected_order = TranaOrder(
         customer="cust000",
         delivery_type="analysis",
         name="trana-order",
         project_type=OrderType.TRANA_16S,
         skip_reception_control=False,
         samples=[
-            Trana16SSample(name="tranasample1", priority="standard", control=False),
-            Trana16SSample(name="tranasample2", priority="standard", control=False),
-            Trana16SSample(name="tranasample3", priority="standard", control=False),
-            Trana16SSample(name="tranasample4", priority="standard", control=False),
-            Trana16SSample(name="trananegativecontrol", priority="standard", control="negative"),
+            TranaSample(name="tranasample1", priority="standard", control=False),
+            TranaSample(name="tranasample2", priority="standard", control=False),
+            TranaSample(name="tranasample3", priority="standard", control=False),
+            TranaSample(name="tranasample4", priority="standard", control=False),
+            TranaSample(name="trananegativecontrol", priority="standard", control="negative"),
         ],
     )
     expected_order._user_id = 1

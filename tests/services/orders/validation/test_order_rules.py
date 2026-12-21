@@ -8,7 +8,7 @@ from cg.services.orders.validation.errors.order_errors import (
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
-from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
 from cg.services.orders.validation.rules.order.rules import (
     validate_customer_can_skip_reception_control,
     validate_customer_exists,
@@ -91,7 +91,7 @@ def test_validate_admin_bypass(base_store: Store, valid_order: TomteOrder, helpe
 
 
 def test_validate_order_has_one_negative_control_no_error(
-    valid_trana_order: Trana16SOrder,
+    valid_trana_order: TranaOrder,
 ):
     # GIVEN a Trana order with one negative control sample
 
@@ -105,7 +105,7 @@ def test_validate_order_has_one_negative_control_no_error(
 
 
 def test_validate_order_has_one_negative_control_no_control(
-    trana_order_with_no_control: Trana16SOrder,
+    trana_order_with_no_control: TranaOrder,
 ):
     # GIVEN a Trana order without a negative control sample
 
@@ -119,7 +119,7 @@ def test_validate_order_has_one_negative_control_no_control(
 
 
 def test_validate_order_has_one_negative_control_multiple_controls(
-    trana_order_with_two_controls: Trana16SOrder,
+    trana_order_with_two_controls: TranaOrder,
 ):
     # GIVEN a Trana order with multiple negative control samples
 
@@ -133,7 +133,7 @@ def test_validate_order_has_one_negative_control_multiple_controls(
 
 
 def test_validate_order_has_at_least_one_non_control_sample_success(
-    valid_trana_order: Trana16SOrder,
+    valid_trana_order: TranaOrder,
 ):
     # GIVEN a valid Trana order
 
@@ -147,7 +147,7 @@ def test_validate_order_has_at_least_one_non_control_sample_success(
 
 
 def test_validate_order_has_at_least_one_non_control_sample_fail(
-    trana_order_control_sample_only: Trana16SOrder,
+    trana_order_control_sample_only: TranaOrder,
 ):
     # GIVEN a Trana order without non control sample
 

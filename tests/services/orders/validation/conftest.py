@@ -19,9 +19,9 @@ from cg.services.orders.validation.order_types.tomte.constants import TomteDeliv
 from cg.services.orders.validation.order_types.tomte.models.case import TomteCase
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
 from cg.services.orders.validation.order_types.tomte.models.sample import TomteSample
-from cg.services.orders.validation.order_types.trana_16s.constants import Trana16SDeliveryType
-from cg.services.orders.validation.order_types.trana_16s.models.order import TranaOrder
-from cg.services.orders.validation.order_types.trana_16s.models.sample import Trana16SSample
+from cg.services.orders.validation.order_types.trana.constants import TranaDeliveryType
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
+from cg.services.orders.validation.order_types.trana.models.sample import TranaSample
 from cg.services.orders.validation.service import OrderValidationService
 from cg.store.models import Application, Customer, User
 from cg.store.store import Store
@@ -219,12 +219,12 @@ def order_with_siblings_as_parents():
 
 @pytest.fixture
 def valid_trana_order() -> TranaOrder:
-    sample = Trana16SSample(
+    sample = TranaSample(
         priority=PriorityEnum.standard,
         name="trana-sample",
         control=None,
     )
-    control_sample = Trana16SSample(
+    control_sample = TranaSample(
         priority=PriorityEnum.standard,
         name="control-sample",
         control="negative",
@@ -232,7 +232,7 @@ def valid_trana_order() -> TranaOrder:
 
     return TranaOrder(
         customer="cust000",
-        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        delivery_type=TranaDeliveryType.ANALYSIS,
         name="trana_order",
         project_type=OrderType.TRANA_16S,
         samples=[sample, control_sample],
@@ -241,7 +241,7 @@ def valid_trana_order() -> TranaOrder:
 
 @pytest.fixture
 def trana_order_control_sample_only() -> TranaOrder:
-    control_sample = Trana16SSample(
+    control_sample = TranaSample(
         priority=PriorityEnum.standard,
         name="control-sample",
         control="negative",
@@ -249,7 +249,7 @@ def trana_order_control_sample_only() -> TranaOrder:
 
     return TranaOrder(
         customer="cust000",
-        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        delivery_type=TranaDeliveryType.ANALYSIS,
         name="trana_order",
         project_type=OrderType.TRANA_16S,
         samples=[control_sample],
@@ -258,12 +258,12 @@ def trana_order_control_sample_only() -> TranaOrder:
 
 @pytest.fixture
 def trana_order_with_no_control() -> TranaOrder:
-    sample_1 = Trana16SSample(
+    sample_1 = TranaSample(
         priority=PriorityEnum.standard,
         name="trana-sample-1",
         control=None,
     )
-    sample_2 = Trana16SSample(
+    sample_2 = TranaSample(
         priority=PriorityEnum.standard,
         name="trana-sample-2",
         control=None,
@@ -271,7 +271,7 @@ def trana_order_with_no_control() -> TranaOrder:
 
     return TranaOrder(
         customer="cust000",
-        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        delivery_type=TranaDeliveryType.ANALYSIS,
         name="trana_order",
         project_type=OrderType.TRANA_16S,
         samples=[sample_1, sample_2],
@@ -280,12 +280,12 @@ def trana_order_with_no_control() -> TranaOrder:
 
 @pytest.fixture
 def trana_order_with_two_controls() -> TranaOrder:
-    sample_1 = Trana16SSample(
+    sample_1 = TranaSample(
         priority=PriorityEnum.standard,
         name="trana-sample-1",
         control="negative",
     )
-    sample_2 = Trana16SSample(
+    sample_2 = TranaSample(
         priority=PriorityEnum.standard,
         name="trana-sample-2",
         control="negative",
@@ -293,7 +293,7 @@ def trana_order_with_two_controls() -> TranaOrder:
 
     return TranaOrder(
         customer="cust000",
-        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        delivery_type=TranaDeliveryType.ANALYSIS,
         name="trana_order",
         project_type=OrderType.TRANA_16S,
         samples=[sample_1, sample_2],
