@@ -66,3 +66,6 @@ def validate_order_has_one_negative_control(
     elif num_controls > 1:
         errors.append(MultipleNegativeControlError())
     return errors
+
+
+# TODO: Add rule to check that there is at least one non-control sample
