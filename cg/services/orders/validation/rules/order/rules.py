@@ -9,6 +9,7 @@ from cg.services.orders.validation.errors.order_errors import (
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.models.order import Order
+from cg.services.orders.validation.models.sample import Sample
 from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
 from cg.services.orders.validation.order_types.trana_its.models.order import TranaITSOrder
 from cg.store.models import User
@@ -59,12 +60,14 @@ def validate_order_has_one_negative_control(
     order: Trana16SOrder | TranaITSOrder, **kwargs
 ) -> list[IncorrectNumberOfControlsError]:
     errors: list[IncorrectNumberOfControlsError] = []
-    num_controls: int = sum(sample.control == ControlEnum.negative for sample in order.samples)
+    controls: list[Sample] = [
+        sample for sample in order.samples if sample.control == ControlEnum.negative
+    ]
 
-    if num_controls == 0:
+    if len(controls) == 0:
         errors.append(NoNegativeControlError())
 
-    elif num_controls > 1:
+    elif len(controls) > 1:
         errors.append(MultipleNegativeControlError())
     return errors
 
