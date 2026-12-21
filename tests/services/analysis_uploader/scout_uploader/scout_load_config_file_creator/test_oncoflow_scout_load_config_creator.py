@@ -33,10 +33,8 @@ def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
     # GIVEN upload keys
     status_db.as_type.get_upload_keys_for_scout = Mock(
         side_effect=[
-            [
-                create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key"),
-            ],
             [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
+            [create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key")],
         ]
     )
 
@@ -111,7 +109,7 @@ def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
             create_autospec(File, file_type="sample-file-type", full_path="sample_2/path")
         ]
     )
-    housekeeper_api.as_type.files = Mock(side_effect=[case_query, sample_1_query, sample_2_query])
+    housekeeper_api.as_type.files = Mock(side_effect=[sample_1_query, sample_2_query, case_query])
 
     # GIVEN values in LIMS
     lims_api: LimsAPI = create_autospec(LimsAPI)
@@ -146,7 +144,7 @@ def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
 
     # THEN a Scout upload config should have been created
     expected_content: dict = {
-        "analysis_date": datetime.now(),
+        "analysis_date": datetime.now().isoformat(),
         "family": "case_id",
         "family_name": "uncle_name",
         "owner": "cust6666",

@@ -7,7 +7,13 @@ from pydantic import BaseModel, ConfigDict
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.lims.api import LimsAPI
-from cg.constants.constants import GenomeBuild, SexOptions, StatusOptions, Workflow
+from cg.constants.constants import (
+    WORKFLOW_TO_GENOME_VERSION_MAP,
+    GenomeBuild,
+    SexOptions,
+    StatusOptions,
+    Workflow,
+)
 from cg.constants.scout import MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE, ScoutAnalysisType, UploadTrack
 from cg.constants.subject import RelationshipStatus
 from cg.io.yaml import write_yaml
@@ -16,7 +22,7 @@ from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.scou
     ScoutLoadConfigCreator,
 )
 from cg.services.sync_pipeline_deliverables_service.models import ScoutLevel
-from cg.store.models import Analysis, Sample, UploadKeys
+from cg.store.models import Analysis, Case, Sample, UploadKeys
 from cg.store.store import Store
 
 
@@ -38,7 +44,7 @@ class OncoflowScoutConfigSample(BaseModel):
 class OncoflowScoutConfig(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-    analysis_date: datetime
+    analysis_date: datetime | None
     default_gene_panels: list[str]
     family: str
     family_name: str
@@ -66,11 +72,37 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
 
     def create_file(self, analysis: Analysis) -> Path:
         sample_configs: list[OncoflowScoutConfigSample] = self._create_sample_load_configs(analysis)
-        load_config: OncoflowScoutConfig = self._create_scout_config(sample_configs=sample_configs)
+        load_config: OncoflowScoutConfig = self._create_scout_config(
+            analysis=analysis, sample_configs=sample_configs
+        )
 
         file_path: Path = analysis.case.get_scout_load_config_path(self.oncoflow_config.root)
-        write_yaml(content=load_config.model_dump, file_path=file_path)
+        write_yaml(content=load_config.model_dump(mode="json"), file_path=file_path)
         return file_path
+
+    def _create_scout_config(
+        self, analysis: Analysis, sample_configs: list[OncoflowScoutConfigSample]
+    ) -> OncoflowScoutConfig:
+        scout_key_by_file_type: dict[str, str] = self._get_scout_key_by_file_type(
+            workflow=analysis.workflow, scout_level=ScoutLevel.CASE
+        )
+        file_paths: dict[str, str] = self._get_file_paths(
+            analysis=analysis, scout_key_by_file_type=scout_key_by_file_type
+        )
+        case: Case = analysis.case
+        return OncoflowScoutConfig(
+            **file_paths,
+            analysis_date=analysis.completed_at or analysis.started_at,
+            default_gene_panels=case.panels,
+            family=case.internal_id,
+            family_name=case.name,
+            human_genome_build=WORKFLOW_TO_GENOME_VERSION_MAP[analysis.workflow],
+            owner=case.customer.internal_id,
+            rank_score_threshold=self.oncoflow_config.rank_score_threshold,
+            samples=sample_configs,
+            synopsis=case.synopsis,
+            track=UploadTrack.CANCER,
+        )
 
     def _create_sample_load_configs(self, analysis: Analysis) -> list[OncoflowScoutConfigSample]:
         scout_key_by_file_type: dict[str, str] = self._get_scout_key_by_file_type(
