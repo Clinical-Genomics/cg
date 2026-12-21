@@ -30,8 +30,8 @@ class OncoflowScoutConfigSample(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     analysis_type: ScoutAnalysisType
-    father: str | int | None
-    mother: str | int | None
+    father: str
+    mother: str
     phenotype: StatusOptions
     sample_id: str
     sample_name: str
@@ -135,16 +135,8 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
             analysis_type=MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE[
                 (sample.prep_category, sample.read_type)
             ],
-            father=(
-                case_sample.father.internal_id
-                if case_sample.father
-                else RelationshipStatus.HAS_NO_PARENT
-            ),
-            mother=(
-                case_sample.mother.internal_id
-                if case_sample.mother
-                else RelationshipStatus.HAS_NO_PARENT
-            ),
+            father=self._get_parent_id(case_sample.father),
+            mother=self._get_parent_id(case_sample.mother),
             phenotype=self._get_phenotype(sample),
             sample_id=sample.internal_id,
             sample_name=sample.name,
@@ -174,6 +166,10 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
             tags=tags,
         ).all()
         return {scout_key_by_file_type[cast(str, file.file_type)]: file.full_path for file in files}
+
+    @staticmethod
+    def _get_parent_id(parent: Sample | None) -> str:
+        return parent.internal_id if parent else RelationshipStatus.HAS_NO_PARENT
 
     @staticmethod
     def _get_phenotype(sample: Sample) -> StatusOptions:
