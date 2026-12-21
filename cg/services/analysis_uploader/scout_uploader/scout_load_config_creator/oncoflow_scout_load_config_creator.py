@@ -44,13 +44,13 @@ class OncoflowScoutConfigSample(BaseModel):
 class OncoflowScoutConfig(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-    analysis_date: datetime | None
+    analysis_date: datetime
     default_gene_panels: list[str]
     family: str
     family_name: str
     human_genome_build: GenomeBuild
     owner: str
-    rank_score_threshold: float
+    rank_score_threshold: int
     samples: list[OncoflowScoutConfigSample]
     synopsis: str | None
     track: UploadTrack
@@ -92,7 +92,7 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
         case: Case = analysis.case
         return OncoflowScoutConfig(
             **file_paths,
-            analysis_date=analysis.completed_at or analysis.started_at,
+            analysis_date=cast(datetime, analysis.completed_at or analysis.started_at),
             default_gene_panels=case.panels,
             family=case.internal_id,
             family_name=case.name,

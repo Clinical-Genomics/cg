@@ -1,4 +1,3 @@
-from pathlib import Path
 from unittest.mock import Mock, create_autospec
 
 from click.testing import CliRunner
@@ -206,21 +205,17 @@ def test_upload(mocker: MockerFixture):
     )
 
     # GIVEN an upload_results_service
-    upload_mock = mocker.patch.object(analysis_upload_service, "upload_results")
+    upload_mock = mocker.patch.object(analysis_upload_service, "upload_results", autospec=True)
 
     # WHEN calling upload with the case
     cli_runner = CliRunner()
-    cli_runner.invoke(upload, ["case_id"], obj=cg_config)
+    result = cli_runner.invoke(upload, ["case_id"], obj=cg_config)
+
+    # THEN the command should succeed
+    assert result.exit_code == 0
 
     # THEN we should have fetched the case using the provided case id
     status_db.as_mock.get_case_by_internal_id_strict.assert_called_once_with("case_id")
 
     # THEN the upload_results_service should have been called
-    upload_mock.assert_called_once_with(
-        analysis=analysis,
-        base_delivery_path=Path(cg_config.delivery_path),
-        housekeeper_api=cg_config.housekeeper_api,
-        rsync_service=cg_config.delivery_rsync_service,
-        status_db=cg_config.status_db,
-        trailblazer_api=cg_config.trailblazer_api,
-    )
+    upload_mock.assert_called_once_with(analysis=analysis, cg_config=cg_config)
