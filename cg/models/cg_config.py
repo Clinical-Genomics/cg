@@ -973,7 +973,6 @@ class CGConfig(BaseModel):
             raise NotImplementedError(f"There is no pipeline config for {workflow}")
 
     def get_scout_api(self, workflow: Workflow) -> ScoutAPI:
-        # TODO test me
         genome_build: GenomeBuild | None = WORKFLOW_TO_GENOME_VERSION_MAP.get(workflow)
         match genome_build:
             case GenomeBuild.hg19:
