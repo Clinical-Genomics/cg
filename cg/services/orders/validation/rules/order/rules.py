@@ -69,7 +69,6 @@ def validate_order_has_one_negative_control(
     return errors
 
 
-# TODO: Add rule to check that there is at least one non-control sample
 def validate_order_has_at_least_one_non_control_sample(
     order: Trana16SOrder | TranaITSOrder, **kwargs
 ) -> list[NoNonControlSampleError]:
