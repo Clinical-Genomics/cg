@@ -11,5 +11,5 @@ class Trana16SDeliveryType(StrEnum):
 
 
 class Trana16SControlValues(StrEnum):
-    NOT_CONTROL = ControlEnum.not_control  #
+    NOT_CONTROL = ControlEnum.not_control
     NEGATIVE = ControlEnum.negative

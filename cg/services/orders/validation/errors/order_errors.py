@@ -31,3 +31,8 @@ class NoNegativeControlError(IncorrectNumberOfControlsError):
 
 class MultipleNegativeControlError(IncorrectNumberOfControlsError):
     message: str = "The order can not contain more than one negative control sample"
+
+
+class NoNonControlSampleError(OrderError):
+    field: str = "sample_errors"
+    message: str = "The order must contain at least one non-control sample"

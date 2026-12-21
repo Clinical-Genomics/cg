@@ -240,6 +240,23 @@ def valid_trana_order() -> Trana16SOrder:
 
 
 @pytest.fixture
+def trana_order_control_sample_only() -> Trana16SOrder:
+    control_sample = Trana16SSample(
+        priority=PriorityEnum.standard,
+        name="control-sample",
+        control="negative",
+    )
+
+    return Trana16SOrder(
+        customer="cust000",
+        delivery_type=Trana16SDeliveryType.ANALYSIS,
+        name="trana_order",
+        project_type=OrderType.TRANA_16S,
+        samples=[control_sample],
+    )
+
+
+@pytest.fixture
 def trana_order_with_no_control() -> Trana16SOrder:
     sample_1 = Trana16SSample(
         priority=PriorityEnum.standard,

@@ -5,6 +5,7 @@ from cg.services.orders.validation.errors.order_errors import (
     IncorrectNumberOfControlsError,
     MultipleNegativeControlError,
     NoNegativeControlError,
+    NoNonControlSampleError,
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.models.order import Order
@@ -69,3 +70,7 @@ def validate_order_has_one_negative_control(
 
 
 # TODO: Add rule to check that there is at least one non-control sample
+def validate_order_has_at_least_one_non_control_sample(
+    order: Trana16SOrder | TranaITSOrder, **kwargs
+) -> list[NoNonControlSampleError]:
+    pass

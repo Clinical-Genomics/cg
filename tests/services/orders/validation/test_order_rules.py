@@ -4,6 +4,8 @@ from cg.services.orders.validation.errors.order_errors import (
     IncorrectNumberOfControlsError,
     MultipleNegativeControlError,
     NoNegativeControlError,
+    NoNonControlSampleError,
+    OrderError,
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
@@ -11,6 +13,7 @@ from cg.services.orders.validation.order_types.trana_16s.models.order import Tra
 from cg.services.orders.validation.rules.order.rules import (
     validate_customer_can_skip_reception_control,
     validate_customer_exists,
+    validate_order_has_at_least_one_non_control_sample,
     validate_order_has_one_negative_control,
     validate_user_belongs_to_customer,
 )
@@ -112,7 +115,7 @@ def test_validate_order_has_one_negative_control_no_control(
         order=trana_order_with_no_control
     )
 
-    # THEN a NoNegativeControlError was raised
+    # THEN a NoNegativeControlError was returned
     assert isinstance(errors[0], NoNegativeControlError)
 
 
@@ -126,5 +129,31 @@ def test_validate_order_has_one_negative_control_multiple_controls(
         order=trana_order_with_two_controls
     )
 
-    # THEN a MultipleNegativeControlError was raised
+    # THEN a MultipleNegativeControlError was returned
     assert isinstance(errors[0], MultipleNegativeControlError)
+
+
+def test_validate_order_has_at_least_one_non_control_sample_success(
+    valid_trana_order: Trana16SOrder,
+):
+    # GIVEN a valid Trana order
+
+    # WHEN validating that the order has at least one non control sample
+    errors: list[OrderError] = validate_order_has_at_least_one_non_control_sample(valid_trana_order)
+
+    # THEN no errors are returned
+    assert not errors
+
+
+def test_validate_order_has_at_least_one_non_control_sample_fail(
+    trana_order_control_sample_only: Trana16SOrder,
+):
+    # GIVEN a Trana order without non control sample
+
+    # WHEN validating that the order has at least one non control sample
+    errors: list[OrderError] = validate_order_has_at_least_one_non_control_sample(
+        trana_order_control_sample_only
+    )
+
+    # THEN a NoNonControlSampleError was return
+    assert isinstance(errors[0], NoNonControlSampleError)
