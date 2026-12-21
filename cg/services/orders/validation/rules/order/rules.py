@@ -10,8 +10,7 @@ from cg.services.orders.validation.errors.order_errors import (
 )
 from cg.services.orders.validation.models.order import Order
 from cg.services.orders.validation.models.sample import Sample
-from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
-from cg.services.orders.validation.order_types.trana_its.models.order import TranaITSOrder
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
 from cg.store.models import User
 from cg.store.store import Store
 
@@ -57,7 +56,7 @@ def validate_customer_can_skip_reception_control(
 
 
 def validate_order_has_one_negative_control(
-    order: Trana16SOrder | TranaITSOrder, **kwargs
+    order: TranaOrder, **kwargs
 ) -> list[IncorrectNumberOfControlsError]:
     errors: list[IncorrectNumberOfControlsError] = []
     controls: list[Sample] = [
@@ -73,7 +72,7 @@ def validate_order_has_one_negative_control(
 
 
 def validate_order_has_at_least_one_non_control_sample(
-    order: Trana16SOrder | TranaITSOrder, **kwargs
+    order: TranaOrder, **kwargs
 ) -> list[NoNonControlSampleError]:
     errors: list[NoNonControlSampleError] = []
     non_controls: list[bool] = [
