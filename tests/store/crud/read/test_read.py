@@ -1591,3 +1591,82 @@ def test_get_upload_keys_by_file_type_and_workflow_empty_store(store: Store):
 
     # THEN no record is returned
     assert upload_key is None
+
+
+@pytest.mark.parametrize(
+    "scout_level, other_scout_level",
+    [
+        (ScoutLevel.CASE, ScoutLevel.SAMPLE),
+        (ScoutLevel.SAMPLE, ScoutLevel.CASE),
+    ],
+)
+def test_get_upload_keys_for_scout(
+    store: Store, scout_level: ScoutLevel, other_scout_level: ScoutLevel
+):
+    # GIVEN a db with two expected upload keys to find and some to filter away
+    expected_upload_key_1 = UploadKeys(
+        file_type="valid_file_type_1",
+        scout_level=scout_level,
+        scout_key="case_level_key",
+        workflow=Workflow.ONCOFLOW,
+        is_archived=False,
+        upload_to_customer_inbox=False,
+    )
+    expected_upload_key_2 = UploadKeys(
+        file_type="valid_file_type_2",
+        scout_level=scout_level,
+        scout_key="case_level_key",
+        workflow=Workflow.ONCOFLOW,
+        is_archived=False,
+        upload_to_customer_inbox=False,
+    )
+    archived_upload_key = UploadKeys(
+        file_type="file_type_1",
+        scout_level=scout_level,
+        scout_key="case_level_key",
+        workflow=Workflow.ONCOFLOW,
+        is_archived=True,
+        upload_to_customer_inbox=False,
+    )
+    different_workflow_upload_key = UploadKeys(
+        file_type="file_type_2",
+        scout_level=scout_level,
+        scout_key="case_level_key",
+        workflow=Workflow.NALLO,
+        is_archived=False,
+        upload_to_customer_inbox=False,
+    )
+    different_scout_level_upload_key = UploadKeys(
+        file_type="file_type_3",
+        scout_level=other_scout_level,
+        scout_key="case_level_key",
+        workflow=Workflow.ONCOFLOW,
+        is_archived=False,
+        upload_to_customer_inbox=False,
+    )
+    no_scout_key_upload_key = UploadKeys(
+        file_type="file_type_4",
+        scout_level=scout_level,
+        workflow=Workflow.ONCOFLOW,
+        is_archived=False,
+        upload_to_customer_inbox=False,
+    )
+
+    store.add_multiple_items_to_store(
+        [
+            expected_upload_key_1,
+            expected_upload_key_2,
+            archived_upload_key,
+            different_workflow_upload_key,
+            different_scout_level_upload_key,
+            no_scout_key_upload_key,
+        ]
+    )
+
+    # WHEN fetching scout upload keys
+    upload_keys: list[UploadKeys] = store.get_upload_keys_for_scout(
+        workflow=Workflow.ONCOFLOW, scout_level=scout_level
+    )
+
+    # THEN the matching records are returned
+    assert set(upload_keys) == {expected_upload_key_1, expected_upload_key_2}
