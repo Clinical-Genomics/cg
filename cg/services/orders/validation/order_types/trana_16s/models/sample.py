@@ -18,8 +18,18 @@ def validate_trana_16s_control(value: str | None):
         raise ValueError(f"Value {value} not accepted as control for Trana sample")
 
 
+def set_trana_application(value: str | None) -> str:
+    return value or TRANA_APPLICATION_TAG
+
+
+def set_trana_container(value: ContainerEnum | str | None) -> ContainerEnum | str:
+    return value or ContainerEnum.no_container
+
+
 class Trana16SSample(Sample):
-    application: str = TRANA_APPLICATION_TAG
-    container: ContainerEnum = ContainerEnum.no_container
+    application: Annotated[str, BeforeValidator(set_trana_application)] = TRANA_APPLICATION_TAG
+    container: Annotated[ContainerEnum, BeforeValidator(set_trana_container)] = (
+        ContainerEnum.no_container
+    )
     control: Annotated[Trana16SControlValues, BeforeValidator(validate_trana_16s_control)]
     priority: PriorityEnum

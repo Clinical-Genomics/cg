@@ -1,11 +1,14 @@
-from unittest.mock import create_autospec
+from unittest.mock import Mock, create_autospec
 
 import pytest
 
 from cg.apps.lims.api import LimsAPI
 from cg.exc import OrderError
 from cg.models.orders.constants import OrderType
+from cg.services.orders.validation.order_types.trana_16s.models.order import Trana16SOrder
+from cg.services.orders.validation.order_types.trana_16s.models.sample import Trana16SSample
 from cg.services.orders.validation.service import OrderValidationService
+from cg.store.models import Application
 from cg.store.store import Store
 
 
@@ -25,10 +28,20 @@ def test_parse_and_validate_pydantic_error(
         )
 
 
-def test_parse_and_validate_trana_order(trana_order_to_submit: dict):
+def test_parse_and_validate_trana_order_success(trana_order_to_submit: dict):
+    # GIVEN a StatusDB with a valid application
+    status_db: Store = create_autospec(Store)
+    status_db.get_application_by_tag = Mock(
+        return_value=create_autospec(
+            Application, order_types=[OrderType.TRANA_16S, OrderType.TRANA_ITS]
+        )
+    )
+    status_db.is_application_archived = Mock(return_value=False)
+    status_db.get_sample_by_customer_and_name = Mock(return_value=None)
+
     # GIVEN a valid Trana order and a validation service
     order_validation_service = OrderValidationService(
-        lims_api=create_autospec(LimsAPI), store=create_autospec(Store)
+        lims_api=create_autospec(LimsAPI), store=status_db
     )
 
     # WHEN parsing and validating the order
@@ -39,5 +52,19 @@ def test_parse_and_validate_trana_order(trana_order_to_submit: dict):
     )
 
     # THEN the parsed order is as expected
-    expected_order = "?"
+    expected_order = Trana16SOrder(
+        customer="cust000",
+        delivery_type="analysis",
+        name="trana-order",
+        project_type=OrderType.TRANA_16S,
+        skip_reception_control=False,
+        samples=[
+            Trana16SSample(name="tranasample1", priority="standard", control=False),
+            Trana16SSample(name="tranasample2", priority="standard", control=False),
+            Trana16SSample(name="tranasample3", priority="standard", control=False),
+            Trana16SSample(name="tranasample4", priority="standard", control=False),
+            Trana16SSample(name="trananegativecontrol", priority="standard", control="negative"),
+        ],
+    )
+    expected_order._user_id = 1
     assert parsed_order == expected_order
