@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from unittest.mock import Mock, create_autospec
 
 import pytest
@@ -6,11 +7,39 @@ from pytest_mock import MockerFixture
 from cg.apps.lims.api import LimsAPI
 from cg.exc import OrderError
 from cg.models.orders.constants import OrderType
+from cg.services.orders.validation import service as service_module
 from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
 from cg.services.orders.validation.order_types.trana.models.sample import TranaSample
+from cg.services.orders.validation.rules.order.rules import (
+    validate_customer_exists,
+    validate_order_has_at_least_one_non_control_sample,
+    validate_order_has_one_negative_control,
+    validate_user_belongs_to_customer,
+)
+from cg.services.orders.validation.rules.sample.rules import (
+    validate_application_compatibility,
+    validate_application_exists,
+    validate_applications_not_archived,
+    validate_sample_names_available,
+    validate_sample_names_unique,
+)
 from cg.services.orders.validation.service import OrderValidationService
 from cg.store.models import Application
 from cg.store.store import Store
+
+TRANA_SAMPLE_RULES: list[Callable] = [
+    validate_application_compatibility,
+    validate_application_exists,
+    validate_applications_not_archived,
+    validate_sample_names_available,
+    validate_sample_names_unique,
+]
+TRANA_ORDER_RULES: list[Callable] = [
+    validate_customer_exists,
+    validate_user_belongs_to_customer,
+    validate_order_has_at_least_one_non_control_sample,
+    validate_order_has_one_negative_control,
+]
 
 
 def test_parse_and_validate_pydantic_error(
@@ -45,7 +74,9 @@ def test_parse_and_validate_trana_order_success(trana_order_to_submit: dict, moc
         lims_api=create_autospec(LimsAPI), store=status_db
     )
 
-    # TODO: Assert that all rule function are called.
+    # GIVEN that the order and sample rule appliers are spied on
+    order_validation_spy = mocker.spy(service_module, "apply_order_validation")
+    sample_validation_spy = mocker.spy(service_module, "apply_sample_validation")
 
     # WHEN parsing and validating the order
     parsed_order = order_validation_service.parse_and_validate(
@@ -71,3 +102,11 @@ def test_parse_and_validate_trana_order_success(trana_order_to_submit: dict, moc
     )
     expected_order._user_id = 1
     assert parsed_order == expected_order
+
+    # THEN exactly the expected Trana rules are applied to the parsed order, and no others
+    order_validation_spy.assert_called_once_with(
+        rules=TRANA_ORDER_RULES, order=parsed_order, store=status_db
+    )
+    sample_validation_spy.assert_called_once_with(
+        rules=TRANA_SAMPLE_RULES, order=parsed_order, store=status_db
+    )
