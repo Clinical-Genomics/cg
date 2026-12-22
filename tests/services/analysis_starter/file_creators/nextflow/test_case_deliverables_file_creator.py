@@ -94,3 +94,92 @@ def test_create(
         Path("path/to/case/case_id_deliverables.yaml").read_text()
         == expected_case_deliverables_content
     )
+
+
+def test_create_tumour_normal_rules(fs: FakeFilesystem):
+    # GIVEN a pipeline deliverables file with tumour and normal sample rules
+    fs.create_file(
+        file_path=Path("oncoflow_deliverables.yaml"),
+        contents=dedent("""
+        - file_type: alignment_tumor
+          id: SAMPLEID
+          mandatory:
+          - TUMOUR_SAMPLE
+          paths:
+            - PATHTOCASE/alignments/SAMPLEID_tumor.cram
+        - file_type: alignment_normal
+          id: SAMPLEID
+          mandatory:
+          - NORMAL_SAMPLE
+          paths:
+            - PATHTOCASE/alignments/SAMPLEID_normal.cram
+        """),
+    )
+
+    # GIVEN a case dir
+    fs.create_dir("path/to/case")
+
+    # GIVEN a case with a tumour sample, a normal sample and a sample without tumour status
+    tumour_sample = create_autospec(Sample, internal_id="tumour_id", is_tumour=True)
+    tumour_sample.name = "tumour-name"
+    normal_sample = create_autospec(Sample, internal_id="normal_id", is_tumour=False)
+    normal_sample.name = "normal-name"
+    unset_sample = create_autospec(Sample, internal_id="unset_id", is_tumour=None)
+    unset_sample.name = "unset-name"
+    case = create_autospec(
+        Case, internal_id="case_id", samples=[tumour_sample, normal_sample, unset_sample]
+    )
+    samples_by_id: dict[str, Sample] = {
+        "tumour_id": tumour_sample,
+        "normal_id": normal_sample,
+        "unset_id": unset_sample,
+    }
+    status_db = create_autospec(Store)
+    status_db.get_case_by_internal_id_strict = Mock(return_value=case)
+    status_db.get_sample_by_internal_id_strict = Mock(side_effect=samples_by_id.get)
+
+    # GIVEN a CaseDeliverablesFileCreator
+    file_creator = CaseDeliverablesFileCreator(status_db)
+
+    # WHEN creating the case_deliverables file
+    file_creator.create(
+        case_id="case_id",
+        file_path=Path("path/to/case/case_id_deliverables.yaml"),
+        pipeline_deliverables=Path("oncoflow_deliverables.yaml"),
+    )
+
+    # THEN tumour files should only be mandatory for the tumour sample and normal files only for
+    # the normal sample, where a sample without tumour status counts as normal
+    assert Path("path/to/case/case_id_deliverables.yaml").read_text() == dedent("""\
+        ---
+        - file_type: alignment_tumor
+          id: tumour_id
+          mandatory: true
+          paths:
+          - path/to/case/alignments/tumour_id_tumor.cram
+        - file_type: alignment_tumor
+          id: normal_id
+          mandatory: false
+          paths:
+          - path/to/case/alignments/normal_id_tumor.cram
+        - file_type: alignment_tumor
+          id: unset_id
+          mandatory: false
+          paths:
+          - path/to/case/alignments/unset_id_tumor.cram
+        - file_type: alignment_normal
+          id: tumour_id
+          mandatory: false
+          paths:
+          - path/to/case/alignments/tumour_id_normal.cram
+        - file_type: alignment_normal
+          id: normal_id
+          mandatory: true
+          paths:
+          - path/to/case/alignments/normal_id_normal.cram
+        - file_type: alignment_normal
+          id: unset_id
+          mandatory: true
+          paths:
+          - path/to/case/alignments/unset_id_normal.cram
+        """)

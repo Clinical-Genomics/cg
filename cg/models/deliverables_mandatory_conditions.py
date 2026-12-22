@@ -6,3 +6,5 @@ class MandatoryCondition(StrEnum):
 
     ALWAYS = "ALWAYS"
     NEVER = "NEVER"
+    TUMOUR_SAMPLE = "TUMOUR_SAMPLE"
+    NORMAL_SAMPLE = "NORMAL_SAMPLE"

@@ -8,6 +8,8 @@ from cg.models.deliverables_mandatory_conditions import MandatoryCondition
 from cg.services.analysis_starter.configurator.file_creators.nextflow.case_deliverables_file.mandatoriness_rules import (
     always_mandatory,
     never_mandatory,
+    normal_sample_mandatory,
+    tumour_sample_mandatory,
 )
 from cg.store.models import Case, Sample
 from cg.store.store import Store
@@ -103,6 +105,14 @@ class CaseDeliverablesFileCreator:
                         rule_results.append(never_mandatory(entry=entry, status_db=self.status_db))
                     case MandatoryCondition.ALWAYS:
                         rule_results.append(always_mandatory(entry=entry, status_db=self.status_db))
+                    case MandatoryCondition.NORMAL_SAMPLE:
+                        rule_results.append(
+                            normal_sample_mandatory(entry=entry, status_db=self.status_db)
+                        )
+                    case MandatoryCondition.TUMOUR_SAMPLE:
+                        rule_results.append(
+                            tumour_sample_mandatory(entry=entry, status_db=self.status_db)
+                        )
             new_entry["mandatory"] = all(rule_results)
             updated_list.append(new_entry)
 
