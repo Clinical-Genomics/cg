@@ -1,4 +1,4 @@
-from typing import Callable
+from collections.abc import Callable
 
 from cg.services.orders.validation.rules.order.rules import (
     validate_customer_exists,
