@@ -117,7 +117,6 @@ def create_order_from_form():
     """Parse an orderform/JSON export."""
     input_file = request.files.get("file")
     filename = secure_filename(input_file.filename)
-    # TODO: See if we need to add trana to any step in the parsing
     error_message: str
     try:
         if filename.lower().endswith(".xlsx"):
