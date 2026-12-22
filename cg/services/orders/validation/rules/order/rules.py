@@ -1,3 +1,5 @@
+from typing import Generator
+
 from cg.models.orders.sample_base import ControlEnum
 from cg.services.orders.validation.errors.order_errors import (
     CustomerCannotSkipReceptionControlError,
@@ -9,8 +11,8 @@ from cg.services.orders.validation.errors.order_errors import (
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.models.order import Order
+from cg.services.orders.validation.models.order_aliases import OrderWithControlSamples
 from cg.services.orders.validation.models.sample import Sample
-from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
 from cg.store.models import User
 from cg.store.store import Store
 
@@ -56,7 +58,7 @@ def validate_customer_can_skip_reception_control(
 
 
 def validate_order_has_exactly_one_negative_contro(
-    order: TranaOrder, **kwargs
+    order: OrderWithControlSamples, **kwargs
 ) -> list[IncorrectNumberOfControlsError]:
     errors: list[IncorrectNumberOfControlsError] = []
     controls: list[Sample] = [
@@ -72,12 +74,12 @@ def validate_order_has_exactly_one_negative_contro(
 
 
 def validate_order_has_at_least_one_non_control_sample(
-    order: TranaOrder, **kwargs
+    order: OrderWithControlSamples, **kwargs
 ) -> list[NoNonControlSampleError]:
     errors: list[NoNonControlSampleError] = []
-    non_controls: list[bool] = [
+    non_controls: Generator = (
         sample.control == ControlEnum.not_control for sample in order.samples
-    ]
+    )
     if not any(non_controls):
         errors.append(NoNonControlSampleError())
     return errors

@@ -93,10 +93,10 @@ def test_parse_and_validate_trana_order_success(trana_order_to_submit: dict, moc
         project_type=OrderType.TRANA_16S,
         skip_reception_control=False,
         samples=[
-            TranaSample(name="tranasample1", priority="standard", control=False),
-            TranaSample(name="tranasample2", priority="standard", control=False),
-            TranaSample(name="tranasample3", priority="standard", control=False),
-            TranaSample(name="tranasample4", priority="standard", control=False),
+            TranaSample(name="tranasample1", priority="standard", control=None),
+            TranaSample(name="tranasample2", priority="standard", control=None),
+            TranaSample(name="tranasample3", priority="standard", control=None),
+            TranaSample(name="tranasample4", priority="standard", control=None),
             TranaSample(name="trananegativecontrol", priority="standard", control="negative"),
         ],
     )
