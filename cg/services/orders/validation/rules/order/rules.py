@@ -55,7 +55,7 @@ def validate_customer_can_skip_reception_control(
     return errors
 
 
-def validate_order_has_one_negative_control(
+def validate_order_has_exactly_one_negative_contro(
     order: TranaOrder, **kwargs
 ) -> list[IncorrectNumberOfControlsError]:
     errors: list[IncorrectNumberOfControlsError] = []

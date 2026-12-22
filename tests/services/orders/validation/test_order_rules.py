@@ -13,7 +13,7 @@ from cg.services.orders.validation.rules.order.rules import (
     validate_customer_can_skip_reception_control,
     validate_customer_exists,
     validate_order_has_at_least_one_non_control_sample,
-    validate_order_has_one_negative_control,
+    validate_order_has_exactly_one_negative_contro,
     validate_user_belongs_to_customer,
 )
 from cg.store.models import Customer
@@ -90,13 +90,13 @@ def test_validate_admin_bypass(base_store: Store, valid_order: TomteOrder, helpe
     assert not errors
 
 
-def test_validate_order_has_one_negative_control_no_error(
+def test_validate_order_has_exactly_one_negative_contro_no_error(
     valid_trana_order: TranaOrder,
 ):
     # GIVEN a Trana order with exactly one negative control sample
 
-    # WHEN validating that the order has one negative control sample
-    errors: list[IncorrectNumberOfControlsError] = validate_order_has_one_negative_control(
+    # WHEN validating that the order has exactly one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_exactly_one_negative_contro(
         order=valid_trana_order
     )
 
@@ -104,13 +104,13 @@ def test_validate_order_has_one_negative_control_no_error(
     assert not errors
 
 
-def test_validate_order_has_one_negative_control_no_control(
+def test_validate_order_has_exactly_one_negative_contro_no_control(
     trana_order_with_no_control: TranaOrder,
 ):
     # GIVEN a Trana order without a negative control sample
 
-    # WHEN validating that the order has one negative control sample
-    errors: list[IncorrectNumberOfControlsError] = validate_order_has_one_negative_control(
+    # WHEN validating that the order has exactly one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_exactly_one_negative_contro(
         order=trana_order_with_no_control
     )
 
@@ -118,13 +118,13 @@ def test_validate_order_has_one_negative_control_no_control(
     assert isinstance(errors[0], NoNegativeControlError)
 
 
-def test_validate_order_has_one_negative_control_multiple_controls(
+def test_validate_order_has_exactly_one_negative_contro_multiple_controls(
     trana_order_with_two_controls: TranaOrder,
 ):
     # GIVEN a Trana order with multiple negative control samples
 
-    # WHEN validating that the order has one negative control sample
-    errors: list[IncorrectNumberOfControlsError] = validate_order_has_one_negative_control(
+    # WHEN validating that the order has exactly one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_exactly_one_negative_contro(
         order=trana_order_with_two_controls
     )
 

@@ -3,7 +3,7 @@ from typing import Callable
 from cg.services.orders.validation.rules.order.rules import (
     validate_customer_exists,
     validate_order_has_at_least_one_non_control_sample,
-    validate_order_has_one_negative_control,
+    validate_order_has_exactly_one_negative_contro,
     validate_user_belongs_to_customer,
 )
 from cg.services.orders.validation.rules.sample.rules import (
@@ -25,5 +25,5 @@ TRANA_ORDER_RULES: list[Callable] = [
     validate_customer_exists,
     validate_user_belongs_to_customer,
     validate_order_has_at_least_one_non_control_sample,
-    validate_order_has_one_negative_control,
+    validate_order_has_exactly_one_negative_contro,
 ]
