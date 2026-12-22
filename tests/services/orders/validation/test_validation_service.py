@@ -6,8 +6,13 @@ from pytest_mock import MockerFixture
 from cg.apps.lims.api import LimsAPI
 from cg.exc import OrderError
 from cg.models.orders.constants import OrderType
+from cg.services.orders.validation.order_type_maps import ORDER_TYPE_RULE_SET_MAP, RuleSet
 from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
 from cg.services.orders.validation.order_types.trana.models.sample import TranaSample
+from cg.services.orders.validation.order_types.trana.validation_rules import (
+    TRANA_ORDER_RULES,
+    TRANA_SAMPLE_RULES,
+)
 from cg.services.orders.validation.service import OrderValidationService
 from cg.store.models import Application
 from cg.store.store import Store
@@ -45,7 +50,17 @@ def test_parse_and_validate_trana_order_success(trana_order_to_submit: dict, moc
         lims_api=create_autospec(LimsAPI), store=status_db
     )
 
-    # TODO: Assert that all rule function are called.
+    # GIVEN that all Trana validation rules are spied on while keeping their real behaviour
+    order_rule_spies: list[Mock] = [Mock(wraps=rule) for rule in TRANA_ORDER_RULES]
+    sample_rule_spies: list[Mock] = [Mock(wraps=rule) for rule in TRANA_SAMPLE_RULES]
+    mocker.patch.dict(
+        ORDER_TYPE_RULE_SET_MAP,
+        {
+            OrderType.TRANA_16S: RuleSet(
+                order_rules=order_rule_spies, sample_rules=sample_rule_spies
+            )
+        },
+    )
 
     # WHEN parsing and validating the order
     parsed_order = order_validation_service.parse_and_validate(
@@ -71,3 +86,7 @@ def test_parse_and_validate_trana_order_success(trana_order_to_submit: dict, moc
     )
     expected_order._user_id = 1
     assert parsed_order == expected_order
+
+    # THEN all Trana validation rules are called once with the parsed order and the store
+    for rule_spy in order_rule_spies + sample_rule_spies:
+        rule_spy.assert_called_once_with(order=parsed_order, store=status_db)
