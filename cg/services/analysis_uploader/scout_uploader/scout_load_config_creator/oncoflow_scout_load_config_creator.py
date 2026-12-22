@@ -53,7 +53,7 @@ class OncoflowScoutConfig(BaseModel):
     owner: str
     rank_score_threshold: int
     samples: list[OncoflowScoutConfigSample]
-    status: str | None  # TODO how to handle this, if none (1)
+    status: str | None
     synopsis: str | None
     track: UploadTrack
 
@@ -79,7 +79,9 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
         )
 
         file_path: Path = analysis.case.get_scout_load_config_path(self.oncoflow_config.root)
-        write_yaml(content=load_config.model_dump(mode="json"), file_path=file_path)
+        write_yaml(
+            content=load_config.model_dump(mode="json", exclude_none=True), file_path=file_path
+        )
         return file_path
 
     def _create_scout_config(

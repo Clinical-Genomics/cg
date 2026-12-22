@@ -186,7 +186,6 @@ def test_create_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
                 "tumor_purity": 0,
             },
         ],
-        "status": None,  # TODO (1) now it will be status="null", should we remove all null from the config?
         "synopsis": "Synopsis",
         "track": "cancer",
     }
@@ -289,7 +288,6 @@ def test_create_missing_file(oncoflow_analysis: Analysis, mocker: MockerFixture)
                 "tumor_purity": 0,
             },
         ],
-        "status": None,
         "synopsis": "Synopsis",
         "track": "cancer",
     }
@@ -347,5 +345,5 @@ def test_create_file_status(
     # WHEN creating the Scout load config
     scout_load_config_creator.create_file(oncoflow_analysis)
 
-    # THEN the case status should reflect whether the case is prioritized
-    assert write_yaml_spy.call_args.kwargs["content"]["status"] == expected_status
+    # THEN the status should only be set if the case is prioritized
+    assert write_yaml_spy.call_args.kwargs["content"].get("status") == expected_status
