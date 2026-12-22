@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.lims.api import LimsAPI
+from cg.constants import Priority
 from cg.constants.constants import (
     WORKFLOW_TO_GENOME_VERSION_MAP,
     GenomeBuild,
@@ -15,7 +16,7 @@ from cg.constants.constants import (
     Workflow,
 )
 from cg.constants.scout import MAP_PREP_READ_TO_SCOUT_ANALYSIS_TYPE, ScoutAnalysisType, UploadTrack
-from cg.constants.subject import RelationshipStatus
+from cg.constants.subject import SCOUT_PRIORITIZED_STATUS, RelationshipStatus
 from cg.io.yaml import write_yaml
 from cg.models.cg_config import OncoflowConfig
 from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.scout_load_config_creator import (
@@ -52,6 +53,7 @@ class OncoflowScoutConfig(BaseModel):
     owner: str
     rank_score_threshold: int
     samples: list[OncoflowScoutConfigSample]
+    status: str | None  # TODO how to handle this, if none (1)
     synopsis: str | None
     track: UploadTrack
 
@@ -100,6 +102,7 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
             owner=case.customer.internal_id,
             rank_score_threshold=self.oncoflow_config.rank_score_threshold,
             samples=sample_configs,
+            status=self._get_scout_status(case),
             synopsis=case.synopsis,
             track=UploadTrack.CANCER,
         )
@@ -174,3 +177,7 @@ class OncoflowScoutLoadConfigCreator(ScoutLoadConfigCreator):
     @staticmethod
     def _get_phenotype(sample: Sample) -> StatusOptions:
         return StatusOptions.AFFECTED if sample.is_tumour else StatusOptions.UNAFFECTED
+
+    @staticmethod
+    def _get_scout_status(case: Case) -> str | None:
+        return SCOUT_PRIORITIZED_STATUS if case.priority >= Priority.priority else None

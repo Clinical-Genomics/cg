@@ -10,8 +10,9 @@ from sqlalchemy.orm import Query
 
 from cg.apps.housekeeper.hk import HousekeeperAPI
 from cg.apps.lims import LimsAPI
-from cg.constants import DataDelivery, SexOptions, Workflow
+from cg.constants import DataDelivery, Priority, SexOptions, Workflow
 from cg.constants.sequencing import ReadType, SeqLibraryPrepCategory
+from cg.constants.subject import SCOUT_PRIORITIZED_STATUS
 from cg.models.cg_config import OncoflowConfig
 from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator import (
     oncoflow_scout_load_config_creator,
@@ -66,6 +67,7 @@ def oncoflow_analysis(fs: FakeFilesystem) -> Analysis:
         links=[case_sample_1, case_sample_2],
         customer=create_autospec(Customer, internal_id="cust6666"),
         panels=[],
+        priority=Priority.standard,
         synopsis="Synopsis",
     )
     case.name = "uncle_name"
@@ -83,6 +85,7 @@ def oncoflow_analysis(fs: FakeFilesystem) -> Analysis:
     )
 
 
+@pytest.mark.freeze_time
 def test_create_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
     # GIVEN an analysis tied to a case with Scout delivery
     status_db: TypedMock[Store] = create_typed_mock(Store)
@@ -147,7 +150,7 @@ def test_create_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
 
     # THEN a Scout upload config should have been created
     expected_content: dict = {
-        "analysis_date": oncoflow_analysis.completed_at.isoformat(),
+        "analysis_date": datetime.now().isoformat(),
         "family": "case_id",
         "family_name": "uncle_name",
         "owner": "cust6666",
@@ -183,6 +186,7 @@ def test_create_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
                 "tumor_purity": 0,
             },
         ],
+        "status": None,  # TODO (1) now it will be status="null", should we remove all null from the config?
         "synopsis": "Synopsis",
         "track": "cancer",
     }
@@ -191,6 +195,7 @@ def test_create_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
     )
 
 
+@pytest.mark.freeze_time
 def test_create_missing_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
     # GIVEN an analysis tied to a case with Scout delivery
     status_db: TypedMock[Store] = create_typed_mock(Store)
@@ -250,7 +255,7 @@ def test_create_missing_file(oncoflow_analysis: Analysis, mocker: MockerFixture)
 
     # THEN a Scout upload config should have been created and the missing files should be excluded
     expected_content: dict = {
-        "analysis_date": oncoflow_analysis.completed_at.isoformat(),
+        "analysis_date": datetime.now().isoformat(),
         "family": "case_id",
         "family_name": "uncle_name",
         "owner": "cust6666",
@@ -284,9 +289,63 @@ def test_create_missing_file(oncoflow_analysis: Analysis, mocker: MockerFixture)
                 "tumor_purity": 0,
             },
         ],
+        "status": None,
         "synopsis": "Synopsis",
         "track": "cancer",
     }
     write_yaml_spy.assert_called_once_with(
         content=expected_content, file_path=Path("root/case/scout_load.yaml")
     )
+
+
+@pytest.mark.parametrize(
+    "priority, expected_status",
+    [
+        (Priority.research, None),
+        (Priority.standard, None),
+        (Priority.clinical_trials, None),
+        (Priority.priority, SCOUT_PRIORITIZED_STATUS),
+        (Priority.express, SCOUT_PRIORITIZED_STATUS),
+    ],
+)
+def test_create_file_status(
+    oncoflow_analysis: Analysis,
+    mocker: MockerFixture,
+    priority: Priority,
+    expected_status: str | None,
+):
+    # GIVEN an analysis for a case with the given priority
+    oncoflow_analysis.case.priority = priority
+
+    # GIVEN no upload keys
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys_for_scout = Mock(return_value=[])
+
+    # GIVEN no files in Housekeeper
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
+    empty_query = create_autospec(Query)
+    empty_query.all = Mock(return_value=[])
+    housekeeper_api.as_type.files = Mock(return_value=empty_query)
+
+    # GIVEN no values in LIMS
+    lims_api: LimsAPI = create_autospec(LimsAPI)
+    lims_api.sample = Mock(return_value={})
+
+    # GIVEN write yaml spy
+    write_yaml_spy = mocker.spy(oncoflow_scout_load_config_creator, "write_yaml")
+
+    # GIVEN a Scout load config creator
+    scout_load_config_creator = OncoflowScoutLoadConfigCreator(
+        housekeeper_api=housekeeper_api.as_type,
+        lims_api=lims_api,
+        oncoflow_config=create_autospec(
+            OncoflowConfig, rank_score_threshold=-100, root=Path("root/dir")
+        ),
+        status_db=status_db.as_type,
+    )
+
+    # WHEN creating the Scout load config
+    scout_load_config_creator.create_file(oncoflow_analysis)
+
+    # THEN the case status should reflect whether the case is prioritized
+    assert write_yaml_spy.call_args.kwargs["content"]["status"] == expected_status
