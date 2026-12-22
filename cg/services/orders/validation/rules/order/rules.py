@@ -1,4 +1,4 @@
-from typing import Generator
+from collections.abc import Generator
 
 from cg.models.orders.sample_base import ControlEnum
 from cg.services.orders.validation.errors.order_errors import (
