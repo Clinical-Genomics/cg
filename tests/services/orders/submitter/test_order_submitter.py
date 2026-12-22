@@ -223,6 +223,8 @@ def order_with_existing_case_and_external_sample(existing_case_id: str) -> Order
         (OrderType.SARS_COV_2, "mutant_order"),
         (OrderType.TAXPROFILER, "taxprofiler_order"),
         (OrderType.TOMTE, "tomte_order"),
+        (OrderType.TRANA_16S, "trana_16s_order"),
+        (OrderType.TRANA_ITS, "trana_its_order"),
     ],
 )
 def test_submit_order(

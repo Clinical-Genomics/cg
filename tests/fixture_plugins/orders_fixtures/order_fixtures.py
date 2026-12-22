@@ -21,6 +21,7 @@ from cg.services.orders.validation.order_types.rml.models.order import RMLOrder
 from cg.services.orders.validation.order_types.rna_fusion.models.order import RNAFusionOrder
 from cg.services.orders.validation.order_types.taxprofiler.models.order import TaxprofilerOrder
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
 
 
 @pytest.fixture
@@ -179,3 +180,19 @@ def nallo_order(nallo_order_to_submit: dict, ticket_id_as_int: int) -> NalloOrde
         sample._generated_lims_id = f"ACC{case_index}-{sample_index}"
     nallo_order._generated_ticket_id = ticket_id_as_int
     return nallo_order
+
+
+@pytest.fixture
+def trana_16s_order(trana_16s_order_to_submit: dict, ticket_id_as_int: int) -> TranaOrder:
+    """Parse Trana 16S order example."""
+    order = TranaOrder.model_validate(trana_16s_order_to_submit)
+    order._generated_ticket_id = ticket_id_as_int
+    return order
+
+
+@pytest.fixture
+def trana_its_order(trana_its_order_to_submit: dict, ticket_id_as_int: int) -> TranaOrder:
+    """Parse Trana ITS order example."""
+    order = TranaOrder.model_validate(trana_its_order_to_submit)
+    order._generated_ticket_id = ticket_id_as_int
+    return order

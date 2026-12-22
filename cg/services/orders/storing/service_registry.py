@@ -17,6 +17,7 @@ from cg.services.orders.storing.implementations.pool_order_service import StoreP
 from cg.services.orders.storing.implementations.taxprofiler_order_service import (
     StoreTaxprofilerOrderService,
 )
+from cg.services.orders.storing.implementations.trana_order_service import StoreTranaOrderService
 from cg.services.orders.storing.service import StoreOrderService
 from cg.store.store import Store
 
@@ -109,7 +110,14 @@ order_service_mapping = {
         OrderLimsService,
         StoreCaseOrderService,
     ),
-    # TODO: Add storing service for Trana
+    OrderType.TRANA_16S: (
+        OrderLimsService,
+        StoreTranaOrderService,
+    ),
+    OrderType.TRANA_ITS: (
+        OrderLimsService,
+        StoreTranaOrderService,
+    ),
 }
 
 

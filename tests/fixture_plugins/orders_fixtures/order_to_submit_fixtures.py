@@ -131,10 +131,18 @@ def tomte_order_to_submit(cgweb_orders_dir: Path) -> dict:
 
 
 @pytest.fixture(scope="session")
-def trana_order_to_submit(cgweb_orders_dir: Path) -> dict:
-    """Load an example Trana order."""
+def trana_16s_order_to_submit(cgweb_orders_dir: Path) -> dict:
+    """Load an example Trana 16S order."""
     return ReadFile.get_content_from_file(
-        file_format=FileFormat.JSON, file_path=Path(cgweb_orders_dir, "trana.json")
+        file_format=FileFormat.JSON, file_path=Path(cgweb_orders_dir, "trana_16s.json")
+    )
+
+
+@pytest.fixture(scope="session")
+def trana_its_order_to_submit(cgweb_orders_dir: Path) -> dict:
+    """Load an example Trana ITS order."""
+    return ReadFile.get_content_from_file(
+        file_format=FileFormat.JSON, file_path=Path(cgweb_orders_dir, "trana_its.json")
     )
 
 
