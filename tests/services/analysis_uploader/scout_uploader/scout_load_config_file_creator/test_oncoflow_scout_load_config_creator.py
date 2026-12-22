@@ -25,19 +25,9 @@ from cg.store.store import Store
 from tests.typed_mock import TypedMock, create_typed_mock
 
 
-@pytest.mark.freeze_time
-def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
-    # GIVEN an analysis tied to a case with Scout delivery
-    status_db: TypedMock[Store] = create_typed_mock(Store)
-
-    # GIVEN upload keys
-    status_db.as_type.get_upload_keys_for_scout = Mock(
-        side_effect=[
-            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
-            [create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key")],
-        ]
-    )
-
+@pytest.fixture
+def oncoflow_analysis(fs: FakeFilesystem) -> Analysis:
+    """Return an Oncoflow analysis with Scout delivery for a case with a tumour and a normal sample."""
     sample_1: Sample = create_autospec(
         Sample,
         prep_category=SeqLibraryPrepCategory.WHOLE_GENOME_SEQUENCING,
@@ -84,12 +74,25 @@ def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
     case_sample_1.case = case
     case_sample_2.case = case
 
-    analysis: Analysis = create_autospec(
+    return create_autospec(
         Analysis,
         case=case,
         data_delivery=DataDelivery.SCOUT,
         workflow=Workflow.ONCOFLOW,
         completed_at=datetime.now(),
+    )
+
+
+def test_create_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
+    # GIVEN an analysis tied to a case with Scout delivery
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+
+    # GIVEN upload keys
+    status_db.as_type.get_upload_keys_for_scout = Mock(
+        side_effect=[
+            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
+            [create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key")],
+        ]
     )
 
     housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
@@ -135,16 +138,16 @@ def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
         oncoflow_config=oncoflow_config,
         status_db=status_db.as_type,
     )
-    scout_load_config_creator.create_file(analysis)
+    scout_load_config_creator.create_file(oncoflow_analysis)
 
     # THEN we should have fetched the correct case upload keys
     status_db.as_mock.get_upload_keys_for_scout.assert_any_call(
-        workflow=analysis.workflow, scout_level=ScoutLevel.CASE
+        workflow=oncoflow_analysis.workflow, scout_level=ScoutLevel.CASE
     )
 
     # THEN a Scout upload config should have been created
     expected_content: dict = {
-        "analysis_date": datetime.now().isoformat(),
+        "analysis_date": oncoflow_analysis.completed_at.isoformat(),
         "family": "case_id",
         "family_name": "uncle_name",
         "owner": "cust6666",
@@ -155,6 +158,107 @@ def test_create_file(fs: FakeFilesystem, mocker: MockerFixture):
         "samples": [
             {
                 "sample_key": "sample_1/path",
+                "analysis_type": "wgs",
+                "father": "0",
+                "mother": "0",
+                "phenotype": "affected",
+                "sample_id": "ACC1A1",
+                "sample_name": "truman",
+                "sex": "male",
+                "subject_id": "patient0",
+                "tissue_type": "tissue",
+                "tumor_purity": 50.0,
+            },
+            {
+                "sample_key": "sample_2/path",
+                "analysis_type": "wgs",
+                "father": "0",
+                "mother": "0",
+                "phenotype": "unaffected",
+                "sample_id": "ACC1A2",
+                "sample_name": "norman",
+                "sex": "male",
+                "subject_id": "patient0",
+                "tissue_type": "blood",
+                "tumor_purity": 0,
+            },
+        ],
+        "synopsis": "Synopsis",
+        "track": "cancer",
+    }
+    write_yaml_spy.assert_called_once_with(
+        content=expected_content, file_path=Path("root/case/scout_load.yaml")
+    )
+
+
+def test_create_missing_file(oncoflow_analysis: Analysis, mocker: MockerFixture):
+    # GIVEN an analysis tied to a case with Scout delivery
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+
+    # GIVEN upload keys
+    status_db.as_type.get_upload_keys_for_scout = Mock(
+        side_effect=[
+            [create_autospec(UploadKeys, file_type="sample-file-type", scout_key="sample_key")],
+            [create_autospec(UploadKeys, file_type="case-file-type", scout_key="case_key")],
+        ]
+    )
+
+    # GIVEN that the case file and sample file were missing in Housekeeper
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
+    case_query = create_autospec(Query)
+    case_query.all = Mock(return_value=[])
+    sample_1_query = create_autospec(Query)
+    sample_1_query.all = Mock(return_value=[])
+    sample_2_query = create_autospec(Query)
+    sample_2_query.all = Mock(
+        return_value=[
+            create_autospec(File, file_type="sample-file-type", full_path="sample_2/path")
+        ]
+    )
+    housekeeper_api.as_type.files = Mock(side_effect=[sample_1_query, sample_2_query, case_query])
+
+    # GIVEN values in LIMS
+    lims_api: LimsAPI = create_autospec(LimsAPI)
+    lims_api.sample = Mock(
+        side_effect=[
+            {"source": "tissue", "tumour_purity": 50.0},
+            {"source": "blood"},
+        ]
+    )
+
+    # GIVEN write yaml spy
+    write_yaml_spy = mocker.spy(oncoflow_scout_load_config_creator, "write_yaml")
+
+    # GIVEN an OncoflowConfig
+    oncoflow_config = create_autospec(
+        OncoflowConfig, rank_score_threshold=-100, root=Path("root/dir")
+    )
+
+    # WHEN uploading results
+    scout_load_config_creator = OncoflowScoutLoadConfigCreator(
+        housekeeper_api=housekeeper_api.as_type,
+        lims_api=lims_api,
+        oncoflow_config=oncoflow_config,
+        status_db=status_db.as_type,
+    )
+    scout_load_config_creator.create_file(oncoflow_analysis)
+
+    # THEN we should have fetched the correct case upload keys
+    status_db.as_mock.get_upload_keys_for_scout.assert_any_call(
+        workflow=oncoflow_analysis.workflow, scout_level=ScoutLevel.CASE
+    )
+
+    # THEN a Scout upload config should have been created and the missing files should be excluded
+    expected_content: dict = {
+        "analysis_date": oncoflow_analysis.completed_at.isoformat(),
+        "family": "case_id",
+        "family_name": "uncle_name",
+        "owner": "cust6666",
+        "human_genome_build": "38",
+        "default_gene_panels": [],
+        "rank_score_threshold": -100,
+        "samples": [
+            {
                 "analysis_type": "wgs",
                 "father": "0",
                 "mother": "0",
