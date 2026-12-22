@@ -17,7 +17,7 @@ from cg.constants.constants import Workflow
 from cg.constants.housekeeper_tags import SequencingFileTag
 from cg.constants.priority import Priority, TrailblazerPriority
 from cg.constants.tb import AnalysisType
-from cg.exc import MissingUploadKeysError
+from cg.exc import MissingFilesError, MissingUploadKeysError
 from cg.models.cg_config import CGConfig
 from cg.services.analysis_uploader import analysis_upload_service
 from cg.services.analysis_uploader.analysis_upload_service import os as upload_os
@@ -93,17 +93,8 @@ def test_upload_results_no_upload_keys(mocker: MockerFixture):
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    "data_delivery_type",
-    [
-        DataDelivery.ANALYSIS_FILES,
-    ],  # TODO: Deparametrize
-)
 @pytest.mark.freeze_time
-def test_upload_results_analysis(
-    fs: FakeFilesystem,
-    data_delivery_type: DataDelivery,
-):
+def test_upload_results_analysis(fs: FakeFilesystem):
     # GIVEN an analysis ready to be uploaded
     customer: Customer = create_autospec(Customer, internal_id="cust000")
     order: Order = create_autospec(Order, ticket_id=123456)
@@ -121,7 +112,7 @@ def test_upload_results_analysis(
         id=1,
         case=case,
         case_internal_id="case_1",
-        data_delivery=data_delivery_type,
+        data_delivery=DataDelivery.ANALYSIS_FILES,
         housekeeper_version_id=123666,
         order=order,
         order_id=12,
@@ -216,6 +207,9 @@ def test_upload_results_analysis(
 
     # THEN the upload job was added to the case analysis in Trailblazer
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_any_call(analysis_id=53, slurm_id=93)
+
+    # THEN uploaded_at should not be set, since the customer inbox delivery is still running
+    status_db.as_mock.update_analysis_uploaded_at.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -394,6 +388,9 @@ def test_upload_results_raw_data_fastq(
     # THEN the upload job was added to the case analysis in Trailblazer
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_any_call(analysis_id=53, slurm_id=93)
 
+    # THEN uploaded_at should not be set, since the customer inbox delivery is still running
+    status_db.as_mock.update_analysis_uploaded_at.assert_not_called()
+
 
 @pytest.mark.parametrize(
     "data_delivery_type",
@@ -549,6 +546,9 @@ def test_upload_results_raw_data_bam(fs: FakeFilesystem, data_delivery_type: Dat
 
     # THEN the upload job was added to the case analysis in Trailblazer
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_any_call(analysis_id=53, slurm_id=93)
+
+    # THEN uploaded_at should not be set, since the customer inbox delivery is still running
+    status_db.as_mock.update_analysis_uploaded_at.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -730,6 +730,9 @@ def test_upload_results_raw_data_and_analysis(
     # THEN the upload job was added to the case analysis in Trailblazer
     trailblazer_api.as_mock.add_upload_job_to_analysis.assert_any_call(analysis_id=53, slurm_id=93)
 
+    # THEN uploaded_at should not be set, since the customer inbox delivery is still running
+    status_db.as_mock.update_analysis_uploaded_at.assert_not_called()
+
 
 def test_upload_results_not_implemented_error():
     # GIVEN an analysis with data delivery type that is not implemented
@@ -782,8 +785,20 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         analysis_upload_service, "ScoutLoadConfigCreatorFactory", return_value=factory
     )
 
+    # GIVEN a TrailblazerAPI
+    trailblazer_api: TypedMock[TrailblazerAPI] = create_typed_mock(TrailblazerAPI)
+
+    # GIVEN a DeliveryRsyncService
+    rsync_service: TypedMock[DeliveryRsyncService] = create_typed_mock(DeliveryRsyncService)
+
     # GIVEN a CG config and Scout API
-    cg_config: CGConfig = create_autospec(CGConfig, status_db=status_db.as_type)
+    cg_config: CGConfig = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=status_db.as_type,
+        trailblazer_api=trailblazer_api.as_type,
+    )
     scout_api: TypedMock[ScoutAPI] = create_typed_mock(ScoutAPI)
     cg_config.get_scout_api = Mock(return_value=scout_api.as_type)
 
@@ -812,3 +827,203 @@ def test_upload_results_scout_upload(fs: FakeFilesystem, mocker: MockerFixture):
         analysis_id=1,
         uploaded_at=datetime.now(),
     )
+
+    # THEN no customer inbox delivery directory was created
+    assert not Path("base/delivery/path").exists()
+
+    # THEN there is no rsync
+    rsync_service.as_mock.run_rsync_for_analysis.assert_not_called()
+
+    # THEN no Trailblazer request was made
+    trailblazer_api.as_mock.add_pending_analysis.assert_not_called()
+    trailblazer_api.as_mock.add_upload_job_to_analysis.assert_not_called()
+
+
+@pytest.mark.freeze_time
+def test_upload_results_scout_and_customer_inbox_upload(fs: FakeFilesystem, mocker: MockerFixture):
+    # GIVEN an analysis with analysis files and Scout delivery
+    customer: Customer = create_autospec(Customer, internal_id="cust000")
+    order: Order = create_autospec(Order, ticket_id=123456)
+    case: Case = create_autospec(
+        Case,
+        customer=customer,
+        internal_id="case_1",
+        priority=Priority.priority,
+    )
+    case.name = "test-case"
+    analysis: Analysis = create_autospec(
+        Analysis,
+        id=1,
+        case=case,
+        case_internal_id="case_1",
+        data_delivery=DataDelivery.ANALYSIS_SCOUT,
+        housekeeper_version_id=123666,
+        order=order,
+        order_id=12,
+        trailblazer_id=53,
+        workflow=Workflow.ONCOFLOW,
+    )
+
+    # GIVEN HK analysis files
+    file_one: File = create_autospec(File, full_path="/path/to/file_one")
+    fs.create_file("/path/to/file_one")
+
+    # GIVEN a HousekeeperAPI
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
+    file_query: Query = create_autospec(Query)
+    file_query.all = Mock(return_value=[file_one])
+    housekeeper_api.as_type.files = Mock(return_value=file_query)
+
+    # GIVEN a StatusDB with upload keys for the customer inbox files
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys = Mock(
+        return_value=[create_autospec(UploadKeys, file_type="file-type-1")]
+    )
+
+    # GIVEN a TrailblazerAPI
+    trailblazer_api: TypedMock[TrailblazerAPI] = create_typed_mock(TrailblazerAPI)
+    trailblazer_api.as_type.add_pending_analysis = Mock(
+        return_value=create_autospec(TrailblazerAnalysis, id=1)
+    )
+
+    # GIVEN a DeliveryRsyncService
+    rsync_service: TypedMock[DeliveryRsyncService] = create_typed_mock(
+        DeliveryRsyncService, log_dir=Path("/path/to/rsync/log/dir")
+    )
+    rsync_service.as_type.run_rsync_for_analysis = Mock(return_value=93)
+
+    # GIVEN a mocked ScoutLoadConfigCreatorFactory
+    factory: ScoutLoadConfigCreatorFactory = create_autospec(ScoutLoadConfigCreatorFactory)
+    scout_config_creator: TypedMock[OncoflowScoutLoadConfigCreator] = create_typed_mock(
+        OncoflowScoutLoadConfigCreator
+    )
+    scout_config_creator.as_type.create_file = Mock(return_value=Path("path/to/scout_config.yaml"))
+    factory.get_scout_load_config_creator = Mock(return_value=scout_config_creator.as_type)
+    mocker.patch.object(
+        analysis_upload_service, "ScoutLoadConfigCreatorFactory", return_value=factory
+    )
+
+    # GIVEN a CG config and Scout API
+    cg_config: CGConfig = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        housekeeper_api=housekeeper_api.as_type,
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=status_db.as_type,
+        trailblazer_api=trailblazer_api.as_type,
+    )
+    scout_api: TypedMock[ScoutAPI] = create_typed_mock(ScoutAPI)
+    cg_config.get_scout_api = Mock(return_value=scout_api.as_type)
+
+    # WHEN uploading results
+    analysis_upload_service.upload_results(analysis=analysis, cg_config=cg_config)
+
+    # THEN the analysis files were linked to the customer inbox
+    assert Path("base/delivery/path/cust000/inbox/123456/test-case/file_one").exists()
+
+    # THEN the case delivery directory was submitted to be rsynced to the delivery server
+    rsync_service.as_mock.run_rsync_for_analysis.assert_called_once_with(
+        analysis=analysis,
+        folders_to_deliver={Path("base/delivery/path/cust000/inbox/123456/test-case")},
+    )
+
+    # THEN the Scout load config was created and uploaded to Scout
+    scout_config_creator.as_mock.create_file.assert_called_once_with(analysis)
+    scout_api.as_mock.upload.assert_called_once_with(
+        scout_load_config=Path("path/to/scout_config.yaml")
+    )
+
+    # THEN uploaded_at should not be set, since the customer inbox delivery is still running
+    status_db.as_mock.update_analysis_uploaded_at.assert_not_called()
+
+
+def test_upload_results_analysis_missing_files(fs: FakeFilesystem):
+    # GIVEN an analysis with analysis files delivery
+    customer: Customer = create_autospec(Customer, internal_id="cust000")
+    order: Order = create_autospec(Order, ticket_id=123456)
+    case: Case = create_autospec(Case, customer=customer, internal_id="case_1")
+    case.name = "test-case"
+    analysis: Analysis = create_autospec(
+        Analysis,
+        id=1,
+        case=case,
+        case_internal_id="case_1",
+        data_delivery=DataDelivery.ANALYSIS_FILES,
+        housekeeper_version_id=123666,
+        order=order,
+    )
+
+    # GIVEN a HousekeeperAPI without files for the upload keys
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
+    file_query: Query = create_autospec(Query)
+    file_query.all = Mock(return_value=[])
+    housekeeper_api.as_type.files = Mock(return_value=file_query)
+
+    # GIVEN a StatusDB with upload keys for the customer inbox files
+    status_db: TypedMock[Store] = create_typed_mock(Store)
+    status_db.as_type.get_upload_keys = Mock(
+        return_value=[create_autospec(UploadKeys, file_type="file-type-1")]
+    )
+
+    # GIVEN a DeliveryRsyncService
+    rsync_service: TypedMock[DeliveryRsyncService] = create_typed_mock(DeliveryRsyncService)
+
+    # GIVEN a CG config
+    cg_config: CGConfig = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        housekeeper_api=housekeeper_api.as_type,
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=status_db.as_type,
+    )
+
+    # WHEN uploading the results
+    # THEN a MissingFilesError is raised
+    with pytest.raises(MissingFilesError):
+        analysis_upload_service.upload_results(analysis=analysis, cg_config=cg_config)
+
+    # THEN there is no rsync
+    rsync_service.as_mock.run_rsync_for_analysis.assert_not_called()
+
+
+def test_upload_results_raw_data_missing_files(fs: FakeFilesystem):
+    # GIVEN an analysis with raw data delivery
+    sample: Sample = create_autospec(Sample, internal_id="sample_1")
+    sample.name = "sample-1-name"
+    customer: Customer = create_autospec(Customer, internal_id="cust000")
+    order: Order = create_autospec(Order, ticket_id=123456)
+    case: Case = create_autospec(Case, customer=customer, internal_id="case_1", samples=[sample])
+    analysis: Analysis = create_autospec(
+        Analysis,
+        id=1,
+        case=case,
+        case_internal_id="case_1",
+        data_delivery=DataDelivery.FASTQ,
+        order=order,
+    )
+
+    # GIVEN a HousekeeperAPI without fastq or bam files for the sample
+    housekeeper_api: TypedMock[HousekeeperAPI] = create_typed_mock(HousekeeperAPI)
+    empty_query: Query = create_autospec(Query)
+    empty_query.all = Mock(return_value=[])
+    housekeeper_api.as_type.get_files = Mock(return_value=empty_query)
+
+    # GIVEN a DeliveryRsyncService
+    rsync_service: TypedMock[DeliveryRsyncService] = create_typed_mock(DeliveryRsyncService)
+
+    # GIVEN a CG config
+    cg_config: CGConfig = create_autospec(
+        CGConfig,
+        delivery_path=Path("base/delivery/path"),
+        housekeeper_api=housekeeper_api.as_type,
+        delivery_rsync_service=rsync_service.as_type,
+        status_db=create_typed_mock(Store).as_type,
+    )
+
+    # WHEN uploading the results
+    # THEN a MissingFilesError is raised
+    with pytest.raises(MissingFilesError):
+        analysis_upload_service.upload_results(analysis=analysis, cg_config=cg_config)
+
+    # THEN there is no rsync
+    rsync_service.as_mock.run_rsync_for_analysis.assert_not_called()

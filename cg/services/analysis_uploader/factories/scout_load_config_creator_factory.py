@@ -11,12 +11,10 @@ from cg.services.analysis_uploader.scout_uploader.scout_load_config_creator.scou
 
 
 class ScoutLoadConfigCreatorFactory:
-    # TODO Test
     def __init__(self, cg_config: CGConfig):
         self.cg_config = cg_config
 
     def get_scout_load_config_creator(self, workflow: Workflow) -> ScoutLoadConfigCreator:
-
         match workflow:
             case Workflow.ONCOFLOW:
                 return OncoflowScoutLoadConfigCreator(

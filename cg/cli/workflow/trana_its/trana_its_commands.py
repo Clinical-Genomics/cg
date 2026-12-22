@@ -1,5 +1,4 @@
 import logging
-from pathlib import Path
 from typing import cast
 
 import click
@@ -175,11 +174,4 @@ def upload(cg_config: CGConfig, case_id: str) -> None:
     """
     case: Case = cg_config.status_db.get_case_by_internal_id_strict(case_id)
     latest_analysis: Analysis = case.get_latest_analysis_strict()
-    analysis_upload_service.upload_results(
-        analysis=latest_analysis,
-        base_delivery_path=Path(cg_config.delivery_path),
-        housekeeper_api=cg_config.housekeeper_api,
-        rsync_service=cg_config.delivery_rsync_service,
-        status_db=cg_config.status_db,
-        trailblazer_api=cg_config.trailblazer_api,
-    )
+    analysis_upload_service.upload_results(analysis=latest_analysis, cg_config=cg_config)

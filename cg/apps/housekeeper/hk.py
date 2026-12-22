@@ -133,7 +133,7 @@ class HousekeeperAPI:
         self,
         *,
         bundle: str = None,
-        tags: set[str] = None,
+        tags: set[str] | None = None,
         version: int | None = None,
         path: str = None,
         file_types: list[str] | None = None,
