@@ -1,12 +1,19 @@
 from cg.services.orders.validation.errors.order_errors import (
     CustomerCannotSkipReceptionControlError,
     CustomerDoesNotExistError,
+    IncorrectNumberOfControlsError,
+    MultipleNegativeControlError,
+    NoNegativeControlError,
+    NoNonControlSampleError,
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.order_types.tomte.models.order import TomteOrder
+from cg.services.orders.validation.order_types.trana.models.order import TranaOrder
 from cg.services.orders.validation.rules.order.rules import (
     validate_customer_can_skip_reception_control,
     validate_customer_exists,
+    validate_order_has_at_least_one_non_control_sample,
+    validate_order_has_exactly_one_negative_contro,
     validate_user_belongs_to_customer,
 )
 from cg.store.models import Customer
@@ -81,3 +88,73 @@ def test_validate_admin_bypass(base_store: Store, valid_order: TomteOrder, helpe
 
     # THEN no error should be raised
     assert not errors
+
+
+def test_validate_order_has_exactly_one_negative_contro_no_error(
+    valid_trana_order: TranaOrder,
+):
+    # GIVEN a Trana order with exactly one negative control sample
+
+    # WHEN validating that the order has exactly one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_exactly_one_negative_contro(
+        order=valid_trana_order
+    )
+
+    # THEN no error should be raised
+    assert not errors
+
+
+def test_validate_order_has_exactly_one_negative_contro_no_control(
+    trana_order_with_no_control: TranaOrder,
+):
+    # GIVEN a Trana order without a negative control sample
+
+    # WHEN validating that the order has exactly one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_exactly_one_negative_contro(
+        order=trana_order_with_no_control
+    )
+
+    # THEN a NoNegativeControlError was returned
+    assert isinstance(errors[0], NoNegativeControlError)
+
+
+def test_validate_order_has_exactly_one_negative_contro_multiple_controls(
+    trana_order_with_two_controls: TranaOrder,
+):
+    # GIVEN a Trana order with multiple negative control samples
+
+    # WHEN validating that the order has exactly one negative control sample
+    errors: list[IncorrectNumberOfControlsError] = validate_order_has_exactly_one_negative_contro(
+        order=trana_order_with_two_controls
+    )
+
+    # THEN a MultipleNegativeControlError was returned
+    assert isinstance(errors[0], MultipleNegativeControlError)
+
+
+def test_validate_order_has_at_least_one_non_control_sample_success(
+    valid_trana_order: TranaOrder,
+):
+    # GIVEN a valid Trana order
+
+    # WHEN validating that the order has at least one non-control sample
+    errors: list[NoNonControlSampleError] = validate_order_has_at_least_one_non_control_sample(
+        valid_trana_order
+    )
+
+    # THEN no errors are returned
+    assert not errors
+
+
+def test_validate_order_has_at_least_one_non_control_sample_fail(
+    trana_order_control_sample_only: TranaOrder,
+):
+    # GIVEN a Trana order without a non-control sample
+
+    # WHEN validating that the order has at least one non-control sample
+    errors: list[NoNonControlSampleError] = validate_order_has_at_least_one_non_control_sample(
+        trana_order_control_sample_only
+    )
+
+    # THEN a NoNonControlSampleError was return
+    assert isinstance(errors[0], NoNonControlSampleError)

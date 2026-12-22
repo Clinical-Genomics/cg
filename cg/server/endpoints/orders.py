@@ -117,7 +117,6 @@ def create_order_from_form():
     """Parse an orderform/JSON export."""
     input_file = request.files.get("file")
     filename = secure_filename(input_file.filename)
-
     error_message: str
     try:
         if filename.lower().endswith(".xlsx"):

@@ -1,9 +1,18 @@
+from collections.abc import Generator
+
+from cg.models.orders.sample_base import ControlEnum
 from cg.services.orders.validation.errors.order_errors import (
     CustomerCannotSkipReceptionControlError,
     CustomerDoesNotExistError,
+    IncorrectNumberOfControlsError,
+    MultipleNegativeControlError,
+    NoNegativeControlError,
+    NoNonControlSampleError,
     UserNotAssociatedWithCustomerError,
 )
 from cg.services.orders.validation.models.order import Order
+from cg.services.orders.validation.models.order_aliases import OrderWithControlSamples
+from cg.services.orders.validation.models.sample import Sample
 from cg.store.models import User
 from cg.store.store import Store
 
@@ -45,4 +54,32 @@ def validate_customer_can_skip_reception_control(
     if order.skip_reception_control and not store.is_customer_trusted(order.customer):
         error = CustomerCannotSkipReceptionControlError()
         errors.append(error)
+    return errors
+
+
+def validate_order_has_exactly_one_negative_contro(
+    order: OrderWithControlSamples, **kwargs
+) -> list[IncorrectNumberOfControlsError]:
+    errors: list[IncorrectNumberOfControlsError] = []
+    controls: list[Sample] = [
+        sample for sample in order.samples if sample.control == ControlEnum.negative
+    ]
+
+    if len(controls) == 0:
+        errors.append(NoNegativeControlError())
+
+    elif len(controls) > 1:
+        errors.append(MultipleNegativeControlError())
+    return errors
+
+
+def validate_order_has_at_least_one_non_control_sample(
+    order: OrderWithControlSamples, **kwargs
+) -> list[NoNonControlSampleError]:
+    errors: list[NoNonControlSampleError] = []
+    non_controls: Generator = (
+        sample.control == ControlEnum.not_control for sample in order.samples
+    )
+    if not any(non_controls):
+        errors.append(NoNonControlSampleError())
     return errors

@@ -19,3 +19,20 @@ class CustomerCannotSkipReceptionControlError(OrderError):
 class CustomerDoesNotExistError(OrderError):
     field: str = "customer"
     message: str = "Customer does not exist"
+
+
+class IncorrectNumberOfControlsError(OrderError):
+    field: str = "sample_errors"
+
+
+class NoNegativeControlError(IncorrectNumberOfControlsError):
+    message: str = "The order must contain one negative control sample"
+
+
+class MultipleNegativeControlError(IncorrectNumberOfControlsError):
+    message: str = "The order can not contain more than one negative control sample"
+
+
+class NoNonControlSampleError(OrderError):
+    field: str = "sample_errors"
+    message: str = "The order must contain at least one non-control sample"
