@@ -192,7 +192,7 @@ def test_start_available_mip_dna(
 
     analysis_subprocess_mock.run.assert_any_call(
         args=expected_command,
-        check=False,
+        check=True,
         shell=True,
         stdout=ANY,
         stderr=ANY,

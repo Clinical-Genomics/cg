@@ -263,7 +263,7 @@ def test_start_available_tgs_tumour_only(
     run_analysis_call = run_analysis_subprocess_mock.run.mock_calls[0]
     assert run_analysis_call == call(
         args=expected_run_analysis_command,
-        check=False,
+        check=True,
         shell=True,
         stderr=ANY,
         stdout=ANY,
@@ -417,7 +417,7 @@ def test_start_available_wgs_paired(
 
     assert run_analysis_call == call(
         args=expected_run_analysis_command,
-        check=False,
+        check=True,
         shell=True,
         stderr=ANY,
         stdout=ANY,
