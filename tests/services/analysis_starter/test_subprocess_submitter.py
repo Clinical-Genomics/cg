@@ -68,10 +68,34 @@ def test_subprocess_submitter_submit(case_config: SubprocessCaseConfig, mocker: 
     mock_run.assert_called_once_with(
         args=case_config.get_start_command(),
         shell=True,
-        check=False,
+        check=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
+
+
+def test_subprocess_submitter_failed_command(caplog):
+    """A failed command must expose its output and propagate its exit status."""
+    case_config = MagicMock()
+    case_config.get_start_command.return_value = (
+        "printf 'submission output'; printf 'missing directory' >&2; exit 1"
+    )
+
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        SubprocessSubmitter().submit(case_config)
+
+    assert error.value.returncode == 1
+    assert "Submission failed with exit code 1" in caplog.text
+    assert "submission output" in caplog.text
+    assert "missing directory" in caplog.text
+
+
+def test_subprocess_submitter_successful_command():
+    """Successful submission returns the configuration for tracking."""
+    case_config = MagicMock()
+    case_config.get_start_command.return_value = "exit 0"
+
+    assert SubprocessSubmitter().submit(case_config) is case_config
 
 
 def test_microsalt_get_workflow_version(mocker: MockerFixture):

@@ -423,6 +423,7 @@ def test_start_subprocess_error_raised_in_run_and_track(
 
     # THEN the error is propagated and the case should be set as not running
     mock_tracker.set_case_as_not_running.assert_called_once_with(case_id)
+    mock_tracker.track.assert_not_called()
 
 
 @pytest.mark.parametrize(
