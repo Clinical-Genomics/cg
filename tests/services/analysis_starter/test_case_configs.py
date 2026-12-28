@@ -16,6 +16,17 @@ def test_microsalt_get_start_command(qc_only: bool):
         binary="/path/to/microsalt/binary",
         case_id="microsalt_case",
         conda_binary="/path/to/conda/binary",
+@pytest.mark.parametrize(
+    "qc_only, expected_qc_flag",
+    [(False, ""), (True, " --qc-only")],
+    ids=["Full analysis", "QC only"],
+)
+def test_microsalt_get_start_command(qc_only: bool, expected_qc_flag: str):
+    # GIVEN a microSALT case config
+    microsalt_case_config = MicrosaltCaseConfig(
+        binary="/path/to/microsalt/binary",
+        case_id="microsalt_case",
+        conda_binary="/path/to/conda/binary",
         config_file="/path/to/microsalt_case/config.json",
         environment="S_microsalt",
         fastq_directory="/path/to/microsalt_case/fastq",
@@ -30,11 +41,8 @@ def test_microsalt_get_start_command(qc_only: bool):
     expected_command = (
         f"{microsalt_case_config.conda_binary} run --name {microsalt_case_config.environment} "
         f"{microsalt_case_config.binary} --config {microsalt_case_config.pipeline_config_path} analyse {microsalt_case_config.config_file} "
-        f"--input {microsalt_case_config.fastq_directory}"
+        f"--input {microsalt_case_config.fastq_directory}{expected_qc_flag}"
     )
-
-    if qc_only:
-        expected_command += " --qc-only"
 
     assert start_command == expected_command
 

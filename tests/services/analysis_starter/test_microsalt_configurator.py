@@ -139,7 +139,6 @@ def test_get_case_config_delivery_type(
 
     # THEN QC-only mode and the start command reflect the delivery type
     assert config.qc_only is expected_qc_only
-    assert ("--qc-only" in config.get_start_command().split()) is expected_qc_only
 
 
 def test_get_config_path_config_not_ready(

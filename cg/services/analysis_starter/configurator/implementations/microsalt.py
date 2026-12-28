@@ -39,7 +39,7 @@ class MicrosaltConfigurator(Configurator):
         return self.get_config(case_id=case_id, **flags)
 
     def get_config(self, case_id: str, **flags) -> MicrosaltCaseConfig:
-        case: Case = self.store.get_case_by_internal_id(case_id)
+        case: Case = self.store.get_case_by_internal_id_strict(case_id)
         config_file_path: Path = flags.get(
             "config_path", self.config_file_creator.get_config_path(case_id)
         )
