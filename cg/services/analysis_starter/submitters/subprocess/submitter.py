@@ -16,13 +16,21 @@ class SubprocessSubmitter(Submitter):
     def submit(self, case_config: SubprocessCaseConfig) -> SubprocessCaseConfig:
         command: str = case_config.get_start_command()
         LOG.info(f"Running: {command}")
-        subprocess.run(
-            args=command,
-            shell=True,
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
+        try:
+            subprocess.run(
+                args=command,
+                shell=True,
+                check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except subprocess.CalledProcessError as error:
+            LOG.error(f"Submission failed with exit code {error.returncode}: {command}")
+            if error.stdout:
+                LOG.error(error.stdout.decode("utf-8", errors="replace").rstrip())
+            if error.stderr:
+                LOG.error(error.stderr.decode("utf-8", errors="replace").rstrip())
+            raise
         return case_config
 
     @staticmethod
