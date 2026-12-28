@@ -9,13 +9,6 @@ from cg.services.analysis_starter.configurator.models.microsalt import Microsalt
 from cg.services.analysis_starter.configurator.models.mip_dna import MIPDNACaseConfig
 
 
-@pytest.mark.parametrize("qc_only", [False, True])
-def test_microsalt_get_start_command(qc_only: bool):
-    # GIVEN a microSALT case config
-    microsalt_case_config = MicrosaltCaseConfig(
-        binary="/path/to/microsalt/binary",
-        case_id="microsalt_case",
-        conda_binary="/path/to/conda/binary",
 @pytest.mark.parametrize(
     "qc_only, expected_qc_flag",
     [(False, ""), (True, " --qc-only")],
